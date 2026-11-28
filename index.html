@@ -383,6 +383,11 @@ function dbError(e) {
   else toast('Не сохранилось. Проверь интернет и повтори.');
 }
 function save() {
+  if (LOCAL_PREVIEW) {
+    try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(S)); META_EXISTS = true; }
+    catch (e) { toast('Не удалось сохранить данные в браузере'); }
+    return;
+  }
   if (!DB) { toast('База недоступна: изменения не сохранятся'); return; }
   KINDS.forEach((k) => {
     const seen = new Set();
@@ -414,7 +419,23 @@ function subCollection(k) {
     S[k] = arr; SYNC[k] = map; LOADED[k] = true; scheduleRender();
   }, (err) => { console.error(err); LOADED[k] = true; toast('Связь с базой оборвалась. Обнови страницу.'); scheduleRender(); });
 }
+const PREVIEW_KEY = 'personal-hub-with-ai.preview.v1';
+const LOCAL_PREVIEW = !(window.claude && window.claude.use);
 function connect() {
+  if (LOCAL_PREVIEW) {
+    try {
+      const raw = localStorage.getItem(PREVIEW_KEY);
+      if (raw) { S = Object.assign(S, JSON.parse(raw)); META_EXISTS = true; }
+    } catch (e) { console.error(e); }
+    DB_STATE = 'ready';
+    NEEDED.forEach(k => { LOADED[k] = true; });
+    const notice = document.createElement('div');
+    notice.textContent = 'Демо: данные только в этом браузере, без синхронизации и ИИ.';
+    notice.style.cssText = 'padding:8px 16px;text-align:center;background:var(--accent-soft);color:var(--text);font-size:13px';
+    document.body.prepend(notice);
+    render();
+    return;
+  }
   const use = window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(null);
   Promise.resolve(use).then((db) => {
     if (!db) { DB_STATE = 'off'; render(); return; }
@@ -1416,6 +1437,11 @@ const A = {
   },
 
   async export() {
+    if (LOCAL_PREVIEW) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(exportData(), null, 2)], {type:'application/json'}));
+      const a = document.createElement('a'); a.href = url; a.download = 'personal-hub-' + today() + '.json';
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); return;
+    }
     let dl = null;
     try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
     if (!dl) { toast('Сохранение файла недоступно в этом окне'); return; }

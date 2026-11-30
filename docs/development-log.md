@@ -32,3 +32,7 @@
 - Run 46464678664: install, typecheck, one navigation test and Vite build passed; npm audit failed (8 vulnerabilities). Upgraded router, Vite and Vitest in 676440b.
 - Run 46465413203: install, typecheck, test and build passed; audit failed with three remaining vulnerabilities in the Vitest dependency chain (two critical, one moderate).
 - Upgraded official CI actions to v7, removed persisted checkout credentials and excluded docs-only pushes (3710d9d); upgraded Vitest to 5.1.2 as recommended by the second audit (4d895e7). Audit remains mandatory. Draft PR #2 opened for inspection; no merge or production deployment. New run not yet verified; lockfile still needs retrieval and commit. No production data changes.
+
+## Frontend CI — reproducible installation
+- Run 46466103701 passed all checks and generated lockfile. One-time workflow run 46466471250 verified its artifact and committed frontend/package-lock.json (9e638ed); separate verification job checked out that exact commit and passed npm ci, typecheck, one test, Vite build and npm audit (0 vulnerabilities).
+- Removed one-time write-capable workflow (32406e7); permanent read-only CI now requires npm ci (3e8557e). Updated frontend README (45bdb06). Permanent CI after cleanup still needs verification on latest head. Draft PR #2 not merged. Legacy site, backend and D1 untouched.

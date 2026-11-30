@@ -53,3 +53,6 @@
 ## Layout browser review
 - CI 46468624893 passed: npm ci, typecheck, seven tests, build, zero reported vulnerabilities, desktop/mobile browser smoke and screenshot artifact. Inspected desktop-light and mobile-dark screenshots; mobile navigation was vertically stretched and active tab was outside the visible strip despite passing smoke tests.
 - Fixed mobile grid row sizing and auto-reveal of active navigation link (0787d45, b7bd081); added regression checks for compact header and active link visibility (7467468). Revised CI and screenshots still need verification. PR #3 remains draft; no changes to main, live legacy app, backend or database.
+
+## Mobile/PWA requirements
+- Final mobile regression CI 46469150445 passed on 2836444 (including compact navigation and active-link visibility). User requested iPhone home-screen installation and custom icon, as in previous projects. Added PWA requirements to master plan and AGENTS. Manifest, icon, real iOS installation and session handling are not implemented or verified yet; separate step before switching production. No live changes.

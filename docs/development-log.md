@@ -157,3 +157,7 @@
 - Expanded local HTTPS integration to two independent sessions of one synthetic owner plus a second owner: task/tag/project/context workflow, diary create/read/update/conflict/trash/restore, sleep overlap, exact finance minor units, metrics, review and per-device logout. No cloud writes. New CI pending.
 
 - Added browser-oriented first-launch runbook with exact OAuth URLs, runtime secret handling, build configuration, non-production build checks, explicit migration/provisioning approval and rollback. Verified official GitHub/Cloudflare documentation; actual dashboard state not accessible from current tools. Existing production files not modified in this commit. No deployment approval inferred from continuation messages.
+
+## Release configuration and reproducible build
+- CI 46506219508 and 46506219854 passed on e3ae8d0: 65 frontend, 35 server, 5 SQLite checks; real local D1 full-module integration with two sessions and separate owner passed, plus PWA and audits. Production OAuth/D1/Safari remain untested.
+- Added separate release config preserving current Worker and database binding, disabling observability and adding tested assets. Added offline config validation and single build:app command reused by CI; no remote commands or migration/deployment trigger. Updated stale README statements and first-launch runbook. No change to default production config or legacy index. New CI pending.

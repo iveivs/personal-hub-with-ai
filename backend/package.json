@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "build": "wrangler deploy --dry-run --config wrangler.local.jsonc --outdir .dry-run",
-    "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc --persist-to .wrangler/test-state"
+    "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc --persist-to .wrangler/test-state",
+    "build:app": "node scripts/build-app.mjs"
   },
   "dependencies": {
     "hono": "4.13.23",

@@ -1,0 +1,8 @@
+.progress { width: 100%; accent-color: var(--accent); height: 8px; }
+.step { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 8px; }
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 36px; }
+.check input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.step p { margin: 4px 0; color: var(--muted); }
+.step a { color: var(--accent); display: inline-flex; align-items: center; min-height: 32px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
+@media(max-width:760px){.check,.step a,.actions button{min-height:44px}}

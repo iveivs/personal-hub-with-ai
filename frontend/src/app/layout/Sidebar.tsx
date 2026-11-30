@@ -3,8 +3,12 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { routeGroups } from '../routes';
 import { ThemeSwitcher } from '../../shared/theme/ThemeSwitcher';
 import styles from './Sidebar.module.css';
+import { useTasks } from '../../features/gtd/model/TaskProvider';
+import { selectInboxTasks } from '../../features/gtd/model/taskOperations';
 
 export function Sidebar() {
+  const { tasks } = useTasks();
+  const inboxCount = selectInboxTasks(tasks).length;
   const navRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
 
@@ -38,6 +42,7 @@ export function Sidebar() {
               <NavLink key={path} to={path} end className={styles.link}>
                 <span className={styles.icon} aria-hidden="true">{icon}</span>
                 {label}
+                {path === '/inbox' && inboxCount > 0 && <span className={styles.count}>{inboxCount}</span>}
               </NavLink>
             ))}
           </div>

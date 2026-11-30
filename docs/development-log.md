@@ -56,3 +56,33 @@
 
 ## Mobile/PWA requirements
 - Final mobile regression CI 46469150445 passed on 2836444 (including compact navigation and active-link visibility). User requested iPhone home-screen installation and custom icon, as in previous projects. Added PWA requirements to master plan and AGENTS. Manifest, icon, real iOS installation and session handling are not implemented or verified yet; separate step before switching production. No live changes.
+
+## Layout acceptance and GTD domain model
+- PR #3 final CI 46469393682 passed (7 tests, browser smoke, zero audit vulnerabilities). Inspected updated mobile and desktop-light screenshots; compact menu and active mobile tab confirmed. User directed continuation; squash-merged PR #3 as 743bfc3. Verified root index.html unchanged. Real Safari/PWA and post-merge deployment not verified.
+- Started feat/gtd-model: extracted legacy-compatible task type, pure inbox creation, status changes, completion/restore and inbox selector with six unit tests. No persistence, actual records, UI changes or API yet. Next: verify CI, review, then implement isolated preview inbox storage and UI separately. No production changes.
+
+## GTD inbox and done preview
+- Model CI 46469933058 passed. Expanded PR #4 as one atomic commit: capture, inbox list/count, title and notes editing, completion and restoration, test-only versioned localStorage adapter, storage validation/failure handling and tests. No old storage import, no real data, auth or API. Full processing wizard and remaining GTD screens deferred. CI concurrency cancellation and 7-day screenshot retention added per user request. New checks pending; do not merge until verified.
+
+## GTD custom tags and inbox triage
+- Previous inbox CI 46470772128 passed. Added user-defined multi-tag directory with stable IDs, reusable inline tag menu (create/select/rename/delete), search, untagged filter, AND multi-tag filter and chronological sorting. Tag deletion removes links, never tasks. Versioned preview snapshot supports v1 records without overwriting on read. Added domain, repository and browser tests. No production changes. User authorized autonomous implementation and iterative UX decisions. Next: verify current CI, then transfer GTD processing and remaining modules. Real data and publication remain gated by authentication and verification.
+
+## GTD guided processing and action lists
+- Tags CI 46472698914 passed all stages including actual Chrome tag flow. Added guided single-action processing (clarify, idea/reference, two-minute rule, delegate, date, next context/time/energy), filtered queue and skip/back; status lists, next-action filters, calendar groups, waiting/reference/someday and task-only Today focus. Project branch of wizard, trash, editable context catalogue, urgent strip and non-task Today data still pending. Added pure domain and browser tests. No production data. Current CI pending.
+
+## GTD projects, contexts and urgent tasks
+- CI 46473509212 passed typecheck, 29 unit tests, build and audit; browser stage failed at Chrome startup (timeout before app interaction). Increased startup window and enabled Chrome diagnostics. No claim of browser success for that commit.
+- Added atomic project creation from inbox with first action, project cards/editing/steps/closure/reopening, custom context creation/rename/removal with task preservation, urgent editing and global strip. Project completion is blocked while open linked actions remain (no automatic completion of tasks). Preview schema v3 retains v1/v2 reads. Added tests for project/context rules; extended browser scenario. Pending CI. No production changes. Remaining legacy parity: trash/deletion, full task metadata editing, review, sleep/food/metrics, auth and backend. 
+
+## GTD metadata, reversible trash and weekly review
+- CI 46474842680 passed 32 tests, typecheck, build, audit (zero findings), desktop/mobile Chrome. Added full task metadata editor, reversible trash and restore (no permanent deletion), old done cleanup to trash, original nine-step review with live counts, persistent checks and seven-day Today reminder, Help page with truthful preview limitations. Review completion requires all nine steps (UX decision). Snapshot v4 retains prior versions. New domain/browser checks pending. Project deletion, export/import, full legacy visual parity, diary modules and backend/auth still outstanding. Production untouched.
+
+## Sleep and daily check-in preview
+- CI 46476214241 passed 35 tests, typecheck/build/audit and Chrome. Ported sleep diary (night, morning nap, day, optional quality/notes, wake-date grouping, elapsed duration captured at entry, no overlapping segments, history and reversible trash); 7-day statistics, 14-day stacked chart and Today's sleep summary. Added separate daily metrics (energy, wellbeing, summary), explicit save for notes; generic versioned preview repository, shared local dates and reusable chart for nutrition/finance. Original personalized bedtime goal not hard-coded; future configurable goals. No personal records, API, production or legacy storage access. New CI pending. Actual iOS not verified.
+
+- Corrected earlier review browser script path: removed unused frontend/src/scripts/browser-smoke.mjs and put review/sleep/check-in persistence scenarios into actual frontend/scripts/browser-smoke.mjs. Earlier green review CI did not run its new browser scenario (unit tests passed). Current full CI still pending.
+
+## Nutrition diary preview
+- Ported meal types, date navigation, optional weight/time/notes, manually entered nutrition and provenance, editing, reversible trash and restore; Today nutrition summary, 14-day calories/macronutrients charts. Unknown nutrient values are null, not zero; partial sums explicitly marked. Reused diary storage, date utilities, chart and styles; added reusable day navigator. Automatic photo/text analysis not implemented, only source label. No personal data, no production changes. Added unit and actual CI browser scenarios. New CI pending.
+
+- Prior sleep CI 46477448883 passed 40 tests, typecheck/build/audit (zero findings); browser reached review persistence and sleep save/reload, then timed out waiting for daily check-in. Corrected wait expression to return a boolean rather than a DOM object and added diagnostics (cause not yet verified). Nutrition and corrected browser flow require green CI before acceptance.

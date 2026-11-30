@@ -6,15 +6,16 @@ import { routes } from './routes';
 
 describe('application shell', () => {
   it('renders every navigation link and current page heading', () => {
-    const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/sleep']}><App /></MemoryRouter>);
+    const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/finance']}><App /></MemoryRouter>);
     for (const route of routes) expect(markup).toContain(`href="${route.path}"`);
-    expect(markup).toMatch(/aria-current="page"[^>]*href="\/sleep"|href="\/sleep"[^>]*aria-current="page"/);
-    expect(markup).toContain('Сон</h1>');
+    expect(markup).toMatch(/aria-current="page"[^>]*href="\/finance"|href="\/finance"[^>]*aria-current="page"/);
+    expect(markup).toContain('Финансы</h1>');
     expect(markup).toContain('Модуль ещё не перенесён');
   });
-  it('does not present an unimplemented capture as usable', () => {
+  it('renders a test-only capture with empty submission disabled', () => {
     const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>);
-    expect(markup).toMatch(/<input[^>]*disabled/);
+    expect(markup).toContain('aria-label="Быстрый ввод во Входящие"');
+    expect(markup).toContain("Тестовая версия");
     expect(markup).toMatch(/<button[^>]*disabled[^>]*>Во Входящие<\/button>/);
   });
 });

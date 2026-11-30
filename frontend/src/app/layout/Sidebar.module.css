@@ -1,0 +1,19 @@
+.side { min-width: 0; border-right: 1px solid var(--border); padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; padding: 0 10px 16px; }
+.brand small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.nav, .group { display: flex; flex-direction: column; gap: 2px; }
+.separator { height: 1px; background: var(--border); margin: 8px 10px; }
+.link { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border-radius: 8px; padding: 8px 10px; color: var(--text); text-decoration: none; }
+.link:hover { background: var(--surface-2); }
+.link[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.icon { width: 20px; text-align: center; flex: none; }
+.theme { margin: 12px 10px 0; }
+@media (max-width: 760px) {
+  .side { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding-block: 8px 6px; padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); background: var(--bg); z-index: 10; }
+  .brand, .separator { display: none; }
+  .nav { flex: 1; min-width: 0; flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .group { flex-direction: row; gap: 4px; flex: none; }
+  .link { width: auto; white-space: nowrap; padding: 6px 10px; flex: none; }
+  .theme { margin: 0; flex: none; }
+}

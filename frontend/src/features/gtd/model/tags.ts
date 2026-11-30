@@ -1,7 +1,9 @@
 import type { Task } from './task';
 
+import type { Project } from './workspace';
+
 export interface Tag { id: string; name: string }
-export interface TaskSnapshot { tasks: Task[]; tags: Tag[] }
+export interface TaskSnapshot { tasks: Task[]; tags: Tag[]; projects?: Project[]; contexts?: string[] }
 export const normalizeTagName = (name: string) => name.trim().replace(/\s+/gu, ' ').normalize('NFC');
 export const tagKey = (name: string) => normalizeTagName(name).toLocaleLowerCase('ru-RU');
 
@@ -20,6 +22,7 @@ export function putTag(snapshot: TaskSnapshot, id: string, name: string, rename 
 }
 export function removeTag(snapshot: TaskSnapshot, id: string): TaskSnapshot {
   return {
+    ...snapshot,
     tags: snapshot.tags.filter(tag => tag.id !== id),
     tasks: snapshot.tasks.map(task => task.tagIds?.includes(id) ? { ...task, tagIds: task.tagIds.filter(tagId => tagId !== id) } : task),
   };

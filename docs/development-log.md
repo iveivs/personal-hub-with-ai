@@ -69,3 +69,7 @@
 
 ## GTD guided processing and action lists
 - Tags CI 46472698914 passed all stages including actual Chrome tag flow. Added guided single-action processing (clarify, idea/reference, two-minute rule, delegate, date, next context/time/energy), filtered queue and skip/back; status lists, next-action filters, calendar groups, waiting/reference/someday and task-only Today focus. Project branch of wizard, trash, editable context catalogue, urgent strip and non-task Today data still pending. Added pure domain and browser tests. No production data. Current CI pending.
+
+## GTD projects, contexts and urgent tasks
+- CI 46473509212 passed typecheck, 29 unit tests, build and audit; browser stage failed at Chrome startup (timeout before app interaction). Increased startup window and enabled Chrome diagnostics. No claim of browser success for that commit.
+- Added atomic project creation from inbox with first action, project cards/editing/steps/closure/reopening, custom context creation/rename/removal with task preservation, urgent editing and global strip. Project completion is blocked while open linked actions remain (no automatic completion of tasks). Preview schema v3 retains v1/v2 reads. Added tests for project/context rules; extended browser scenario. Pending CI. No production changes. Remaining legacy parity: trash/deletion, full task metadata editing, review, sleep/food/metrics, auth and backend. 

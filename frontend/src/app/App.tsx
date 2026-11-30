@@ -4,6 +4,7 @@ import { ModulePlaceholder } from '../pages/ModulePlaceholder';
 import { InboxPage } from '../pages/InboxPage';
 import { TodayPage } from '../pages/TodayPage';
 import { TaskStatusPage } from '../pages/TaskStatusPage';
+import { ProjectsPage } from '../pages/ProjectsPage';
 import { DonePage } from '../pages/DonePage';
 import { TaskProvider } from '../features/gtd/model/TaskProvider';
 import { routes } from './routes';
@@ -15,6 +16,7 @@ export function App() {
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
             path === '/' ? <TodayPage /> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/projects' ? <ProjectsPage />
               : path === '/next' ? <TaskStatusPage status="next" icon={icon} />
               : path === '/calendar' ? <TaskStatusPage status="calendar" icon={icon} />
               : path === '/waiting' ? <TaskStatusPage status="waiting" icon={icon} />

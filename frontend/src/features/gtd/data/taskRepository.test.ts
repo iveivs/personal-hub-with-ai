@@ -20,7 +20,7 @@ describe('isolated preview storage', () => {
   });
   it('rejects malformed or unknown-version data without overwriting it', () => {
     const storage = memoryStorage();
-    for (const raw of ['{', '{"version":3,"tasks":[]}', '{"version":1,"tasks":[{"id":"x"}]}']) {
+    for (const raw of ['{', '{"version":4,"tasks":[]}', '{"version":1,"tasks":[{"id":"x"}]}']) {
       storage.setItem(PREVIEW_TASKS_KEY, raw);
       expect(() => createPreviewTaskRepository(storage).read()).toThrow();
       expect(storage.getItem(PREVIEW_TASKS_KEY)).toBe(raw);

@@ -6,10 +6,18 @@ import { putTag, removeTag, validTagIds, type TaskSnapshot } from './tags';
 
 import { processTask, type ProcessDecision, localDate } from './processing';
 
+import { createProject, editProject, addProjectStep, convertInboxToProject, setProjectStatus, changeContext, getProjects, getContexts, type Project } from './workspace';
+
 const storageError = 'Не удалось прочитать или сохранить тестовые данные. Проверь хранилище браузера. Записи не перезаписаны.';
 type TaskState = TaskSnapshot & { error: string | null };
-export type TaskChanges = Pick<Task, 'title' | 'notes'> & { tagIds?: readonly string[] };
+export type TaskChanges = Pick<Task, 'title' | 'notes'> & { tagIds?: readonly string[]; urgent?: boolean };
 interface TaskActions extends TaskState {
+  createProject(title: string, outcome: string): boolean;
+  editProject(id: string, title: string, outcome: string): boolean;
+  addProjectStep(id: string, title: string): boolean;
+  convertToProject(taskId: string, title: string, outcome: string, first: string): boolean;
+  setProjectStatus(id: string, status: Project['status']): boolean;
+  changeContext(old: string | null, name: string | null): boolean;
   add(title: string, tagIds?: readonly string[]): boolean;
   edit(id: string, changes: TaskChanges): boolean;
   toggle(id: string): boolean;
@@ -50,11 +58,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   }
   return <TaskContext.Provider value={{
     ...state,
+    projects: getProjects(state), contexts: getContexts(state),
     add: (title, tagIds = []) => update(snapshot => ({ ...snapshot, tasks: [...snapshot.tasks, { ...createInboxTask(title, { id: crypto.randomUUID(), now: Date.now() }), tagIds: validTagIds(tagIds, snapshot.tags) }] })),
     edit: (id, changes) => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
       return { ...snapshot, tasks: snapshot.tasks.map(task => task.id === id
-        ? { ...editTask(task, changes), tagIds: validTagIds(changes.tagIds ?? task.tagIds ?? [], snapshot.tags) } : task) };
+        ? { ...editTask(task, changes), urgent: changes.urgent ?? task.urgent, tagIds: validTagIds(changes.tagIds ?? task.tagIds ?? [], snapshot.tags) } : task) };
     }),
     toggle: id => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
@@ -66,6 +75,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     }),
     returnToInbox: id => update(snapshot => ({ ...snapshot, tasks: snapshot.tasks.map(task => task.id === id ? changeTaskStatus(task, 'inbox', Date.now()) : task) })),
     toggleFocus: id => update(snapshot => ({ ...snapshot, tasks: snapshot.tasks.map(task => task.id === id && task.status !== 'done' ? { ...task, focus: task.focus === localDate() ? null : localDate() } : task) })),
+    createProject: (title, outcome) => update(snapshot => createProject(snapshot, crypto.randomUUID(), title, outcome, Date.now())),
+    editProject: (id, title, outcome) => update(snapshot => editProject(snapshot, id, title, outcome)),
+    addProjectStep: (id, title) => update(snapshot => addProjectStep(snapshot, id, crypto.randomUUID(), title, Date.now())),
+    convertToProject: (id, title, outcome, first) => update(snapshot => convertInboxToProject(snapshot, id, crypto.randomUUID(), title, outcome, first, Date.now())),
+    setProjectStatus: (id, status) => update(snapshot => setProjectStatus(snapshot, id, status)),
+    changeContext: (old, name) => update(snapshot => changeContext(snapshot, old, name)),
     createTag: name => {
       const id = crypto.randomUUID();
       return update(snapshot => putTag(snapshot, id, name)) ? id : null;

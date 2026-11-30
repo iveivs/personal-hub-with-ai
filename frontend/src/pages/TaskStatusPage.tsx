@@ -3,7 +3,9 @@ import { PageHeading } from '../shared/ui/PageHeading';
 import { EmptyState } from '../shared/ui/EmptyState';
 import { useTasks } from '../features/gtd/model/TaskProvider';
 import type { TaskStatus } from '../features/gtd/model/task';
-import { calendarGroups, filterNext, DEFAULT_CONTEXTS, DEFAULT_NEXT_FILTER, ENERGY_OPTIONS, localDate, TIME_OPTIONS, STATUS_LABELS } from '../features/gtd/model/processing';
+import { calendarGroups, filterNext, DEFAULT_NEXT_FILTER, ENERGY_OPTIONS, localDate, TIME_OPTIONS, STATUS_LABELS } from '../features/gtd/model/processing';
+import { ContextManager } from '../features/gtd/components/ContextManager';
+import { getContexts } from '../features/gtd/model/workspace';
 import { TaskList } from '../features/gtd/components/TaskList';
 import styles from '../features/gtd/components/ProcessWizard.module.css';
 
@@ -16,10 +18,11 @@ const descriptions: Record<ListStatus, string> = {
   reference: 'Полезная информация без обязательного действия.',
 };
 export function TaskStatusPage({ status, icon }: { status: ListStatus; icon: string }) {
-  const { tasks } = useTasks();
+  const state = useTasks();
+  const { tasks } = state;
   const [filter, setFilter] = useState(DEFAULT_NEXT_FILTER);
   const all = tasks.filter(task => task.status === status);
-  const contexts = [...new Set([...DEFAULT_CONTEXTS, ...all.flatMap(task => task.context ? [task.context] : [])])];
+  const contexts = [...new Set([...getContexts(state), ...all.flatMap(task => task.context ? [task.context] : [])])];
   const visible = status === 'next' ? filterNext(all, filter) : [...all].sort((a, b) => status === 'reference' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
   return <section>
     <PageHeading title={STATUS_LABELS[status]} icon={icon} description={descriptions[status]} />
@@ -28,6 +31,7 @@ export function TaskStatusPage({ status, icon }: { status: ListStatus; icon: str
         <label className={styles.field}>Где я сейчас<select value={filter.context} onChange={e => setFilter({ ...filter, context: e.target.value })}><option value="all">Везде</option><option value="none">Без контекста</option>{contexts.map(c => <option key={c}>{c}</option>)}</select></label>
         <label className={styles.field}>Есть времени<select value={filter.time} onChange={e => setFilter({ ...filter, time: e.target.value })}><option value="any">Сколько угодно</option>{TIME_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         <label className={styles.field}>Сил<select value={filter.energy} onChange={e => setFilter({ ...filter, energy: e.target.value })}><option value="any">Любые</option>{ENERGY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <ContextManager />
       </div>
     </div>}
     {status === 'calendar' ? (all.length ? calendarGroups(all, localDate()).map(group => <section key={group.label}><h2>{group.label}</h2><TaskList tasks={group.tasks} emptyText="" /></section>) : <EmptyState icon="📅">Нет дел, привязанных к датам.</EmptyState>) : <TaskList tasks={visible} emptyText={all.length ? 'Под эти условия ничего не подходит.' : 'Пока нет записей в этом разделе.'} />}

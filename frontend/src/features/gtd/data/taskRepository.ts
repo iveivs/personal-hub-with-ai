@@ -2,6 +2,8 @@ import { TASK_STATUSES, type Task } from '../model/task';
 
 import { normalizeTagName, tagKey, type Tag, type TaskSnapshot } from '../model/tags';
 
+import type { Project } from '../model/workspace';
+
 export const PREVIEW_TASKS_KEY = 'personalhub.react.preview.tasks.v1';
 export interface TaskRepository {
   read(): TaskSnapshot;
@@ -34,23 +36,35 @@ function isTag(value: unknown): value is Tag {
   return typeof tag.id === 'string' && !!tag.id && typeof tag.name === 'string' && tag.name.length > 0 && tag.name.length <= 40 && normalizeTagName(tag.name) === tag.name;
 }
 
+function isProject(value: unknown): value is Project {
+  if (!value || typeof value !== 'object') return false;
+  const p = value as Record<string, unknown>;
+  return typeof p.id === 'string' && !!p.id && typeof p.title === 'string' && !!p.title.trim() && typeof p.outcome === 'string' && (p.status === 'active' || p.status === 'done') && typeof p.createdAt === 'number' && Number.isFinite(p.createdAt);
+}
+
 export function createPreviewTaskRepository(storage: StoragePort): TaskRepository {
   return {
     read() {
       const raw = storage.getItem(PREVIEW_TASKS_KEY);
       if (raw === null) return { tasks: [], tags: [] };
       const data: unknown = JSON.parse(raw);
-      if (!data || typeof data !== 'object' || !('version' in data) || (data.version !== 1 && data.version !== 2) || !('tasks' in data) || !Array.isArray(data.tasks)) throw new Error('Invalid preview storage');
+      if (!data || typeof data !== 'object' || !('version' in data) || (data.version !== 1 && data.version !== 2 && data.version !== 3) || !('tasks' in data) || !Array.isArray(data.tasks)) throw new Error('Invalid preview storage');
       const tasks: unknown[] = data.tasks;
       if (!tasks.every(isTask) || new Set(tasks.map(task => task.id)).size !== tasks.length) throw new Error('Invalid preview tasks');
       const tags: unknown[] = data.version === 1 ? [] : ('tags' in data && Array.isArray(data.tags) ? data.tags : [null]);
       if (!tags.every(isTag) || new Set(tags.map(tag => tag.id)).size !== tags.length || new Set(tags.map(tag => tagKey(tag.name))).size !== tags.length) throw new Error('Invalid preview tags');
       const ids = new Set(tags.map(tag => tag.id));
       if (tasks.some(task => task.tagIds?.some(id => !ids.has(id)))) throw new Error('Unknown tag reference');
-      return { tasks, tags };
+      const projects: unknown = 'projects' in data ? data.projects : undefined;
+      const contexts: unknown = 'contexts' in data ? data.contexts : undefined;
+      if (projects !== undefined && (!Array.isArray(projects) || !projects.every(isProject) || new Set(projects.map(p => p.id)).size !== projects.length)) throw new Error('Invalid projects');
+      if (contexts !== undefined && (!Array.isArray(contexts) || !contexts.every((c: unknown) => typeof c === 'string' && c.startsWith('@') && c.length > 1) || !contexts.includes('@везде') || new Set(contexts.map(c => c.toLocaleLowerCase('ru-RU'))).size !== contexts.length)) throw new Error('Invalid contexts');
+      const projectIds = new Set((projects ?? []).map(p => p.id));
+      if (tasks.some(task => task.projectId !== null && !projectIds.has(task.projectId))) throw new Error('Unknown project reference');
+      return { tasks, tags, ...(projects !== undefined ? { projects } : {}), ...(contexts !== undefined ? { contexts } : {}) };
     },
     write(snapshot) {
-      storage.setItem(PREVIEW_TASKS_KEY, JSON.stringify({ version: 2, ...snapshot }));
+      storage.setItem(PREVIEW_TASKS_KEY, JSON.stringify({ version: 3, ...snapshot }));
     },
   };
 }

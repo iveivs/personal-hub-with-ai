@@ -9,13 +9,15 @@ const profile = await mkdtemp(join(tmpdir(), 'personalhub-browser-'));
 const output = 'browser-smoke';
 const url = 'http://127.0.0.1:4173/';
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], { stdio: 'inherit' });
-const browser = spawn(process.env.CHROME_BIN || 'google-chrome', ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
+const browser = spawn(process.env.CHROME_BIN || 'google-chrome', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] });
+browser.on('error', error => console.error('Chrome spawn failed:', error.message));
+browser.on('exit', (code, signal) => console.log('Chrome exit:', code, signal));
 let socket;
 let sequence = 0;
 const pending = new Map();
 
 async function waitFor(fn, description) {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 250; i++) {
     try { const result = await fn(); if (result) return result; } catch { /* Retry startup/navigation. */ }
     await delay(100);
   }
@@ -165,6 +167,21 @@ try {
   await evaluate('document.querySelector(\'nav a[href="#/"]\').click()');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'today focus');
   await screenshot('mobile-today');
+  await evaluate('document.querySelector(\'nav a[href="#/inbox"]\').click()');
+  await fill('input[aria-label="Быстрый ввод во Входящие"]', 'Тестовый проект');
+  await evaluate('document.querySelector("main form button[type=submit]").click()');
+  await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Тестовый проект")'), 'project inbox');
+  await clickText('Разобрать');
+  await clickText('Да, нужно действовать');
+  await clickText('Несколько шагов: это проект');
+  await fill('input[aria-label="Формулировка при разборе"]', 'Тестовый проект');
+  await evaluate('(() => { const el = Array.from(document.querySelectorAll("main label")).find(l => l.textContent.startsWith("Первое действие")).querySelector("input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "Первый шаг"); el.dispatchEvent(new Event("input", { bubbles: true })); })()');
+  await clickText('Создать проект и действие');
+  await waitFor(() => evaluate('!document.querySelector("main ul")'), 'converted project');
+  await clickText('Закрыть разбор');
+  await evaluate('document.querySelector(\'nav a[href="#/projects"]\').click()');
+  await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Первый шаг")'), 'project step');
+  await screenshot('mobile-projects');
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');
   console.log('Browser smoke: desktop/mobile navigation, capture/edit/complete/restore, persistence, theme switch and reload passed.');

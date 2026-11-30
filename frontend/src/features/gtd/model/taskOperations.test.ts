@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeTaskStatus, createInboxTask, selectInboxTasks, toggleTaskCompletion } from './taskOperations';
+import { changeTaskStatus, createInboxTask, editTask, selectInboxTasks, toggleTaskCompletion } from './taskOperations';
 
 const identity = { id: 'test-1', now: 1000 };
 
@@ -36,4 +36,10 @@ describe('GTD task rules', () => {
     const task = { ...createInboxTask('Задача', identity), status: 'done' as const, doneAt: 2000 };
     expect(toggleTaskCompletion(task, 3000)).toMatchObject({ status: 'next', doneAt: null });
   });
+});
+
+it('edits title and notes without altering task metadata', () => {
+  const task = Object.freeze(createInboxTask('Старая', identity));
+  expect(editTask(task, { title: ' Новая ', notes: 'Заметка' })).toEqual({ ...task, title: 'Новая', notes: 'Заметка' });
+  expect(() => editTask(task, { title: ' ', notes: '' })).toThrow();
 });

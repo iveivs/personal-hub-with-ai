@@ -43,3 +43,9 @@ export function toggleTaskCompletion(task: Task, now: number): Task {
 export function selectInboxTasks(tasks: readonly Task[]): Task[] {
   return tasks.filter(task => task.status === 'inbox');
 }
+
+export function editTask(task: Task, changes: Pick<Task, 'title' | 'notes'>): Task {
+  const title = changes.title.trim();
+  if (!title) throw new Error('Task title must not be empty');
+  return { ...task, title, notes: changes.notes };
+}

@@ -12,9 +12,10 @@ describe('application shell', () => {
     expect(markup).toContain('Сон</h1>');
     expect(markup).toContain('Модуль ещё не перенесён');
   });
-  it('does not present an unimplemented capture as usable', () => {
+  it('renders a test-only capture with empty submission disabled', () => {
     const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>);
-    expect(markup).toMatch(/<input[^>]*disabled/);
+    expect(markup).toContain('aria-label="Быстрый ввод во Входящие"');
+    expect(markup).toContain("Тестовая версия");
     expect(markup).toMatch(/<button[^>]*disabled[^>]*>Во Входящие<\/button>/);
   });
 });

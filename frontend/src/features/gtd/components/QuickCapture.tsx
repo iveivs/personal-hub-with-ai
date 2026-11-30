@@ -1,0 +1,42 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button } from '../../../shared/ui/Button';
+import { useTasks } from '../model/TaskProvider';
+import styles from './QuickCapture.module.css';
+
+export function QuickCapture() {
+  const { add, error } = useTasks();
+  const [title, setTitle] = useState('');
+  const [notice, setNotice] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function focusCapture(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== 'n' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, button, [role="dialog"]'))) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+    }
+    window.addEventListener('keydown', focusCapture);
+    return () => window.removeEventListener('keydown', focusCapture);
+  }, []);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim()) return;
+    if (add(title)) {
+      setTitle('');
+      setNotice('Задача добавлена во Входящие');
+    } else setNotice('');
+  }
+
+  return <div className={styles.captureArea}>
+    <form className={styles.capture} onSubmit={submit} autoComplete="off">
+      <input ref={inputRef} value={title} onChange={event => { setTitle(event.target.value); setNotice(''); }} placeholder="Что у тебя в голове? Запиши и нажми Enter…" aria-label="Быстрый ввод во Входящие" />
+      <Button type="submit" disabled={!title.trim()} variant="primary">Во Входящие</Button>
+    </form>
+    <p className={styles.hint}>Не думай, куда положить, просто запиши. Разберёшь потом.<span className={styles.desktop}> Клавиша N ставит курсор сюда.</span></p>
+    <div className={styles.preview}>Тестовая версия: данные только в этом браузере, отдельно от рабочего приложения. Не вводи личные записи.</div>
+    {error ? <p role="alert" className={styles.error}>{error}</p> : <p className={styles.notice} role="status">{notice}</p>}
+  </div>;
+}

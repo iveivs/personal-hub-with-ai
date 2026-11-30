@@ -60,3 +60,6 @@
 ## Layout acceptance and GTD domain model
 - PR #3 final CI 46469393682 passed (7 tests, browser smoke, zero audit vulnerabilities). Inspected updated mobile and desktop-light screenshots; compact menu and active mobile tab confirmed. User directed continuation; squash-merged PR #3 as 743bfc3. Verified root index.html unchanged. Real Safari/PWA and post-merge deployment not verified.
 - Started feat/gtd-model: extracted legacy-compatible task type, pure inbox creation, status changes, completion/restore and inbox selector with six unit tests. No persistence, actual records, UI changes or API yet. Next: verify CI, review, then implement isolated preview inbox storage and UI separately. No production changes.
+
+## GTD inbox and done preview
+- Model CI 46469933058 passed. Expanded PR #4 as one atomic commit: capture, inbox list/count, title and notes editing, completion and restoration, test-only versioned localStorage adapter, storage validation/failure handling and tests. No old storage import, no real data, auth or API. Full processing wizard and remaining GTD screens deferred. CI concurrency cancellation and 7-day screenshot retention added per user request. New checks pending; do not merge until verified.

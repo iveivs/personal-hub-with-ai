@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -39,4 +42,5 @@ jobs:
         with:
           name: frontend-layout-screenshots
           path: frontend/browser-smoke/*.png
+          retention-days: 7
           if-no-files-found: warn

@@ -20,4 +20,17 @@ describe('GitHub identity exchange',()=>{
   const mock=vi.fn<typeof fetch>().mockResolvedValueOnce(json({access_token:token,scope:'read:user',token_type:'bearer'})).mockResolvedValueOnce(json({id:123})).mockResolvedValueOnce(new Response(null,{status:503}));
   await expect(createIdentityExchange(mock)(config,'code','verifier')).rejects.toThrow('Provider token revocation failed');
  });
+ it('calls default fetch with the global receiver and no detached invocation',async()=>{
+  const results=[json({access_token:token,scope:'read:user',token_type:'bearer'}),json({id:123}),new Response(null,{status:204})];
+  const mock=vi.fn(function(this:unknown){if(this!==globalThis)throw new TypeError('Illegal invocation');return Promise.resolve(results.shift()!);});
+  vi.stubGlobal('fetch',mock);
+  try{expect(await createIdentityExchange()(config,'code','verifier')).toBe('123');expect(mock).toHaveBeenCalledTimes(3);}
+  finally{vi.unstubAllGlobals();}
+ });
+ it('classifies errors without propagating provider response content',async()=>{
+  const mock=vi.fn<typeof fetch>().mockResolvedValueOnce(json({error:'secret-example'}));
+  await expect(createIdentityExchange(mock)(config,'code','verifier')).rejects.toMatchObject({stage:'token_response',message:'token_response'});
+  const network=vi.fn<typeof fetch>().mockRejectedValueOnce(new Error('secret-example'));
+  await expect(createIdentityExchange(network)(config,'code','verifier')).rejects.toMatchObject({stage:'token_exchange',message:'token_exchange'});
+ });
 });

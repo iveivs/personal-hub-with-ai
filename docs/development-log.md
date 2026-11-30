@@ -49,3 +49,7 @@
 ## Authentication and plugin planning; browser verification
 - CI 46468047313 passed for layout commit 9c247e4 (7 tests, build, 0 audit vulnerabilities). User confirmed mandatory application login and interest in an optional no-extra-cost ChatGPT plugin. Updated master plan (7885783): real server authentication/authorization before personal data, protected UI routes, separate scoped integration identity, shared domain services, research actual plan eligibility and cost before enabling MCP. No authentication or MCP code implemented yet.
 - Added browser smoke script (6521de7), wired into CI: local built frontend, isolated Chrome profile, desktop/mobile navigation, theme persistence and screenshots. No new dependencies; browser test result pending. Existing production untouched. PR #3 remains draft.
+
+## Layout browser review
+- CI 46468624893 passed: npm ci, typecheck, seven tests, build, zero reported vulnerabilities, desktop/mobile browser smoke and screenshot artifact. Inspected desktop-light and mobile-dark screenshots; mobile navigation was vertically stretched and active tab was outside the visible strip despite passing smoke tests.
+- Fixed mobile grid row sizing and auto-reveal of active navigation link (0787d45, b7bd081); added regression checks for compact header and active link visibility (7467468). Revised CI and screenshots still need verification. PR #3 remains draft; no changes to main, live legacy app, backend or database.

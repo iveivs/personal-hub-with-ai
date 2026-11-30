@@ -1,0 +1,63 @@
+name: Import verified frontend lockfile
+on:
+  push:
+    branches: ['feat/frontend-foundation']
+    paths: ['.github/workflows/import-frontend-lockfile.yml']
+permissions: {}
+jobs:
+  import:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/frontend-foundation'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch and verify exact successful CI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test ! -e frontend/package-lock.json
+          gh run download 46466103701 --name frontend-lockfile --dir "$RUNNER_TEMP/verified-lock"
+          printf '%s  %s\n' 'c76e3169d1c67c7669ad16f78f36c896a4e40259084618292292bb2d8270a91c' "$RUNNER_TEMP/verified-lock/package-lock.json" | sha256sum -c -
+          cp "$RUNNER_TEMP/verified-lock/package-lock.json" frontend/package-lock.json
+          python - <<'PY'
+          import json
+          with open('frontend/package.json') as f: manifest = json.load(f)
+          with open('frontend/package-lock.json') as f: lock = json.load(f)
+          for key in ('name', 'version', 'dependencies', 'devDependencies', 'engines'):
+              assert manifest[key] == lock['packages'][''][key], key
+          PY
+      - name: Commit only verified lockfile
+        id: commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- frontend/package-lock.json
+          git commit -m 'Pin verified frontend dependency tree'
+          git push origin HEAD:refs/heads/feat/frontend-foundation
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: import
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.import.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high

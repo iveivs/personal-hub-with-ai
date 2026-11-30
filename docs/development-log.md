@@ -63,3 +63,6 @@
 
 ## GTD inbox and done preview
 - Model CI 46469933058 passed. Expanded PR #4 as one atomic commit: capture, inbox list/count, title and notes editing, completion and restoration, test-only versioned localStorage adapter, storage validation/failure handling and tests. No old storage import, no real data, auth or API. Full processing wizard and remaining GTD screens deferred. CI concurrency cancellation and 7-day screenshot retention added per user request. New checks pending; do not merge until verified.
+
+## GTD custom tags and inbox triage
+- Previous inbox CI 46470772128 passed. Added user-defined multi-tag directory with stable IDs, reusable inline tag menu (create/select/rename/delete), search, untagged filter, AND multi-tag filter and chronological sorting. Tag deletion removes links, never tasks. Versioned preview snapshot supports v1 records without overwriting on read. Added domain, repository and browser tests. No production changes. User authorized autonomous implementation and iterative UX decisions. Next: verify current CI, then transfer GTD processing and remaining modules. Real data and publication remain gated by authentication and verification.

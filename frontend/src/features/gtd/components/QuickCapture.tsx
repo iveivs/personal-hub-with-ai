@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { useTasks } from '../model/TaskProvider';
 import styles from './QuickCapture.module.css';
+import { TagMenu } from './TagMenu';
 
 export function QuickCapture() {
   const { add, error } = useTasks();
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [notice, setNotice] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -24,7 +26,8 @@ export function QuickCapture() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) return;
-    if (add(title)) {
+    if (add(title, tagIds)) {
+      setTagIds([]);
       setTitle('');
       setNotice('Задача добавлена во Входящие');
     } else setNotice('');
@@ -35,6 +38,7 @@ export function QuickCapture() {
       <input ref={inputRef} value={title} onChange={event => { setTitle(event.target.value); setNotice(''); }} placeholder="Что у тебя в голове? Запиши и нажми Enter…" aria-label="Быстрый ввод во Входящие" />
       <Button type="submit" disabled={!title.trim()} variant="primary">Во Входящие</Button>
     </form>
+    <TagMenu label="Теги быстрого ввода (необязательно)" selected={tagIds} onChange={setTagIds} />
     <p className={styles.hint}>Не думай, куда положить, просто запиши. Разберёшь потом.<span className={styles.desktop}> Клавиша N ставит курсор сюда.</span></p>
     <div className={styles.preview}>Тестовая версия: данные только в этом браузере, отдельно от рабочего приложения. Не вводи личные записи.</div>
     {error ? <p role="alert" className={styles.error}>{error}</p> : <p className={styles.notice} role="status">{notice}</p>}

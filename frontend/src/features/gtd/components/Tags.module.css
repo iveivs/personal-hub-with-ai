@@ -1,0 +1,16 @@
+.menu { margin-block: 6px; min-width: 0; }
+.menu summary { cursor: pointer; color: var(--muted); overflow-wrap: anywhere; padding: 6px 0; }
+.panel, .filters { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 10px; margin-bottom: 12px; min-width: 0; }
+.row, .option, .actions, .chips, .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.options { max-height: 240px; overflow-y: auto; margin-block: 6px; }
+.option { padding-block: 5px; border-bottom: 1px solid var(--border); }
+.choice { flex: 1 1 100px; min-width: 0; display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; cursor: pointer; }
+.choice input { flex: none; accent-color: var(--accent); width: 18px; height: 18px; }
+.confirm { flex-basis: 100%; font-size: 13px; }
+.input, .row select { min-width: 0; max-width: 100%; font-size: 16px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.row .input { flex: 1 1 150px; }
+.badge { border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; padding: 2px 8px; max-width: 100%; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 12px; }
+.error { color: var(--danger); }
+.filters > * + * { margin-top: 8px; }
+@media (max-width: 760px) { .menu summary, .choice, .row button, .actions button, .confirm button, .row select { min-height: 44px; } .menu summary { align-content: center; } .actions button { min-width: 44px; } }

@@ -12,15 +12,15 @@ describe('isolated preview storage', () => {
     const storage = memoryStorage();
     storage.setItem('hub.ui.v1', 'legacy');
     const repo = createPreviewTaskRepository(storage);
-    expect(repo.read()).toEqual([]);
+    expect(repo.read()).toEqual({ tasks: [], tags: [] });
     const task = createInboxTask('Тест', { id: '1', now: 1 });
-    repo.write([task]);
-    expect(repo.read()).toEqual([task]);
+    repo.write({ tasks: [task], tags: [] });
+    expect(repo.read()).toEqual({ tasks: [task], tags: [] });
     expect(storage.getItem('hub.ui.v1')).toBe('legacy');
   });
   it('rejects malformed or unknown-version data without overwriting it', () => {
     const storage = memoryStorage();
-    for (const raw of ['{', '{"version":2,"tasks":[]}', '{"version":1,"tasks":[{"id":"x"}]}']) {
+    for (const raw of ['{', '{"version":3,"tasks":[]}', '{"version":1,"tasks":[{"id":"x"}]}']) {
       storage.setItem(PREVIEW_TASKS_KEY, raw);
       expect(() => createPreviewTaskRepository(storage).read()).toThrow();
       expect(storage.getItem(PREVIEW_TASKS_KEY)).toBe(raw);
@@ -28,6 +28,25 @@ describe('isolated preview storage', () => {
   });
   it('propagates storage write failures', () => {
     const repo = createPreviewTaskRepository({ getItem: () => null, setItem: () => { throw new Error('quota'); } });
-    expect(() => repo.write([])).toThrow('quota');
+    expect(() => repo.write({ tasks: [], tags: [] })).toThrow('quota');
   });
+});
+
+it('reads v1 preview records without changing the existing payload', () => {
+  const storage = memoryStorage();
+  const task = createInboxTask('Тест', { id: '1', now: 1 });
+  const raw = JSON.stringify({ version: 1, tasks: [task] });
+  storage.setItem(PREVIEW_TASKS_KEY, raw);
+  expect(createPreviewTaskRepository(storage).read()).toEqual({ tasks: [task], tags: [] });
+  expect(storage.getItem(PREVIEW_TASKS_KEY)).toBe(raw);
+});
+it('round trips linked tags and rejects dangling references', () => {
+  const storage = memoryStorage();
+  const repo = createPreviewTaskRepository(storage);
+  const task = { ...createInboxTask('Тест', { id: '1', now: 1 }), tagIds: ['a'] };
+  const snapshot = { tasks: [task], tags: [{ id: 'a', name: 'Купить' }] };
+  repo.write(snapshot);
+  expect(repo.read()).toEqual(snapshot);
+  repo.write({ ...snapshot, tags: [] });
+  expect(() => repo.read()).toThrow('Unknown tag reference');
 });

@@ -4,10 +4,11 @@ import { EmptyState } from '../../../shared/ui/EmptyState';
 import type { Task } from '../model/task';
 import { useTasks } from '../model/TaskProvider';
 import { TaskEditor } from './TaskEditor';
+import { TaskTags } from './TagMenu';
 import styles from './TaskList.module.css';
 
 export function TaskList({ tasks, emptyText }: { tasks: readonly Task[]; emptyText: string }) {
-  const { edit, toggle } = useTasks();
+  const { edit, toggle, tags } = useTasks();
   const [editing, setEditing] = useState<string | null>(null);
   if (!tasks.length) return <EmptyState icon="🎉">{emptyText}</EmptyState>;
 
@@ -22,6 +23,7 @@ export function TaskList({ tasks, emptyText }: { tasks: readonly Task[]; emptyTe
         }} /> : <>
           <button type="button" className={styles.title} onClick={() => setEditing(task.id)}>{task.title}</button>
           {task.notes && <p className={styles.notes}>{task.notes}</p>}
+          <TaskTags tags={tags.filter(tag => task.tagIds?.includes(tag.id))} />
         </>}
       </div>
       {editing !== task.id && <Button variant="ghost" size="sm" onClick={() => setEditing(task.id)}>Изменить</Button>}

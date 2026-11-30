@@ -19,6 +19,7 @@ export interface Task {
   focus: string | null;
   createdAt: number;
   doneAt: number | null;
+  tagIds?: string[];
   urgent?: boolean;
   prevStatus?: OpenTaskStatus;
 }

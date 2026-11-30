@@ -92,6 +92,8 @@ try {
   assert.equal(await evaluate('document.querySelector("nav").scrollWidth > document.querySelector("nav").clientWidth'), true);
   await evaluate('document.querySelector(\'nav a[href="#/nutrition"]\').click()');
   await waitFor(() => evaluate('document.querySelector("main h1").textContent.includes("Питание")'), 'mobile navigation');
+  assert.ok(await evaluate('document.querySelector("aside").getBoundingClientRect().height <= 64'), 'Mobile navigation must remain compact');
+  await waitFor(() => evaluate('(() => { const nav = document.querySelector("nav").getBoundingClientRect(); const active = document.querySelector("nav a[aria-current=page]").getBoundingClientRect(); return active.left >= nav.left - 1 && active.right <= nav.right + 1; })()'), 'active mobile link visible');
   await screenshot('mobile-dark');
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');

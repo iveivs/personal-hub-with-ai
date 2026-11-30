@@ -3,6 +3,8 @@ import type { Env } from './types';
 import { authRoutes } from './routes/auth';
 import type { ExchangeIdentity } from './auth/githubOAuth';
 import { catalogueRoutes } from './features/workspace/catalogueRoutes';
+import { projectActions } from './features/workspace/projectActions';
+import { contextDefaults } from './features/workspace/contextDefaults';
 import { projectRoutes } from './features/workspace/projectRoutes';
 import { diaryRoutes } from './features/diary/diaryRoutes';
 import { sleepSchema,sleepDefinition } from './features/sleep/sleepSchema';
@@ -33,6 +35,8 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.route('/tags', catalogueRoutes('tags',options.clock));
   api.route('/contexts', catalogueRoutes('contexts',options.clock));
   api.route('/projects', projectRoutes(options.clock));
+  api.route('/projects', projectActions(options.clock));
+  api.route('/contexts', contextDefaults(options.clock));
   api.route('/sleep',diaryRoutes(sleepDefinition,sleepSchema,options.clock));
   api.route('/meals',diaryRoutes(mealDefinition,mealSchema,options.clock,normalizeMealUpdate));
   api.route('/metrics',metricsRoutes(options.clock));

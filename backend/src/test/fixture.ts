@@ -13,11 +13,14 @@ export function fixture(){
  for(const name of readdirSync(folder).filter(n=>n.endsWith('.sql')).sort())sql.exec(readFileSync(new URL(name,folder),'utf8'));
  sql.exec("INSERT INTO users VALUES ('a','UTC',1,1),('b','UTC',1,1); INSERT INTO contexts(user_id,id,name,created_at,updated_at) VALUES ('b','private-context','Test',1,1);");
  // SQLite adapter for actual repository SQL; Wrangler local D1 migration test is separate.
- const db={prepare:(query:string)=>({bind:(...args:SQLInputValue[])=>({
+ const prepare=(query:string)=>({bind:(...args:SQLInputValue[])=>({
   first:async()=>sql.prepare(query).get(...args)??null,
   all:async()=>({results:sql.prepare(query).all(...args)}),
   run:async()=>({meta:{changes:Number(sql.prepare(query).run(...args).changes)}}),
- })})} as unknown as D1Database;
+ })});
+ const db={prepare,batch:async(statements:{run:()=>Promise<unknown>}[])=>{
+  sql.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sql.exec('COMMIT');return results;}catch(error){sql.exec('ROLLBACK');throw error;}
+ }} as unknown as D1Database;
  const app=createApp({clock:()=>1000,verify:async(_db,token)=>token===a?{userId:'a',expiresAt:2000}:token===b?{userId:'b',expiresAt:2000}:null});
  const request=(path:string,method='GET',body?:unknown,token:string|null=a,source=origin)=>app.request(origin+'/api/v1'+path,{
   method,headers:{...(token?{Cookie:'__Host-ph_session='+token}:{}),Origin:source,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})

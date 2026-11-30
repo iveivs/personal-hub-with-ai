@@ -8,6 +8,8 @@ import { diaryRoutes } from './features/diary/diaryRoutes';
 import { sleepSchema,sleepDefinition } from './features/sleep/sleepSchema';
 import { mealSchema,mealDefinition,normalizeMealUpdate } from './features/nutrition/mealSchema';
 import { metricsRoutes } from './features/metrics/metricsRoutes';
+import { workoutRoutes } from './features/sport/workoutRoutes';
+import { reviewRoutes } from './features/review/reviewRoutes';
 import { taskRoutes } from './features/tasks/taskRoutes';
 import { health } from './routes/health';
 import { requireSession } from './auth/requireSession';
@@ -34,6 +36,8 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.route('/sleep',diaryRoutes(sleepDefinition,sleepSchema,options.clock));
   api.route('/meals',diaryRoutes(mealDefinition,mealSchema,options.clock,normalizeMealUpdate));
   api.route('/metrics',metricsRoutes(options.clock));
+  api.route('/workouts',workoutRoutes(options.clock));
+  api.route('/review',reviewRoutes(options.clock));
   app.route('/api/v1', api);
   app.notFound(c => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'unavailable' }, 500));

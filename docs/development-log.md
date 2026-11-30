@@ -173,3 +173,6 @@
 
 ## First release / OAuth fix
 - PR #5 merged; Worker version 89e5887b activated. Real OAuth callback failed after state validation. Fixed potential detached fetch in Workers and added safe failure-stage diagnostics; fail-closed token revocation and session checks remain. Real login still unverified; CI pending.
+
+## OAuth redirect compatibility
+- PR #6 merged and Worker version af07ba1c activated; user observed token_exchange failure. Cloudflare documents redirect:error as opt-in before compatibility date 2026-12-22; current release uses 2026-11-30 without that flag. Changed provider requests to manual redirects with existing explicit status rejection, retaining no credential forwarding and fail-closed revocation. Added regression tests for redirects at all three stages. CI and real login pending; no production or secret changes. Reference: https://developers.cloudflare.com/changelog/post/2026-11-28-fetch-redirect-error/

@@ -34,11 +34,13 @@ export class IdentityExchangeError extends Error {
 }
 // Call the global fetch with its receiver intact in workerd. Never log upstream
 // response bodies, authorization codes, tokens or exception messages.
+// Workers supports manual redirects without a compatibility flag. All three
+// responses below must pass status checks; never follow credential-bearing redirects.
 export function createIdentityExchange(fetcher:typeof fetch=(input,init)=>globalThis.fetch(input,init)):ExchangeIdentity {
  return async(config,code,verifier)=>{
   let stage:IdentityFailureStage='token_exchange';
   try {
-   const response=await fetcher('https://github.com/login/oauth/access_token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,code,code_verifier:verifier,redirect_uri:config.origin+CALLBACK_PATH})});
+   const response=await fetcher('https://github.com/login/oauth/access_token',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,code,code_verifier:verifier,redirect_uri:config.origin+CALLBACK_PATH})});
    if(!response.ok)throw new IdentityExchangeError(stage,'Identity exchange failed');
    stage='token_response';
    const body:unknown=await response.json();
@@ -48,7 +50,7 @@ export function createIdentityExchange(fetcher:typeof fetch=(input,init)=>global
     const token=tokenResponse.parse(body);
     if(token.token_type.toLowerCase()!=='bearer'||token.scope.split(',').map(s=>s.trim()).some(s=>s!==''&&s!=='read:user'))throw new IdentityExchangeError(stage,'Unexpected permissions');
     stage='identity_request';
-    const user=await fetcher('https://api.github.com/user',{redirect:'error',signal:AbortSignal.timeout(10000),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+accessToken,'User-Agent':'PersonalHub OAuth'}});
+    const user=await fetcher('https://api.github.com/user',{redirect:'manual',signal:AbortSignal.timeout(10000),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+accessToken,'User-Agent':'PersonalHub OAuth'}});
     if(!user.ok)throw new IdentityExchangeError(stage,'Identity request failed');
     return String(userResponse.parse(await user.json()).id);
    }catch(error){
@@ -57,7 +59,7 @@ export function createIdentityExchange(fetcher:typeof fetch=(input,init)=>global
    }finally{
     try {
      const revoked=await fetcher('https://api.github.com/applications/'+encodeURIComponent(config.clientId)+'/token',{
-      method:'DELETE',redirect:'error',signal:AbortSignal.timeout(10000),
+      method:'DELETE',redirect:'manual',signal:AbortSignal.timeout(10000),
       headers:{Accept:'application/vnd.github+json','Content-Type':'application/json',Authorization:'Basic '+btoa(config.clientId+':'+config.clientSecret),'User-Agent':'PersonalHub OAuth'},
       body:JSON.stringify({access_token:accessToken})
      });

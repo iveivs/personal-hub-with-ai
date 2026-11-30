@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+// Read-only consistency checks; no Wrangler invocation or network access.
+const read=async name=>JSON.parse(await readFile(new URL('../'+name,import.meta.url),'utf8'));
+const current=await read('wrangler.jsonc'),local=await read('wrangler.pwa.local.jsonc'),release=await read('wrangler.release.jsonc');
+assert.deepEqual(release,{...current,d1_databases:current.d1_databases.map(d=>({...d,migrations_dir:'migrations'})),assets:local.assets,observability:{enabled:false},keep_vars:true,secrets:{required:['GITHUB_CLIENT_SECRET']}});
+assert.equal(release.name,'personal-hub-api');
+assert.equal(release.workers_dev,true);
+assert.equal(release.preview_urls,false);
+assert.equal(release.assets.binding,'ASSETS');
+assert.equal(release.assets.run_worker_first,true);
+assert.equal(release.assets.not_found_handling,'none');
+assert.equal(release.d1_databases.length,1);
+assert.equal(release.d1_databases[0].binding,'DB');
+assert.equal(release.d1_databases[0].database_name,'personal-hub-db');
+assert.notEqual(release.d1_databases[0].database_id,local.d1_databases[0].database_id);
+assert.equal(local.workers_dev,false);
+assert.deepEqual(local.observability,{enabled:false});
+assert.ok(!('vars' in release),'Runtime configuration belongs in Cloudflare');
+console.log('Release candidate configuration verified. No network or deploy.');

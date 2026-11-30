@@ -17,8 +17,8 @@ export function TaskList({ tasks, emptyText, onProcess }: { tasks: readonly Task
     {tasks.map(task => <li className={styles.item} key={task.id}>
       {task.status !== 'someday' && task.status !== 'reference' && <button type="button" className={styles.check} aria-label={task.status === 'done' ? 'Восстановить задачу' : 'Отметить сделанным'} aria-pressed={task.status === 'done'} onClick={() => toggle(task.id)}><span aria-hidden="true">{task.status === 'done' ? '✓' : ''}</span></button>}
       <div className={styles.body}>
-        {editing === task.id ? <TaskEditor task={task} onCancel={() => setEditing(null)} onSave={changes => {
-          const saved = edit(task.id, changes);
+        {editing === task.id ? <TaskEditor task={task} onCancel={() => setEditing(null)} onSave={async (changes, expectedVersion) => {
+          const saved = await edit(task.id, changes, expectedVersion);
           if (saved) setEditing(null);
           return saved;
         }} /> : <>

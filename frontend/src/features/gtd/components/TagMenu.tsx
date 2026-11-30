@@ -10,21 +10,22 @@ export function TagMenu({ selected, onChange, label = 'Теги', selectOnCreate
   label?: string;
   selectOnCreate?: boolean;
 }) {
-  const { tags, tasks, createTag, renameTag, deleteTag } = useTasks();
+  const { tags, tasks, createTag, renameTag, deleteTag, getVersion } = useTasks();
   const ids = validTagIds(selected, tags);
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
+  const [expectedVersion, setExpectedVersion] = useState<number>();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState('');
   const visible = [...tags].sort((a, b) => a.name.localeCompare(b.name, 'ru')).filter(tag => tag.name.toLocaleLowerCase('ru-RU').includes(query.trim().toLocaleLowerCase('ru-RU')));
   function clearDraft() { setName(''); setEditing(null); setError(''); }
-  function save() {
+  async function save() {
     const validation = tagNameError(name, tags, editing ?? undefined);
     if (validation) { setError(validation); return; }
-    if (editing) { if (renameTag(editing, name)) clearDraft(); }
+    if (editing) { if (await renameTag(editing, name, expectedVersion)) clearDraft(); }
     else {
-      const id = createTag(name);
+      const id = await createTag(name);
       if (id) { if (selectOnCreate) onChange([...ids, id]); clearDraft(); setQuery(''); }
     }
   }
@@ -38,10 +39,10 @@ export function TagMenu({ selected, onChange, label = 'Теги', selectOnCreate
           <label className={styles.choice}><input type="checkbox" checked={ids.includes(tag.id)} onChange={e => onChange(e.target.checked ? [...ids, tag.id] : ids.filter(id => id !== tag.id))} /><span>{tag.name}</span></label>
           {deleting === tag.id ? <div className={styles.confirm}>
             <span>Убрать тег из {tasks.filter(task => task.tagIds?.includes(tag.id)).length} задач? Задачи останутся.</span>
-            <Button size="sm" variant="danger" onClick={() => { if (deleteTag(tag.id)) { onChange(ids.filter(id => id !== tag.id)); setDeleting(null); if (editing === tag.id) clearDraft(); } }}>Удалить тег</Button>
+            <Button size="sm" variant="danger" onClick={async () => { if (await deleteTag(tag.id)) { onChange(ids.filter(id => id !== tag.id)); setDeleting(null); if (editing === tag.id) clearDraft(); } }}>Удалить тег</Button>
             <Button size="sm" onClick={() => setDeleting(null)}>Отмена</Button>
           </div> : <div className={styles.actions}>
-            <Button size="sm" aria-label={'Переименовать ' + tag.name} onClick={() => { setEditing(tag.id); setName(tag.name); setError(''); }}>✎</Button>
+            <Button size="sm" aria-label={'Переименовать ' + tag.name} onClick={() => { setEditing(tag.id); setExpectedVersion(getVersion('tag', tag.id)); setName(tag.name); setError(''); }}>✎</Button>
             <Button size="sm" variant="danger" aria-label={'Удалить ' + tag.name} onClick={() => setDeleting(tag.id)}>×</Button>
           </div>}
         </div>)}

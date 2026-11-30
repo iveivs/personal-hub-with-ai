@@ -32,10 +32,18 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Verify preview PWA assets
+        run: node scripts/check-pwa.mjs
       - name: Audit dependencies
         run: npm audit --audit-level=high
       - name: Browser smoke tests
         run: node scripts/browser-smoke.mjs
+      - name: Build opt-in server frontend
+        run: VITE_DATA_MODE=server npm run build
+      - name: Verify server PWA assets
+        run: node scripts/check-pwa.mjs --server
+      - name: Server GTD browser smoke (synthetic HTTP fixture)
+        run: node scripts/browser-smoke.mjs --server-mode
       - name: Layout screenshots
         if: always()
         uses: actions/upload-artifact@v7

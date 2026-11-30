@@ -10,7 +10,8 @@ describe('application shell', () => {
     for (const route of routes) expect(markup).toContain(`href="${route.path}"`);
     expect(markup).toMatch(/aria-current="page"[^>]*href="\/finance"|href="\/finance"[^>]*aria-current="page"/);
     expect(markup).toContain('Финансы</h1>');
-    expect(markup).toContain('Модуль ещё не перенесён');
+    expect(markup).toContain('Баланс периода');
+    expect(markup).toContain('Новая операция');
   });
   it('renders a test-only capture with empty submission disabled', () => {
     const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>);

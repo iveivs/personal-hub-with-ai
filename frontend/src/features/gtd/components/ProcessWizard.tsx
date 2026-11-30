@@ -7,7 +7,8 @@ import styles from './ProcessWizard.module.css';
 
 type Step = 'project' | 'action' | 'idea' | 'multi' | 'two' | 'now' | 'who' | 'when' | 'date' | 'delegate' | 'context';
 function ProcessItem({ task, onNext, onSkip }: { task: Task; onNext: () => void; onSkip: () => void }) {
-  const { process, convertToProject, contexts, trashItems } = useTasks();
+  const { process, convertToProject, contexts, trashItems, getVersion } = useTasks();
+  const [expectedVersion] = useState(() => getVersion('task', task.id));
   const [outcome, setOutcome] = useState('');
   const [first, setFirst] = useState('');
   const [history, setHistory] = useState<Step[]>(['action']);
@@ -19,14 +20,14 @@ function ProcessItem({ task, onNext, onSkip }: { task: Task; onNext: () => void;
   const [time, setTime] = useState<TaskTime | ''>('');
   const [energy, setEnergy] = useState<TaskEnergy | ''>('');
   const go = (next: Step) => setHistory(previous => [...previous, next]);
-  function commit(decision: ProcessDecision) { if (title.trim() && process(task.id, title, decision)) onNext(); }
+  async function commit(decision: ProcessDecision) { if (title.trim() && await process(task.id, title, decision, expectedVersion)) onNext(); }
   const choice = (label: string, action: () => void, description?: string) => <button type="button" className={styles.choice} onClick={action} disabled={!title.trim()}><strong>{label}</strong>{description && <span>{description}</span>}</button>;
   return <div className={styles.body}>
     <label className={styles.field}>Формулировка<input value={title} onChange={e => setTitle(e.target.value)} aria-label="Формулировка при разборе" /></label>
     {step === 'action' && <><h3>Нужно ли с этим что-то делать?</h3>{choice('Да, нужно действовать', () => go('multi'))}{choice('Нет', () => go('idea'), 'Идея или информация')}</>}
-    {step === 'idea' && <><h3>Что это?</h3>{choice('Когда-нибудь', () => commit({ status: 'someday' }))}{choice('Справка', () => commit({ status: 'reference' }))}{choice('Неактуально — в корзину', () => { if (window.confirm('Переместить запись в корзину?')) { if (trashItems([task.id])) onNext(); } })}</>}
+    {step === 'idea' && <><h3>Что это?</h3>{choice('Когда-нибудь', () => commit({ status: 'someday' }))}{choice('Справка', () => commit({ status: 'reference' }))}{choice('Неактуально — в корзину', async () => { if (window.confirm('Переместить запись в корзину?')) { if (await trashItems([task.id])) onNext(); } })}</>}
     {step === 'multi' && <><h3>Сколько шагов потребуется?</h3>{choice('Один шаг', () => go('two'))}{choice('Несколько шагов: это проект', () => go('project'))}</>}
-    {step === 'project' && <><h3>Создаём проект</h3><label className={styles.field}>Как выглядит «готово»?<input value={outcome} onChange={e => setOutcome(e.target.value)} /></label><label className={styles.field}>Первое действие<input value={first} onChange={e => setFirst(e.target.value)} /></label><Button variant="primary" disabled={!title.trim() || !first.trim()} onClick={() => { if (convertToProject(task.id, title, outcome, first)) onNext(); }}>Создать проект и действие</Button></>}
+    {step === 'project' && <><h3>Создаём проект</h3><label className={styles.field}>Как выглядит «готово»?<input value={outcome} onChange={e => setOutcome(e.target.value)} /></label><label className={styles.field}>Первое действие<input value={first} onChange={e => setFirst(e.target.value)} /></label><Button variant="primary" disabled={!title.trim() || !first.trim()} onClick={async () => { if (await convertToProject(task.id, title, outcome, first, expectedVersion)) onNext(); }}>Создать проект и действие</Button></>}
     {step === 'two' && <><h3>Это займёт меньше двух минут?</h3>{choice('Да, сделаю сейчас', () => go('now'))}{choice('Нет, дольше', () => go('who'))}</>}
     {step === 'now' && <><h3>Сделай прямо сейчас</h3>{choice('Сделал!', () => commit({ status: 'done' }))}{choice('Не получилось сейчас', () => go('who'))}</>}
     {step === 'who' && <><h3>Кто должен это сделать?</h3>{choice('Я сам', () => go('when'))}{choice('Кто-то другой', () => go('delegate'))}</>}

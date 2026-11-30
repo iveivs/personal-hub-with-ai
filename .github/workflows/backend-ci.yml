@@ -1,0 +1,46 @@
+name: Backend CI
+on:
+  pull_request:
+    branches: [main]
+    paths: ['backend/**', 'frontend/**', '.github/workflows/backend-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: API tests
+        run: npm test
+      - name: SQLite schema tests
+        run: python3 tests/schema_test.py
+      - name: Apply migrations in local D1
+        run: npm run db:local
+      - name: Build dry run (no upload)
+        run: npm run build
+      - name: Validate release candidate and build server app
+        run: npm run build:app
+      - name: Full Worker dry run (no upload)
+        run: npx wrangler deploy --dry-run --config wrangler.pwa.local.jsonc --outdir .dry-run-pwa
+      - name: Local Worker PWA and API smoke
+        run: node scripts/pwa-smoke.mjs
+      - name: Local HTTPS session and D1 integration
+        run: node scripts/local-session-smoke.mjs
+      - name: Audit
+        run: npm audit --audit-level=high

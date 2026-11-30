@@ -1,21 +1,32 @@
-# PersonalHub API
+# PersonalHub API — backend foundation
+Production remains unchanged until review and deployment approval.
 
-Cloudflare Worker `personal-hub-api`, with D1 database `personal-hub-db` bound as `DB`.
+- Public GET / and /health: read-only SELECT 1.
+- Browser login: GET /auth/github and callback; GitHub OAuth authorization code with S256 PKCE, random state, ten-minute HttpOnly cookie. Only explicitly mapped GitHub numeric account IDs can log in. No automatic registration. Requests only read:user, no repository scope. GitHub token is used transiently to obtain identity, then revoked through the token-specific provider endpoint; login fails closed if revocation fails. It is not stored. Provider registration and real callback are not verified.
+- Browser session: 256-bit opaque random token in Secure HttpOnly SameSite=Lax __Host-ph_session cookie; only SHA-256 hash stored in D1, 30-day absolute expiry, POST /auth/logout revokes session. Cookie-authenticated mutations require exact configured Origin. GET /api/v1/session checks session; first owner-scoped tasks API implemented in this branch. Bearer tokens are not accepted for web sessions; AI credentials require separate scoped mechanism.
+- Configuration (do not commit secrets): APP_ORIGIN exact HTTPS origin, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET Worker secret. Dedicated OAuth app callback APP_ORIGIN/auth/github/callback. Manually provision user and user_identities mapping (issuer https://github.com, subject numeric ID) only during approved deployment. No test accounts on production.
+- Planned same-origin frontend at /app/ on Worker (avoids cross-site cookies on Safari). Existing GitHub Pages remains untouched; /app/ is implemented for a separately configured local assets binding and is not deployed. Do not configure production OAuth until frontend/API and deployment plan reviewed.
+- All personal routes inside guarded API router. Query by authenticated user ID, never request-provided owner. Schema migration 0001 + additive 0002 and 0003 (sport). CI uses local-only synthetic D1 and dry-run build.
+- OAuth docs: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
 
-## Deployment
+Tasks API prototype: GET /api/v1/tasks?view=live|trash&limit=50&after=cursor; POST creates inbox title/notes; GET /tasks/:id reads one owner-scoped task; PATCH accepts editable fields and required numeric version; POST /tasks/:id/trash and /restore require version. Stale versions return 409. No permanent deletion. Tag/context list, create, rename and removal, project list, create, edit, close and reopen, and per-task tag link/unlink are implemented in the branch. Sleep, meals and daily metrics APIs added in the branch; sport and review APIs are implemented in the branch; frontend synchronization is implemented in the separate server build. No real data before deployment checks.
 
-Cloudflare Workers Builds: branch `main`, root directory `/backend`, deploy command `npx wrangler deploy`. Preview builds disabled per setup instructions; verify in dashboard before adding real data.
+Workspace API: GET/POST /api/v1/tags, /contexts, /projects; PATCH /:id; POST /tags/:id/remove or /contexts/:id/remove with version; POST /tasks/:id/tags/:tagId/link or /unlink with task version. A universal context cannot be renamed or removed. Project closure blocks open linked tasks; permanent project deletion remains pending. POST /projects/from-inbox atomically creates a project and converts the original task into its first action, retaining identity, tags and notes. POST /projects/:id/steps creates a next action only in an active project. POST /contexts/initialize provisions the five defaults once per owner, retaining deliberate removals. Migration 0008 records initialization. Migrations 0004 and 0005 enforce version increments, context detachment, active-project integrity and normalized context keys. Existing context rows without keys would require explicit backfill before importing data.
 
-## Health check
+Diary API: GET/POST /api/v1/sleep and /meals; GET /:id; PUT /:id with {version,data}; POST /:id/trash or /restore with version. List accepts from/to (inclusive calendar dates), view, after and limit. Sleep input uses type,startMs,endMs,timezone,quality,notes; server computes wall times and wake date, rejects overlap (including restore). Meal input follows frontend draft; unknown nutrients are null. Metrics GET /metrics and /metrics/:day; PATCH /metrics/:day uses version:null for first record, numeric version thereafter, and only changed fields. All routes require the authenticated owner. Frontend is connected in server mode; production deployment remains pending.
 
-`GET /health` (also `GET /`) performs a read-only `SELECT 1` against D1. Returns service status without personal data. Other paths are not implemented.
+Sport API: GET/POST /api/v1/workouts; GET /:id; PUT /:id with {version,data}; POST /:id/trash or /restore with version. List accepts the same date-range/cursor fields as other diaries. Type codes strength/cardio/mobility/other; bpm and nutrition amounts may be null; ordered sets are saved atomically in a D1 batch guarded by a unique write nonce. Manual creation only; Apple Health import is not enabled. The monthly dashboard aggregates selected records without graphs.
+Review API: GET /api/v1/review returns checks,lastDone,version; PATCH with version,step,checked; POST /reset with version; POST /finish with version only when all nine checks are true. Completed history is retained. The API is connected to the server-mode UI.
 
-## Security
+Frontend preparation: same-origin API client, typed response decoding, paginated loading and session gate prototype. Gate is deliberately not mounted around the local-preview application; server-only providers, logout/cache handling and local /app/ are implemented; production activation remains pending.
 
-Do not commit credentials, tokens, personal records or database exports. Implement and verify authentication and authorization before adding personal-data endpoints or importing real data. Keep test and production databases separate before enabling previews. Do not log sensitive request payloads.
+Tasks POST and PATCH additionally accept tagIds (up to 100 unique IDs; omitted PATCH field leaves links unchanged). Metadata and tag selection are saved in one owner-scoped D1 batch, guarded by a unique nonce and version. Migration 0009. Foreign tags or stale versions never partially update the task.
 
-Frontend remains at the repository root for the existing GitHub Pages deployment. Do not relocate it without a separate deployment plan.
+Finance: GET/POST /api/v1/finance, GET/PUT /:id and POST /:id/trash or /restore (same version/date-range contract as diaries). Migration 0010. amountMinor is positive integer RUB kopecks; direction income/expense, date, category, title, notes. This is a manual cash-flow ledger, not bank balance or multi-currency accounting. Frontend preview and authenticated API adapters implemented; real deployment remains pending.
 
-## Current scope
+## Local full-app candidate
+From frontend run npm ci, VITE_DATA_MODE=server npm run build, node scripts/check-pwa.mjs --server. From backend run npm ci, npm run db:local, node scripts/stage-app.mjs, npx wrangler deploy --dry-run --config wrangler.pwa.local.jsonc --outdir .dry-run-pwa, node scripts/pwa-smoke.mjs. The local config uses synthetic D1 ID, run_worker_first, static assets under /app/, no SPA fallback for API, no service worker. Production wrangler.jsonc unchanged. See docs/release-checklist.md before any publication or real OAuth setup.
 
-Health check only. Database schema, authentication, synchronization, finance and AI integration remain to be implemented. Automatic deployment has not yet been verified.
+Local HTTPS session integration (CI only): node scripts/local-session-smoke.mjs seeds randomized synthetic hashes into the local D1 test state and checks real session verification, expiry, CSRF, owner isolation, optimistic updates and logout. No cloud or OAuth provider calls; no test authentication endpoint. Before production OAuth disable invocation/trace logging of callback URLs. Production config unchanged.
+
+Release preparation: npm run build:app validates the separate wrangler.release.jsonc against the existing production and local configs and stages a server-mode frontend. No deployment, network database access or migrations. Current default config unchanged. CI dry-run and integration use only the local config. First launch remains explicitly approval-gated.

@@ -13,29 +13,34 @@ type TaskState = TaskSnapshot & { error: string | null };
 import { updateTask, trashTasks, restoreTrash, type TaskChanges } from './taskLifecycle';
 import { getReview, toggleReviewStep, finishReview, type ReviewStepId } from './review';
 export type { TaskChanges } from './taskLifecycle';
-interface TaskActions extends TaskState {
-  trashItems(ids: readonly string[]): boolean;
-  restore(id: string): boolean;
-  reviewCheck(id: ReviewStepId): boolean;
-  reviewReset(): boolean;
-  reviewFinish(): boolean;
-  createProject(title: string, outcome: string): boolean;
-  editProject(id: string, title: string, outcome: string): boolean;
-  addProjectStep(id: string, title: string): boolean;
-  convertToProject(taskId: string, title: string, outcome: string, first: string): boolean;
-  setProjectStatus(id: string, status: Project['status']): boolean;
-  changeContext(old: string | null, name: string | null): boolean;
-  add(title: string, tagIds?: readonly string[]): boolean;
-  edit(id: string, changes: TaskChanges): boolean;
-  toggle(id: string): boolean;
-  process(id: string, title: string, decision: ProcessDecision): boolean;
-  returnToInbox(id: string): boolean;
-  toggleFocus(id: string): boolean;
-  createTag(name: string): string | null;
-  renameTag(id: string, name: string): boolean;
-  deleteTag(id: string): boolean;
+export type ActionResult<T> = T | Promise<T>;
+export type VersionKind = 'task'|'project'|'tag'|'context';
+export interface TaskActions extends TaskState {
+  mode: 'preview'|'server';
+  busy: boolean;
+  getVersion(kind: VersionKind, id: string): number | undefined;
+  trashItems(ids: readonly string[]): ActionResult<boolean>;
+  restore(id: string): ActionResult<boolean>;
+  reviewCheck(id: ReviewStepId): ActionResult<boolean>;
+  reviewReset(): ActionResult<boolean>;
+  reviewFinish(): ActionResult<boolean>;
+  createProject(title: string, outcome: string): ActionResult<boolean>;
+  editProject(id: string, title: string, outcome: string, expectedVersion?: number): ActionResult<boolean>;
+  addProjectStep(id: string, title: string): ActionResult<boolean>;
+  convertToProject(taskId: string, title: string, outcome: string, first: string, expectedVersion?: number): ActionResult<boolean>;
+  setProjectStatus(id: string, status: Project['status']): ActionResult<boolean>;
+  changeContext(old: string | null, name: string | null, expectedVersion?: number): ActionResult<boolean>;
+  add(title: string, tagIds?: readonly string[]): ActionResult<boolean>;
+  edit(id: string, changes: TaskChanges, expectedVersion?: number): ActionResult<boolean>;
+  toggle(id: string): ActionResult<boolean>;
+  process(id: string, title: string, decision: ProcessDecision, expectedVersion?: number): ActionResult<boolean>;
+  returnToInbox(id: string): ActionResult<boolean>;
+  toggleFocus(id: string): ActionResult<boolean>;
+  createTag(name: string): ActionResult<string | null>;
+  renameTag(id: string, name: string, expectedVersion?: number): ActionResult<boolean>;
+  deleteTag(id: string): ActionResult<boolean>;
 }
-const TaskContext = createContext<TaskActions | null>(null);
+export const TaskContext = createContext<TaskActions | null>(null);
 function browserRepository(): TaskRepository { return createPreviewTaskRepository(window.localStorage); }
 function initialState(): TaskState {
   if (typeof window === 'undefined') return { tasks: [], tags: [], error: null };
@@ -64,7 +69,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     }
   }
   return <TaskContext.Provider value={{
-    ...state,
+    ...state, mode: 'preview', busy: false, getVersion: () => undefined,
     projects: getProjects(state), contexts: getContexts(state),
     add: (title, tagIds = []) => update(snapshot => ({ ...snapshot, tasks: [...snapshot.tasks, { ...createInboxTask(title, { id: crypto.randomUUID(), now: Date.now() }), tagIds: validTagIds(tagIds, snapshot.tags) }] })),
     edit: (id, changes) => update(snapshot => {

@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
 import type { Env } from './types';
+import { authRoutes } from './routes/auth';
+import type { ExchangeIdentity } from './auth/githubOAuth';
 import { health } from './routes/health';
 import { requireSession } from './auth/requireSession';
 import type { SessionVerifier } from './auth/sessionRepository';
 
-export function createApp(options: { verify?: SessionVerifier; clock?: () => number } = {}) {
+export function createApp(options: { verify?: SessionVerifier; clock?: () => number; exchange?: ExchangeIdentity } = {}) {
   const app = new Hono<Env>();
   app.use('*', async (c, next) => {
     c.header('X-Content-Type-Options', 'nosniff');
@@ -13,6 +15,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   });
   app.route('/', health);
   app.route('/health', health);
+  app.route('/auth', authRoutes(options));
   // All personal API routes are registered inside this protected router.
   const api = new Hono<Env>();
   api.use('*', requireSession(options.verify, options.clock));

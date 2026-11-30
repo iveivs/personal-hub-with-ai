@@ -1,10 +1,10 @@
 # PersonalHub API — backend foundation
-Existing production Worker remains on main until review and approval. This branch is a TypeScript/Hono/Zod foundation, not a deployed login or personal-data API.
+Production remains unchanged until review and deployment approval.
 
-- Public GET / and /health: read-only SELECT 1, status only.
-- GET /api/v1/session: requires a 256-bit opaque bearer token, checks SHA-256 hash against D1 and expiry/revocation. No token issuance or user provisioning yet; no real user can log in at this stage.
-- All personal routes must be added under the guarded API router. Identity comes from validated sessions, never request parameters. Future repos must scope every query by authenticated user ID.
-- No cross-origin credentials or permissive CORS. Browser identity provider and Safari-compatible session flow are next; prefer same-origin hosting/HttpOnly session if approved. Do not store tokens in localStorage. AI authorization will be separate and scoped.
-- Schema: original 0001 plus additive 0002 (tags/owner-bound links, reversible deletion, sleep wall time, daily summary, identities and hashed sessions).
-- CI uses local-only wrangler config with a synthetic database ID, no account credentials, plus SQLite constraints tests and dry-run build. Never apply remote migrations for testing. First CI generates lockfile; commit verified lockfile and require npm ci before merge.
-- No production settings, secrets, database contents, or legacy browser data are changed by this branch.
+- Public GET / and /health: read-only SELECT 1.
+- Browser login: GET /auth/github and callback; GitHub OAuth authorization code with S256 PKCE, random state, ten-minute HttpOnly cookie. Only explicitly mapped GitHub numeric account IDs can log in. No automatic registration. Requests only read:user, no repository scope. GitHub token is used transiently to obtain the authenticated identity and is not stored. Provider registration and real callback are not verified.
+- Browser session: 256-bit opaque random token in Secure HttpOnly SameSite=Lax __Host-ph_session cookie; only SHA-256 hash stored in D1, 30-day absolute expiry, POST /auth/logout revokes session. Cookie-authenticated mutations require exact configured Origin. GET /api/v1/session checks session; other personal CRUD not implemented. Bearer tokens are not accepted for web sessions; AI credentials require separate scoped mechanism.
+- Configuration (do not commit secrets): APP_ORIGIN exact HTTPS origin, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET Worker secret. Dedicated OAuth app callback APP_ORIGIN/auth/github/callback. Manually provision user and user_identities mapping (issuer https://github.com, subject numeric ID) only during approved deployment. No test accounts on production.
+- Planned same-origin frontend at /app/ on Worker (avoids cross-site cookies on Safari). Existing GitHub Pages remains untouched; /app/ and login UI not served yet. Do not configure production OAuth until frontend/API and deployment plan reviewed.
+- All personal routes inside guarded API router. Query by authenticated user ID, never request-provided owner. Schema migration 0001 + additive 0002. CI uses local-only synthetic D1 and dry-run build.
+- OAuth docs: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps

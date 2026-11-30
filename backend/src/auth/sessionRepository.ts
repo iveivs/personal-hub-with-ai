@@ -21,3 +21,27 @@ export const verifySession: SessionVerifier = async (db, token, now) => {
   const result = rowSchema.safeParse(row);
   return result.success && result.data.expires_at > now ? { userId: result.data.user_id, expiresAt: result.data.expires_at } : null;
 };
+
+export function parseSessionToken(value: string | undefined): string | null {
+  const parsed = tokenSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+export function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export async function issueSession(db: D1Database, userId: string, now: number) {
+  const token = randomToken();
+  const expiresAt = now + 30 * 86400000;
+  await db.prepare('INSERT INTO web_sessions(token_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)')
+    .bind(await hashToken(token), userId, now, expiresAt).run();
+  return { token, expiresAt };
+}
+export async function revokeSession(db: D1Database, token: string, userId: string, now: number) {
+  await db.prepare('UPDATE web_sessions SET revoked_at=? WHERE token_hash=? AND user_id=? AND revoked_at IS NULL')
+    .bind(now, await hashToken(token), userId).run();
+}
+export async function resolveIdentity(db: D1Database, issuer: string, subject: string): Promise<string | null> {
+  const row = await db.prepare('SELECT user_id FROM user_identities WHERE issuer=? AND subject=?').bind(issuer,subject).first<{user_id:string}>();
+  return row?.user_id ?? null;
+}

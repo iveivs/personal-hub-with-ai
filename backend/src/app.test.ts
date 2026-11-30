@@ -3,13 +3,15 @@ import { createApp } from './app';
 import { hashToken, readBearer, verifySession } from './auth/sessionRepository';
 
 const token = 'A'.repeat(43); // synthetic, never provisioned
-const env = { DB: {} as D1Database };
+const origin='https://test.example';
+const env = { DB: {} as D1Database, APP_ORIGIN:origin };
+const cookie='__Host-ph_session='+token;
 describe('API authorization', () => {
   it('rejects missing and malformed tokens without calling repository', async () => {
     const verify = vi.fn(async () => null);
     const app = createApp({verify});
     for (const header of [undefined, 'Bearer short', 'Basic '+token, 'Bearer '+token+' extra']) {
-      const response = await app.request('/api/v1/session', {headers:header?{Authorization:header}:{}}, env);
+      const response = await app.request(origin+'/api/v1/session', {headers:header?{Authorization:header}:{}}, env);
       expect(response.status).toBe(401);
       expect(response.headers.get('Cache-Control')).toBe('no-store');
     }
@@ -18,7 +20,7 @@ describe('API authorization', () => {
   it('accepts only a valid session and ignores client-supplied identity', async () => {
     const verify = vi.fn(async () => ({userId:'synthetic-owner',expiresAt:200}));
     const app = createApp({verify,clock:()=>100});
-    const response = await app.request('/api/v1/session?userId=other',{headers:{Authorization:'Bearer '+token,'X-User-Id':'other'}},env);
+    const response = await app.request(origin+'/api/v1/session?userId=other',{headers:{Cookie:cookie,'X-User-Id':'other'}},env);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({authenticated:true,expiresAt:200});
     expect(verify).toHaveBeenCalledWith(env.DB,token,100);
@@ -27,7 +29,7 @@ describe('API authorization', () => {
     const verify = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({userId:'test',expiresAt:100}).mockRejectedValueOnce(new Error('private error'));
     const app=createApp({verify,clock:()=>100});
     for(const status of [401,401,503]){
-      const response=await app.request('/api/v1/session',{headers:{Authorization:'Bearer '+token}},env);
+      const response=await app.request('/api/v1/session',{headers:{Cookie:cookie}},env);
       expect(response.status).toBe(status);
       expect(await response.text()).not.toContain('private error');
     }

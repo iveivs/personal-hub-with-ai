@@ -79,3 +79,5 @@
 
 ## Sleep and daily check-in preview
 - CI 46476214241 passed 35 tests, typecheck/build/audit and Chrome. Ported sleep diary (night, morning nap, day, optional quality/notes, wake-date grouping, elapsed duration captured at entry, no overlapping segments, history and reversible trash); 7-day statistics, 14-day stacked chart and Today's sleep summary. Added separate daily metrics (energy, wellbeing, summary), explicit save for notes; generic versioned preview repository, shared local dates and reusable chart for nutrition/finance. Original personalized bedtime goal not hard-coded; future configurable goals. No personal records, API, production or legacy storage access. New CI pending. Actual iOS not verified.
+
+- Corrected earlier review browser script path: removed unused frontend/src/scripts/browser-smoke.mjs and put review/sleep/check-in persistence scenarios into actual frontend/scripts/browser-smoke.mjs. Earlier green review CI did not run its new browser scenario (unit tests passed). Current full CI still pending.

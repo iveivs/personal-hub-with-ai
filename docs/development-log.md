@@ -40,3 +40,19 @@
 ## Frontend foundation acceptance
 - Final permanent CI run 46466783423 passed on 6562a0c (npm ci, typecheck, test, build and audit). User approved continuation; PR #2 squash-merged as 40cfebc. Verified root index.html unchanged and frontend/package-lock.json present on main.
 - GitHub Pages publishing settings and backend code unchanged. Post-merge hosting deployment not verified. Browser UI parity not yet tested; new frontend remains a scaffold. Next: port original navigation, layout and design tokens in a separate branch; add browser-level checks. Extend CI push scope to main and future frontend branches as appropriate.
+
+## Frontend layout migration
+- Branch feat/frontend-layout: extracted original design tokens, responsive sidebar, layout, shared Button/PageHeading/EmptyState and isolated theme preference logic. Restored all legacy navigation sections and added a finance placeholder. Capture deliberately disabled until inbox is ported; no module data is accessed. App composition remains small; routes have one typed configuration.
+- Added route/theme tests and server-rendered shell tests (1b819d0). CI push scope extended to main; PR checks remain enabled. Browser interaction and visual parity not verified. No legacy frontend, database or production settings changed.
+- User explicitly requested reusable components and architecture accommodating changing requirements and scaling. Rules extended in AGENTS.md: modular domains, clear dependency direction, separate UI/business rules/data access, tested contracts, no premature abstraction. Next: verify CI, review layout then migrate inbox/GTD in increments.
+
+## Authentication and plugin planning; browser verification
+- CI 46468047313 passed for layout commit 9c247e4 (7 tests, build, 0 audit vulnerabilities). User confirmed mandatory application login and interest in an optional no-extra-cost ChatGPT plugin. Updated master plan (7885783): real server authentication/authorization before personal data, protected UI routes, separate scoped integration identity, shared domain services, research actual plan eligibility and cost before enabling MCP. No authentication or MCP code implemented yet.
+- Added browser smoke script (6521de7), wired into CI: local built frontend, isolated Chrome profile, desktop/mobile navigation, theme persistence and screenshots. No new dependencies; browser test result pending. Existing production untouched. PR #3 remains draft.
+
+## Layout browser review
+- CI 46468624893 passed: npm ci, typecheck, seven tests, build, zero reported vulnerabilities, desktop/mobile browser smoke and screenshot artifact. Inspected desktop-light and mobile-dark screenshots; mobile navigation was vertically stretched and active tab was outside the visible strip despite passing smoke tests.
+- Fixed mobile grid row sizing and auto-reveal of active navigation link (0787d45, b7bd081); added regression checks for compact header and active link visibility (7467468). Revised CI and screenshots still need verification. PR #3 remains draft; no changes to main, live legacy app, backend or database.
+
+## Mobile/PWA requirements
+- Final mobile regression CI 46469150445 passed on 2836444 (including compact navigation and active-link visibility). User requested iPhone home-screen installation and custom icon, as in previous projects. Added PWA requirements to master plan and AGENTS. Manifest, icon, real iOS installation and session handling are not implemented or verified yet; separate step before switching production. No live changes.

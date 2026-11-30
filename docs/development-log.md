@@ -18,3 +18,21 @@
 - Пользователь согласовал React, TypeScript, Vite, CSS Modules, React Router, TanStack Query, Vitest; backend TypeScript, Hono, Zod, Vitest на Workers/D1.
 - Сохраняем рабочую версию, переносим модули постепенно. От отдельной облачной тестовой базы пока отказались в пользу локального Wrangler.
 - В этом шаге только документация; новый стек ещё не установлен и не проверен. Далее: каркас frontend в отдельной ветке.
+
+## 30.11.2026 — frontend foundation
+- Added frontend/ skeleton on feat/frontend-foundation (7456da7): React/TS strict/Vite, CSS Modules, HashRouter, QueryClientProvider, route placeholders and navigation unit test.
+- Node v22.16.0 and npm 10.9.2 available. npm ping failed EAI_AGAIN registry.npmjs.org. Dependencies, lockfile, typecheck, tests and build not verified. Dependency versions provisional; resolve and audit before merge.
+- No change to root index.html, main, Cloudflare or production database. No merge or deployment requested. Next: restore package registry access, generate lockfile and run checks; then migrate original design and navigation.
+
+## Frontend CI
+- User chose browser-only development with GitHub Actions, no local terminal required. Added .github/workflows/frontend-ci.yml (2929cd5) to feature branch: Node 22, dependency install (npm ci once lockfile exists), typecheck, unit tests, build, high-severity audit and lockfile artifact. No deploy or production credentials.
+- First run and lockfile retrieval not yet verified. Do not merge until checks pass and lockfile is committed. Next: inspect Actions run and resolve failures.
+
+## Frontend CI audit remediation
+- Run 46464678664: install, typecheck, one navigation test and Vite build passed; npm audit failed (8 vulnerabilities). Upgraded router, Vite and Vitest in 676440b.
+- Run 46465413203: install, typecheck, test and build passed; audit failed with three remaining vulnerabilities in the Vitest dependency chain (two critical, one moderate).
+- Upgraded official CI actions to v7, removed persisted checkout credentials and excluded docs-only pushes (3710d9d); upgraded Vitest to 5.1.2 as recommended by the second audit (4d895e7). Audit remains mandatory. Draft PR #2 opened for inspection; no merge or production deployment. New run not yet verified; lockfile still needs retrieval and commit. No production data changes.
+
+## Frontend CI — reproducible installation
+- Run 46466103701 passed all checks and generated lockfile. One-time workflow run 46466471250 verified its artifact and committed frontend/package-lock.json (9e638ed); separate verification job checked out that exact commit and passed npm ci, typecheck, one test, Vite build and npm audit (0 vulnerabilities).
+- Removed one-time write-capable workflow (32406e7); permanent read-only CI now requires npm ci (3e8557e). Updated frontend README (45bdb06). Permanent CI after cleanup still needs verification on latest head. Draft PR #2 not merged. Legacy site, backend and D1 untouched.

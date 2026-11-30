@@ -29,7 +29,7 @@ describe('API authorization', () => {
     const verify = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({userId:'test',expiresAt:100}).mockRejectedValueOnce(new Error('private error'));
     const app=createApp({verify,clock:()=>100});
     for(const status of [401,401,503]){
-      const response=await app.request('/api/v1/session',{headers:{Cookie:cookie}},env);
+      const response=await app.request(origin+'/api/v1/session',{headers:{Cookie:cookie}},env);
       expect(response.status).toBe(status);
       expect(await response.text()).not.toContain('private error');
     }

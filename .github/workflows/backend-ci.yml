@@ -23,8 +23,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        run: npm ci
       - name: Typecheck
         run: npm run typecheck
       - name: API tests
@@ -37,10 +36,3 @@ jobs:
         run: npm run build
       - name: Audit
         run: npm audit --audit-level=high
-      - name: Lockfile
-        uses: actions/upload-artifact@v7
-        with:
-          name: backend-lockfile
-          path: backend/package-lock.json
-          retention-days: 7
-          if-no-files-found: error

@@ -12,17 +12,20 @@ import { SleepProvider } from '../features/sleep/model/SleepProvider';
 import { MetricsProvider } from '../features/metrics/model/MetricsProvider';
 import { NutritionPage } from '../pages/NutritionPage';
 import { NutritionProvider } from '../features/nutrition/model/NutritionProvider';
+import { SportPage } from '../pages/SportPage';
+import { SportProvider } from '../features/sport/model/SportProvider';
 import { DonePage } from '../pages/DonePage';
 import { TaskProvider } from '../features/gtd/model/TaskProvider';
 import { routes } from './routes';
 
 export function App() {
-  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider>
+  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider>
     <AppLayout>
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
             path === '/' ? <TodayPage /> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/sport' ? <SportPage />
               : path === '/nutrition' ? <NutritionPage />
               : path === '/sleep' ? <SleepPage />
               : path === '/review' ? <ReviewPage />
@@ -40,5 +43,5 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppLayout>
-  </NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
+  </SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
 }

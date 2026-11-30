@@ -15,6 +15,7 @@ export const routeGroups = [
   { id: 'diary', routes: [
     { path: '/sleep', label: 'Сон', icon: '🌙' },
     { path: '/nutrition', label: 'Питание', icon: '🍽' },
+    { path: '/sport', label: 'Спорт', icon: '🏋️' },
     { path: '/finance', label: 'Финансы', icon: '💰' },
   ] },
   { id: 'tools', routes: [

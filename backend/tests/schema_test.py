@@ -49,5 +49,14 @@ class SchemaTests(unittest.TestCase):
         self.db.execute("UPDATE tasks SET deleted_at=NULL WHERE user_id='a' AND id='t'")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL").fetchone()[0],1)
 
+    def test_sport_owner_isolation_and_import_deduplication(self):
+        self.db.execute("INSERT INTO workouts(user_id,id,date,title,type,source,external_id,created_at,updated_at) VALUES ('a','w','2026-01-01','Synthetic','strength','apple_health','external',1,1)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO workout_sets(user_id,workout_id,id,position,exercise_name,exercise_key,reps) VALUES ('b','w','s',0,'Test','test',10)")
+        self.db.execute("INSERT INTO workout_sets(user_id,workout_id,id,position,exercise_name,exercise_key,reps,kg) VALUES ('a','w','s',0,'Test','test',10,60)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO workouts(user_id,id,date,title,type,source,external_id,created_at,updated_at) VALUES ('a','w2','2026-01-01','Synthetic','strength','apple_health','external',1,1)")
+        self.assertEqual(self.db.execute("SELECT reps*kg FROM workout_sets WHERE user_id='a'").fetchone()[0],600)
+
 if __name__ == '__main__':
     unittest.main()

@@ -21,3 +21,5 @@ Review API: GET /api/v1/review returns checks,lastDone,version; PATCH with versi
 Frontend preparation: same-origin API client, typed response decoding, paginated loading and session gate prototype. Gate is deliberately not mounted around the local-preview application; server-only data providers, logout/cache handling across modules and hosted /app/ are still required before activation.
 
 Tasks POST and PATCH additionally accept tagIds (up to 100 unique IDs; omitted PATCH field leaves links unchanged). Metadata and tag selection are saved in one owner-scoped D1 batch, guarded by a unique nonce and version. Migration 0009. Foreign tags or stale versions never partially update the task.
+
+Finance: GET/POST /api/v1/finance, GET/PUT /:id and POST /:id/trash or /restore (same version/date-range contract as diaries). Migration 0010. amountMinor is positive integer RUB kopecks; direction income/expense, date, category, title, notes. This is a manual cash-flow ledger, not bank balance or multi-currency accounting. Frontend preview and authenticated API adapters implemented; real deployment remains pending.

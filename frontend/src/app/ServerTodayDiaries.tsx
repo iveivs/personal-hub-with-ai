@@ -1,3 +1,5 @@
+import {RemoteFinanceProvider} from '../features/finance/model/RemoteFinanceProvider';
+import {FinanceTodaySummary} from '../features/finance/components/FinanceSummary';
 import {localDate} from '../shared/lib/dates';
 import {RemoteSleepProvider} from '../features/sleep/model/RemoteSleepProvider';
 import {RemoteNutritionProvider} from '../features/nutrition/model/RemoteNutritionProvider';
@@ -14,5 +16,6 @@ export function ServerTodayDiaries(){
   <RemoteSleepProvider><SleepSummary day={day}/></RemoteSleepProvider>
   <RemoteNutritionProvider><NutritionSummary day={day}/></RemoteNutritionProvider>
   <RemoteSportProvider><SportSummary day={day}/></RemoteSportProvider>
+  <RemoteFinanceProvider><FinanceTodaySummary day={day}/></RemoteFinanceProvider>
  </div><RemoteMetricsProvider key={day} day={day}><DailyCheckIn day={day}/></RemoteMetricsProvider></>;
 }

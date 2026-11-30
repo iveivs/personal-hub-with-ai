@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 let loggedIn=false,failNext=true,conflictNext=true,version=100;
 const tasks=[];
-const diaries={sleep:[],meals:[],workouts:[]};
+const diaries={sleep:[],meals:[],workouts:[],finance:[]};
 const metrics=new Map();
 const contexts=[{id:'context-1',name:'@везде',version:1}];
 const dist=resolve('dist');

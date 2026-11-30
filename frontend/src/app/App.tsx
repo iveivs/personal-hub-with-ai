@@ -22,6 +22,9 @@ import { RemoteNutritionProvider } from '../features/nutrition/model/RemoteNutri
 import { RemoteSleepProvider } from '../features/sleep/model/RemoteSleepProvider';
 import { RemoteSportProvider } from '../features/sport/model/RemoteSportProvider';
 import { ServerTodayDiaries } from './ServerTodayDiaries';
+import {FinancePage} from '../pages/FinancePage';
+import {FinanceProvider} from '../features/finance/model/FinanceProvider';
+import {RemoteFinanceProvider} from '../features/finance/model/RemoteFinanceProvider';
 import { routes } from './routes';
 
 function AppRoutes({server=false}:{server?:boolean}) {
@@ -30,6 +33,7 @@ function AppRoutes({server=false}:{server?:boolean}) {
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
             path === '/' ? <TodayPage diaries={server?<ServerTodayDiaries/>:undefined}/> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/finance' ? server ? <RemoteFinanceProvider><FinancePage/></RemoteFinanceProvider> : <FinancePage/>
               : path === '/sport' ? server ? <RemoteSportProvider><SportPage/></RemoteSportProvider> : <SportPage />
               : path === '/nutrition' ? server ? <RemoteNutritionProvider><NutritionPage/></RemoteNutritionProvider> : <NutritionPage />
               : path === '/sleep' ? server ? <RemoteSleepProvider><SleepPage/></RemoteSleepProvider> : <SleepPage />
@@ -51,6 +55,6 @@ function AppRoutes({server=false}:{server?:boolean}) {
 }
 
 export function App() {
-  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><AppRoutes/></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
+  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><FinanceProvider><AppRoutes/></FinanceProvider></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
 }
 export function ServerApp(){return <SessionGate><RemoteTaskProvider><AppRoutes server/></RemoteTaskProvider></SessionGate>;}

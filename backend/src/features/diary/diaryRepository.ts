@@ -1,9 +1,9 @@
-// Shared persistence for the two simple diary entities; table and field names
+// Shared persistence for simple diary entities; table and field names
 // are fixed by server-owned module definitions, never request inputs.
 type Value=string|number|null;
 export interface DiaryRecord {id:string;createdAt:number;version:number;deletedAt:number|null}
 export interface DiaryDefinition<T extends object>{
- table:'meals'|'sleep';
+ table:'meals'|'sleep'|'finance_entries';
  dateColumn:'date'|'day';
  columns: { [K in keyof T]-?: string };
 }

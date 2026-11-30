@@ -1,6 +1,6 @@
 import {apiClient,ApiError,objectValue,decodePage,collectPages} from './client';
 
-export type DiaryKind='sleep'|'meals'|'workouts';
+export type DiaryKind='sleep'|'meals'|'workouts'|'finance';
 export interface Identified {id:string}
 export interface DiaryData<E extends Identified>{entries:E[];trash:E[]}
 export interface RemoteRecord<E extends Identified>{entry:E;version:number;deletedAt:number|null}

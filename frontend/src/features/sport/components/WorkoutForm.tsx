@@ -8,12 +8,12 @@ import styles from '../../../shared/ui/Diary.module.css';
 function initial(day:string,w?:Workout){
  return {title:w?.title??'',date:w?.date??day,type:w?.type??'Силовая' as WorkoutType,minutes:w?.minutes?.toString()??'',kcal:w?.kcal?.toString()??'',bpm:w?.bpm?.toString()??'',notes:w?.notes??'',sets:w?.sets.map(s=>({id:s.id,name:s.name,kg:s.kg?.toString()??'',reps:s.reps?.toString()??'',minutes:s.minutes?.toString()??''}))??[] as SetDraft[]};
 }
-export function WorkoutForm({day,entry,onDone}:{day:string;entry?:Workout;onDone?:()=>void}){
+export function WorkoutForm({day,entry,onDone,onSaved}:{day:string;entry?:Workout;onDone?:()=>void;onSaved?:(date:string)=>void}){
  const state=useSport();const [draft,setDraft]=useState(()=>initial(day,entry));const [error,setError]=useState('');
  const names=[...new Map(state.data.entries.flatMap(w=>w.sets).map(s=>[exerciseKey(s.name),s.name])).values()].sort((a,b)=>a.localeCompare(b,'ru'));
  function submit(e:FormEvent){e.preventDefault();setError('');
  try{const value:WorkoutDraft={title:draft.title,date:draft.date,type:draft.type,minutes:parseAmount(draft.minutes),kcal:parseAmount(draft.kcal),bpm:parseAmount(draft.bpm),notes:draft.notes,sets:draft.sets.map(s=>({id:s.id,name:s.name,kg:parseAmount(s.kg),reps:parseAmount(s.reps),minutes:parseAmount(s.minutes)}))};
- const id=entry?.id??crypto.randomUUID();saveWorkout(state.data,value,id);if(state.save(value,id)){if(entry)onDone?.();else setDraft(initial(day));}
+ const id=entry?.id??crypto.randomUUID();saveWorkout(state.data,value,id);if(state.save(value,id)){if(entry)onDone?.();else setDraft(initial(day));onSaved?.(value.date);}
  }catch(e){setError(e instanceof Error?e.message:'Проверь данные.');}}
  return <form className={styles.form} onSubmit={submit}>
  <label className={styles.field}>Название тренировки<input aria-label="Название тренировки" required maxLength={120} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>

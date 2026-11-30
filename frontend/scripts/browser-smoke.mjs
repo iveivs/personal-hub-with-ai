@@ -231,6 +231,7 @@ try {
   await waitFor(() => evaluate('document.querySelector("main").textContent.includes("350 ккал")'), 'meal restored');
   await evaluate('document.querySelector(\'nav a[href="#/sport"]\').click()');
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent.includes("Спорт")'), 'sport page');
+  await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent==="Новая тренировка").click()');
   await fill('input[aria-label="Название тренировки"]', 'Тестовая тренировка');
   await fill('input[aria-label="Продолжительность, мин"]', '60');
   await clickText('Добавить упражнение');
@@ -245,6 +246,11 @@ try {
   await command('Page.reload');
   await waitFor(() => evaluate('document.querySelector("main")?.textContent.includes("Тестовая тренировка")'), 'workout persists');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
+  assert.equal(await evaluate('document.querySelectorAll("main svg").length'), 0);
+  await evaluate('document.querySelector(\'button[aria-label="Предыдущий месяц"]\').click()');
+  await waitFor(() => evaluate('document.querySelector("main").textContent.includes("За выбранный месяц тренировок нет")'), 'sport previous month');
+  await clickText('Текущий месяц');
+  await waitFor(() => evaluate('document.querySelector("main").textContent.includes("Тестовая тренировка")'), 'sport current month');
   await screenshot('mobile-sport');
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');

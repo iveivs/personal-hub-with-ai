@@ -24,3 +24,12 @@ export function parseLocalDateTime(value: string): number | null {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) && localDateTime(date) === value ? date.getTime() : null;
 }
+
+export function shiftMonth(month: string, offset: number): string {
+  const date = new Date(month + '-01T12:00:00');
+  date.setMonth(date.getMonth() + offset);
+  return localDate(date).slice(0, 7);
+}
+export function monthLabel(month: string): string {
+  return new Date(month + '-01T12:00:00').toLocaleDateString('ru-RU', {month:'long',year:'numeric'});
+}

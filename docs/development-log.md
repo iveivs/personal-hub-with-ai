@@ -18,3 +18,8 @@
 - Пользователь согласовал React, TypeScript, Vite, CSS Modules, React Router, TanStack Query, Vitest; backend TypeScript, Hono, Zod, Vitest на Workers/D1.
 - Сохраняем рабочую версию, переносим модули постепенно. От отдельной облачной тестовой базы пока отказались в пользу локального Wrangler.
 - В этом шаге только документация; новый стек ещё не установлен и не проверен. Далее: каркас frontend в отдельной ветке.
+
+## 30.11.2026 — frontend foundation
+- Added frontend/ skeleton on feat/frontend-foundation (7456da7): React/TS strict/Vite, CSS Modules, HashRouter, QueryClientProvider, route placeholders and navigation unit test.
+- Node v22.16.0 and npm 10.9.2 available. npm ping failed EAI_AGAIN registry.npmjs.org. Dependencies, lockfile, typecheck, tests and build not verified. Dependency versions provisional; resolve and audit before merge.
+- No change to root index.html, main, Cloudflare or production database. No merge or deployment requested. Next: restore package registry access, generate lockfile and run checks; then migrate original design and navigation.

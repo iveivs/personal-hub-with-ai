@@ -23,4 +23,5 @@ export const routeGroups = [
   ] },
 ] as const;
 
-export const routes = routeGroups.flatMap(group => [...group.routes]);
+export type RouteDefinition = (typeof routeGroups)[number]['routes'][number];
+export const routes = routeGroups.flatMap<RouteDefinition>(group => group.routes);

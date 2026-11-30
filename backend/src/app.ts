@@ -24,6 +24,8 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   app.use('*', async (c, next) => {
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Cache-Control', 'no-store');
+    c.header('Referrer-Policy', 'no-referrer');
+    c.header('X-Frame-Options', 'DENY');
     await next();
   });
   app.route('/', health);

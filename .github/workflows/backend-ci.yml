@@ -46,5 +46,7 @@ jobs:
         run: npx wrangler deploy --dry-run --config wrangler.pwa.local.jsonc --outdir .dry-run-pwa
       - name: Local Worker PWA and API smoke
         run: node scripts/pwa-smoke.mjs
+      - name: Local HTTPS session and D1 integration
+        run: node scripts/local-session-smoke.mjs
       - name: Audit
         run: npm audit --audit-level=high

@@ -28,12 +28,30 @@ export async function authorizeUrl(config:OAuthConfig, login:LoginState):Promise
 const tokenResponse=z.object({access_token:z.string().min(1),token_type:z.string(),scope:z.string()});
 const userResponse=z.object({id:z.number().int().positive().safe()});
 export type ExchangeIdentity=(config:OAuthConfig,code:string,verifier:string)=>Promise<string>;
-export const exchangeIdentity:ExchangeIdentity=async(config,code,verifier)=>{
-  const response=await fetch('https://github.com/login/oauth/access_token',{method:'POST',redirect:'error',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,code,code_verifier:verifier,redirect_uri:config.origin+CALLBACK_PATH})});
+// The provider token is used only for identity lookup, then revoked (not the grant).
+// Fail closed if revocation cannot be confirmed; do not persist provider tokens.
+export function createIdentityExchange(fetcher:typeof fetch=fetch):ExchangeIdentity {
+ return async(config,code,verifier)=>{
+  const response=await fetcher('https://github.com/login/oauth/access_token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,code,code_verifier:verifier,redirect_uri:config.origin+CALLBACK_PATH})});
   if(!response.ok)throw new Error('Identity exchange failed');
-  const token=tokenResponse.parse(await response.json());
-  if(token.token_type.toLowerCase()!=='bearer'||token.scope.split(',').map(s=>s.trim()).some(s=>s!==''&&s!=='read:user'))throw new Error('Unexpected permissions');
-  const user=await fetch('https://api.github.com/user',{redirect:'error',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token.access_token,'User-Agent':'PersonalHub OAuth'}});
-  if(!user.ok)throw new Error('Identity request failed');
-  return String(userResponse.parse(await user.json()).id);
-};
+  const body:unknown=await response.json();
+  // Extract the token before validating scope, so a valid but unexpectedly
+  // privileged token is also revoked.
+  const accessToken=z.object({access_token:z.string().min(1)}).parse(body).access_token;
+  try{
+   const token=tokenResponse.parse(body);
+   if(token.token_type.toLowerCase()!=='bearer'||token.scope.split(',').map(s=>s.trim()).some(s=>s!==''&&s!=='read:user'))throw new Error('Unexpected permissions');
+   const user=await fetcher('https://api.github.com/user',{redirect:'error',signal:AbortSignal.timeout(10000),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+accessToken,'User-Agent':'PersonalHub OAuth'}});
+   if(!user.ok)throw new Error('Identity request failed');
+   return String(userResponse.parse(await user.json()).id);
+  }finally{
+   const revoked=await fetcher('https://api.github.com/applications/'+encodeURIComponent(config.clientId)+'/token',{
+    method:'DELETE',redirect:'error',signal:AbortSignal.timeout(10000),
+    headers:{Accept:'application/vnd.github+json','Content-Type':'application/json',Authorization:'Basic '+btoa(config.clientId+':'+config.clientSecret),'User-Agent':'PersonalHub OAuth'},
+    body:JSON.stringify({access_token:accessToken})
+   });
+   if(revoked.status!==204)throw new Error('Provider token revocation failed');
+  }
+ };
+}
+export const exchangeIdentity=createIdentityExchange();

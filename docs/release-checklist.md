@@ -3,9 +3,9 @@
 **Status: candidate only. Do not deploy from this checklist without explicit publication approval.** Root GitHub Pages site and the current health-only production Worker are independent. The public Git repository must not contain credentials, user data or DB exports.
 
 ## 1. Local acceptance
-- Both PR checks green for the same head SHA: frontend preview/server builds, unit tests, synthetic HTTP browser smoke, backend API/SQLite tests, local D1 migrations, full Worker dry run and local Worker static asset/API boundary smoke.
+- Both PR checks green for the same head SHA: frontend preview/server builds, unit tests, synthetic HTTP browser smoke, backend API/SQLite tests, local D1 migrations, full Worker dry run local Worker static asset/API boundary smoke, and real session repository over local HTTPS/D1.
 - Inspect desktop/mobile screenshots; test actual Safari on the user's iPhone and Mac, including safe areas, inputs, keyboard, navigation, installation, reopening, logout and failed writes.
-- Browser tests with the synthetic HTTP server do not exercise real OAuth or production D1. Local Worker smoke exercises HTTP assets and unauthorized API, not actual GitHub OAuth.
+- Browser tests with the synthetic HTTP server do not exercise real OAuth or production D1. Local Worker smoke exercises HTTP assets, unauthorized API and a separate HTTPS integration test with synthetic session hashes on local D1 (not actual GitHub OAuth).
 - Offline mode is intentionally unavailable. No service worker, Cache Storage or persisted private query cache; HTTP private responses are no-store. Never add offline personal data without a separate design.
 - Build icon design: navy tile, three light tiles and a mint check tile; vector favicon, generated opaque PNG 180/192/512. Relative manifest paths allow hosting in /app/. No paid tooling.
 
@@ -14,7 +14,7 @@
 - Cloudflare build root currently backend; approved build command must build the sibling frontend with `VITE_DATA_MODE=server npm run build` after `npm ci`, then run `node scripts/stage-app.mjs` from backend. Stage refuses a preview build. No credentials in build output. Set deployment to the correct branch and disable unisolated preview builds.
 - Worker serves shell at /app/; /app redirects there, / and /health keep health contract. Static assets never act as fallback for /api or /auth. Preserve legacy Pages URL until explicit switchover.
 - Configure exact HTTPS APP_ORIGIN and dedicated GitHub OAuth app callback `APP_ORIGIN/auth/github/callback`; store GITHUB_CLIENT_SECRET as encrypted Worker secret. No secret in Git or chat.
-- Verify latest GitHub OAuth PKCE and consent behavior with a dedicated application and the owner's actual numeric account ID. Explicitly provision only authorized user identity. No registration or test users in production.
+- Verify actual GitHub OAuth PKCE and consent behavior with a dedicated application and the owner's actual numeric account ID. Explicitly provision only authorized user identity. No registration or test users in production. Provider access tokens are revoked after identity lookup; verify the token-delete endpoint works for the dedicated OAuth app. If revocation cannot be confirmed, login fails closed. Disable Worker observability (or prove query-string redaction and no sensitive request logs) before exposing the callback; the local candidate disables it.
 - Verify backups and rollback path before applying 0001–0010 to production. Inspect existing D1 migrations/state first. Never apply remote migrations for testing. Do not put database dumps in Git. Do not run any real-data import automatically.
 
 ## 3. Post-approval verification

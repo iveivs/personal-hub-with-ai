@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPreviewTaskRepository, PREVIEW_TASKS_KEY, type TaskRepository } from '../data/taskRepository';
 import type { Task } from './task';
-import { createInboxTask, editTask, toggleTaskCompletion } from './taskOperations';
+import { createInboxTask, editTask, toggleTaskCompletion, changeTaskStatus } from './taskOperations';
 import { putTag, removeTag, validTagIds, type TaskSnapshot } from './tags';
+
+import { processTask, type ProcessDecision, localDate } from './processing';
 
 const storageError = 'Не удалось прочитать или сохранить тестовые данные. Проверь хранилище браузера. Записи не перезаписаны.';
 type TaskState = TaskSnapshot & { error: string | null };
@@ -11,6 +13,9 @@ interface TaskActions extends TaskState {
   add(title: string, tagIds?: readonly string[]): boolean;
   edit(id: string, changes: TaskChanges): boolean;
   toggle(id: string): boolean;
+  process(id: string, title: string, decision: ProcessDecision): boolean;
+  returnToInbox(id: string): boolean;
+  toggleFocus(id: string): boolean;
   createTag(name: string): string | null;
   renameTag(id: string, name: string): boolean;
   deleteTag(id: string): boolean;
@@ -55,6 +60,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
       return { ...snapshot, tasks: snapshot.tasks.map(task => task.id === id ? toggleTaskCompletion(task, Date.now()) : task) };
     }),
+    process: (id, title, decision) => update(snapshot => {
+      if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
+      return { ...snapshot, tasks: snapshot.tasks.map(task => task.id === id ? processTask(task, title, decision, Date.now()) : task) };
+    }),
+    returnToInbox: id => update(snapshot => ({ ...snapshot, tasks: snapshot.tasks.map(task => task.id === id ? changeTaskStatus(task, 'inbox', Date.now()) : task) })),
+    toggleFocus: id => update(snapshot => ({ ...snapshot, tasks: snapshot.tasks.map(task => task.id === id && task.status !== 'done' ? { ...task, focus: task.focus === localDate() ? null : localDate() } : task) })),
     createTag: name => {
       const id = crypto.randomUUID();
       return update(snapshot => putTag(snapshot, id, name)) ? id : null;

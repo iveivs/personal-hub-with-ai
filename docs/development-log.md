@@ -66,3 +66,6 @@
 
 ## GTD custom tags and inbox triage
 - Previous inbox CI 46470772128 passed. Added user-defined multi-tag directory with stable IDs, reusable inline tag menu (create/select/rename/delete), search, untagged filter, AND multi-tag filter and chronological sorting. Tag deletion removes links, never tasks. Versioned preview snapshot supports v1 records without overwriting on read. Added domain, repository and browser tests. No production changes. User authorized autonomous implementation and iterative UX decisions. Next: verify current CI, then transfer GTD processing and remaining modules. Real data and publication remain gated by authentication and verification.
+
+## GTD guided processing and action lists
+- Tags CI 46472698914 passed all stages including actual Chrome tag flow. Added guided single-action processing (clarify, idea/reference, two-minute rule, delegate, date, next context/time/energy), filtered queue and skip/back; status lists, next-action filters, calendar groups, waiting/reference/someday and task-only Today focus. Project branch of wizard, trash, editable context catalogue, urgent strip and non-task Today data still pending. Added pure domain and browser tests. No production data. Current CI pending.

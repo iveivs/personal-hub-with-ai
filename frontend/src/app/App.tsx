@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
 import { ModulePlaceholder } from '../pages/ModulePlaceholder';
 import { InboxPage } from '../pages/InboxPage';
+import { TodayPage } from '../pages/TodayPage';
+import { TaskStatusPage } from '../pages/TaskStatusPage';
 import { DonePage } from '../pages/DonePage';
 import { TaskProvider } from '../features/gtd/model/TaskProvider';
 import { routes } from './routes';
@@ -12,7 +14,13 @@ export function App() {
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
-            path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage /> : <ModulePlaceholder label={label} icon={icon} />
+            path === '/' ? <TodayPage /> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/next' ? <TaskStatusPage status="next" icon={icon} />
+              : path === '/calendar' ? <TaskStatusPage status="calendar" icon={icon} />
+              : path === '/waiting' ? <TaskStatusPage status="waiting" icon={icon} />
+              : path === '/someday' ? <TaskStatusPage status="someday" icon={icon} />
+              : path === '/reference' ? <TaskStatusPage status="reference" icon={icon} />
+              : <ModulePlaceholder label={label} icon={icon} />
           } />
         ))}
         <Route path="/gtd" element={<Navigate to="/inbox" replace />} />

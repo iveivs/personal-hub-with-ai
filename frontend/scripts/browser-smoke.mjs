@@ -147,6 +147,24 @@ try {
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'mobile inbox');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
   await screenshot('mobile-inbox');
+  await evaluate('Array.from(document.querySelectorAll("main li button")).find(b => b.textContent === "Разобрать").click()');
+  async function clickText(label) {
+    await evaluate('Array.from(document.querySelectorAll("main button")).find(b => b.textContent.trim() === ' + JSON.stringify(label) + ').click()');
+  }
+  await clickText('Да, нужно действовать');
+  await clickText('Один шаг');
+  await clickText('Нет, дольше');
+  await clickText('Я сам');
+  await clickText('Нет, как можно скорее');
+  await clickText('В Следующие действия');
+  await waitFor(() => evaluate('!document.querySelector("main ul")'), 'processed inbox item');
+  await clickText('Закрыть разбор');
+  await evaluate('document.querySelector(\'nav a[href="#/next"]\').click()');
+  await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'next action moved');
+  await evaluate('document.querySelector(\'button[aria-label="Фокус на сегодня"]\').click()');
+  await evaluate('document.querySelector(\'nav a[href="#/"]\').click()');
+  await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'today focus');
+  await screenshot('mobile-today');
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');
   console.log('Browser smoke: desktop/mobile navigation, capture/edit/complete/restore, persistence, theme switch and reload passed.');

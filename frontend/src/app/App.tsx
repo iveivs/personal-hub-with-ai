@@ -16,18 +16,19 @@ import { SportPage } from '../pages/SportPage';
 import { SportProvider } from '../features/sport/model/SportProvider';
 import { DonePage } from '../pages/DonePage';
 import { TaskProvider } from '../features/gtd/model/TaskProvider';
+import { RemoteTaskProvider } from '../features/gtd/model/RemoteTaskProvider';
+import { SessionGate } from '../features/auth/components/SessionGate';
 import { routes } from './routes';
 
-export function App() {
-  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider>
-    <AppLayout>
+function AppRoutes({server=false}:{server?:boolean}) {
+  return <AppLayout>
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
-            path === '/' ? <TodayPage /> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
-              : path === '/sport' ? <SportPage />
-              : path === '/nutrition' ? <NutritionPage />
-              : path === '/sleep' ? <SleepPage />
+            path === '/' ? <TodayPage includeDiaries={!server}/> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/sport' ? server ? <ModulePlaceholder label={label} icon={icon} server/> : <SportPage />
+              : path === '/nutrition' ? server ? <ModulePlaceholder label={label} icon={icon} server/> : <NutritionPage />
+              : path === '/sleep' ? server ? <ModulePlaceholder label={label} icon={icon} server/> : <SleepPage />
               : path === '/review' ? <ReviewPage />
               : path === '/help' ? <HelpPage />
               : path === '/projects' ? <ProjectsPage />
@@ -36,12 +37,16 @@ export function App() {
               : path === '/waiting' ? <TaskStatusPage status="waiting" icon={icon} />
               : path === '/someday' ? <TaskStatusPage status="someday" icon={icon} />
               : path === '/reference' ? <TaskStatusPage status="reference" icon={icon} />
-              : <ModulePlaceholder label={label} icon={icon} />
+              : <ModulePlaceholder label={label} icon={icon} server={server}/>
           } />
         ))}
         <Route path="/gtd" element={<Navigate to="/inbox" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </AppLayout>
-  </SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
+    </AppLayout>;
 }
+
+export function App() {
+  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><AppRoutes/></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
+}
+export function ServerApp(){return <SessionGate><RemoteTaskProvider><AppRoutes server/></RemoteTaskProvider></SessionGate>;}

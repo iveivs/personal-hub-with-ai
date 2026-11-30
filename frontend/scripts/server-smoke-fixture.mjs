@@ -1,0 +1,45 @@
+// Test-only, in-memory HTTP fixture. Never use as a real authentication server.
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+let loggedIn=false,failNext=true,conflictNext=true,version=100;
+const tasks=[];
+const contexts=[{id:'context-1',name:'@везде',version:1}];
+const dist=resolve('dist');
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
+function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));}
+async function body(req){const chunks=[];for await(const chunk of req)chunks.push(chunk);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
+const server=createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,'http://127.0.0.1:4173').pathname,method=req.method;
+  if(path==='/auth/github'){loggedIn=true;res.writeHead(303,{Location:'/#/inbox'});return res.end();}
+  if(path==='/auth/logout'&&method==='POST'){loggedIn=false;return json(res,{authenticated:false});}
+  if(path.startsWith('/api/v1/')){
+   if(!loggedIn)return json(res,{error:'unauthorized'},401);
+   if(path==='/api/v1/session')return json(res,{authenticated:true,expiresAt:Date.now()+3600000});
+   if(path==='/api/v1/contexts/initialize')return json(res,{items:contexts});
+   if(path==='/api/v1/tags'||path==='/api/v1/projects')return json(res,{items:[]});
+   if(path==='/api/v1/review')return json(res,{checks:{},lastDone:null,version:null});
+   if(path==='/api/v1/tasks'&&method==='GET')return json(res,{items:new URL(req.url,'http://localhost').searchParams.get('view')==='trash'?[]:tasks,nextCursor:null});
+   if(path==='/api/v1/tasks'&&method==='POST'){
+    const draft=await body(req);
+    if(failNext){failNext=false;return json(res,{error:'unavailable'},503);}
+    const task={id:'synthetic-'+(tasks.length+1),title:draft.title,notes:'',status:'inbox',contextId:null,timeEstimate:null,energy:null,projectId:null,waitingFor:'',due:null,focus:null,createdAt:Date.now(),doneAt:null,tagIds:draft.tagIds??[],urgent:false,prevStatus:null,version:++version,deletedAt:null};
+    tasks.push(task);return json(res,task,201);
+   }
+   if(path.startsWith('/api/v1/tasks/')&&method==='PATCH'){
+    const task=tasks.find(t=>t.id===path.split('/').at(-1)),draft=await body(req);
+    if(!task)return json(res,{error:'not_found'},404);
+    if(conflictNext){conflictNext=false;task.title='Изменено на другом устройстве';task.version=++version;return json(res,{error:'conflict'},409);}
+    if(draft.version!==task.version)return json(res,{error:'conflict'},409);
+    Object.assign(task,draft,{version:++version});return json(res,task);
+   }
+   return json(res,{error:'not_found'},404);
+  }
+  const file=resolve(dist,'.'+(path==='/'?'/index.html':path));
+  if(!file.startsWith(dist+sep)){res.writeHead(403);return res.end();}
+  try{const data=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]??'application/octet-stream'});res.end(data);}
+  catch{res.writeHead(404);res.end();}
+ }catch{json(res,{error:'fixture_error'},500);}
+});
+server.listen(4173,'127.0.0.1');

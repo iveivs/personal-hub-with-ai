@@ -8,7 +8,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 const profile = await mkdtemp(join(tmpdir(), 'personalhub-browser-'));
 const output = 'browser-smoke';
 const url = 'http://127.0.0.1:4173/';
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], { stdio: 'inherit' });
+const serverMode=process.argv.includes('--server-mode');
+const server = spawn(process.execPath, serverMode ? ['scripts/server-smoke-fixture.mjs'] : ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], { stdio: 'inherit' });
 const browser = spawn(process.env.CHROME_BIN || 'google-chrome', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] });
 browser.on('error', error => console.error('Chrome spawn failed:', error.message));
 browser.on('exit', (code, signal) => console.log('Chrome exit:', code, signal));
@@ -54,6 +55,51 @@ async function navigate(hash) {
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent'), 'React render');
 }
 
+async function remoteSmoke(){
+  const capture='input[aria-label="Быстрый ввод во Входящие"]';
+  const edit='input[aria-label="Название задачи"]';
+  async function fill(selector,value){
+    await evaluate('(() => { const el=document.querySelector('+JSON.stringify(selector)+'); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,'+JSON.stringify(value)+'); el.dispatchEvent(new Event("input",{bubbles:true})); })()');
+  }
+  async function click(label){
+    await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==='+JSON.stringify(label)+').click()');
+  }
+  await navigate('#/inbox');
+  await waitFor(()=>evaluate('!!document.querySelector(\'a[href="/auth/github"]\')'),'login required');
+  assert.equal(await evaluate('document.querySelectorAll("nav a").length'),0);
+  await evaluate('document.querySelector(\'a[href="/auth/github"]\').click()');
+  await waitFor(()=>evaluate('document.querySelector("main h1")?.textContent==="Входящие"'),'authenticated workspace');
+  await fill(capture,'Серверная задача');
+  await click('Во Входящие');
+  await waitFor(()=>evaluate('document.body.textContent.includes("Не удалось подтвердить операцию") && !document.querySelector("fieldset").disabled'),'failed save retained');
+  assert.equal(await evaluate('document.querySelector('+JSON.stringify(capture)+').value'),'Серверная задача');
+  await click('Во Входящие');
+  await waitFor(()=>evaluate('document.querySelector("main ul")?.textContent.includes("Серверная задача") && !document.querySelector('+JSON.stringify(capture)+').value'),'confirmed task');
+  await click('Изменить');
+  await fill(edit,'Мой черновик');
+  await click('Сохранить');
+  await waitFor(()=>evaluate('document.body.textContent.includes("Данные изменились на другом устройстве") && !document.querySelector("fieldset").disabled'),'conflict visible');
+  assert.equal(await evaluate('document.querySelector('+JSON.stringify(edit)+').value'),'Мой черновик');
+  await click('Отмена');
+  await waitFor(()=>evaluate('document.querySelector("main ul")?.textContent.includes("Изменено на другом устройстве")'),'remote version visible');
+  await click('Изменить');
+  await fill(edit,'Подтверждённое изменение');
+  await click('Сохранить');
+  await waitFor(()=>evaluate('document.querySelector("main ul")?.textContent.includes("Подтверждённое изменение") && !document.querySelector('+JSON.stringify(edit)+')'),'edit confirmed');
+  await command('Page.reload');
+  await waitFor(()=>evaluate('document.querySelector("main ul")?.textContent.includes("Подтверждённое изменение")'),'server persistence across reload');
+  assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.tasks.v1")'),null);
+  await viewport(390,844,true);
+  await screenshot('mobile-server-gtd');
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),true);
+  await evaluate('document.querySelector(\'nav a[href="#/sleep"]\').click()');
+  await waitFor(()=>evaluate('document.body.textContent.includes("ещё не подключён к серверному режиму")'),'diary unavailable');
+  await click('Выйти');
+  await waitFor(()=>evaluate('!!document.querySelector(\'a[href="/auth/github"]\')'),'logout');
+  assert.equal(await evaluate('document.querySelectorAll("nav a").length'),0);
+  console.log('Server GTD browser smoke: synthetic HTTP fixture, login gate, failure, conflict, confirmed write, reload, no local preview data, logout passed.');
+}
+
 try {
   await mkdir(output, { recursive: true });
   await waitFor(async () => (await fetch(url)).ok, 'Vite preview');
@@ -74,6 +120,7 @@ try {
     else task.resolve(message.result);
   });
   await command('Page.enable');
+  if(serverMode){await remoteSmoke();}else{
   await viewport(1440, 900, false);
   await navigate('#/');
   assert.equal(await evaluate('document.querySelectorAll("nav a").length'), 15);
@@ -255,6 +302,7 @@ try {
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');
   console.log('Browser smoke: desktop/mobile navigation, capture/edit/complete/restore, persistence, theme switch and reload passed.');
+  }
 } finally {
   socket?.close();
   browser.kill();

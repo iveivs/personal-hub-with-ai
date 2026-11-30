@@ -23,12 +23,13 @@ export function TaskStatusPage({ status, icon }: { status: ListStatus; icon: str
   const [filter, setFilter] = useState(DEFAULT_NEXT_FILTER);
   const all = tasks.filter(task => task.status === status);
   const contexts = [...new Set([...getContexts(state), ...all.flatMap(task => task.context ? [task.context] : [])])];
-  const visible = status === 'next' ? filterNext(all, filter) : [...all].sort((a, b) => status === 'reference' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+  const effectiveFilter = filter.context === 'all' || filter.context === 'none' || contexts.includes(filter.context) ? filter : { ...filter, context: 'all' };
+  const visible = status === 'next' ? filterNext(all, effectiveFilter) : [...all].sort((a, b) => status === 'reference' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
   return <section>
     <PageHeading title={STATUS_LABELS[status]} icon={icon} description={descriptions[status]} />
     {status === 'next' && <div className={styles.wizard}>
       <div className={styles.body}>
-        <label className={styles.field}>Где я сейчас<select value={filter.context} onChange={e => setFilter({ ...filter, context: e.target.value })}><option value="all">Везде</option><option value="none">Без контекста</option>{contexts.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label className={styles.field}>Где я сейчас<select value={effectiveFilter.context} onChange={e => setFilter({ ...filter, context: e.target.value })}><option value="all">Везде</option><option value="none">Без контекста</option>{contexts.map(c => <option key={c}>{c}</option>)}</select></label>
         <label className={styles.field}>Есть времени<select value={filter.time} onChange={e => setFilter({ ...filter, time: e.target.value })}><option value="any">Сколько угодно</option>{TIME_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         <label className={styles.field}>Сил<select value={filter.energy} onChange={e => setFilter({ ...filter, energy: e.target.value })}><option value="any">Любые</option>{ENERGY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         <ContextManager />

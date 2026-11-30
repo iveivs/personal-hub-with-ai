@@ -18,6 +18,10 @@ import { DonePage } from '../pages/DonePage';
 import { TaskProvider } from '../features/gtd/model/TaskProvider';
 import { RemoteTaskProvider } from '../features/gtd/model/RemoteTaskProvider';
 import { SessionGate } from '../features/auth/components/SessionGate';
+import { RemoteNutritionProvider } from '../features/nutrition/model/RemoteNutritionProvider';
+import { RemoteSleepProvider } from '../features/sleep/model/RemoteSleepProvider';
+import { RemoteSportProvider } from '../features/sport/model/RemoteSportProvider';
+import { ServerTodayDiaries } from './ServerTodayDiaries';
 import { routes } from './routes';
 
 function AppRoutes({server=false}:{server?:boolean}) {
@@ -25,10 +29,10 @@ function AppRoutes({server=false}:{server?:boolean}) {
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
-            path === '/' ? <TodayPage includeDiaries={!server}/> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
-              : path === '/sport' ? server ? <ModulePlaceholder label={label} icon={icon} server/> : <SportPage />
-              : path === '/nutrition' ? server ? <ModulePlaceholder label={label} icon={icon} server/> : <NutritionPage />
-              : path === '/sleep' ? server ? <ModulePlaceholder label={label} icon={icon} server/> : <SleepPage />
+            path === '/' ? <TodayPage diaries={server?<ServerTodayDiaries/>:undefined}/> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/sport' ? server ? <RemoteSportProvider><SportPage/></RemoteSportProvider> : <SportPage />
+              : path === '/nutrition' ? server ? <RemoteNutritionProvider><NutritionPage/></RemoteNutritionProvider> : <NutritionPage />
+              : path === '/sleep' ? server ? <RemoteSleepProvider><SleepPage/></RemoteSleepProvider> : <SleepPage />
               : path === '/review' ? <ReviewPage />
               : path === '/help' ? <HelpPage />
               : path === '/projects' ? <ProjectsPage />

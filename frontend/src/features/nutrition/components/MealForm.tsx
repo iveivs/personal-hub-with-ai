@@ -9,14 +9,14 @@ function initial(day:string,entry?:Meal){
  return {title:entry?.title??'',meal:entry?.meal??'lunch' as MealType,date:entry?.date??day,time:entry?.time??'',notes:entry?.notes??'',source:entry?.source??'manual' as MealSource,amounts:Object.fromEntries(fields.map(f=>[f.key,entry?.[f.key]?.toString()??''])) as Record<AmountKey,string>};
 }
 export function MealForm({day,entry,onDone}:{day:string;entry?:Meal;onDone?:()=>void}){
- const state=useNutrition();const [draft,setDraft]=useState(()=>initial(day,entry));const [error,setError]=useState('');
- function submit(e:FormEvent){
+ const state=useNutrition();const [expectedVersion]=useState(()=>entry?state.getVersion(entry.id):undefined);const [draft,setDraft]=useState(()=>initial(day,entry));const [error,setError]=useState('');
+ async function submit(e:FormEvent){
   e.preventDefault();setError('');
   try{
    if(!draft.title.trim())throw new Error('Введи название блюда.');
    const amounts=Object.fromEntries(fields.map(f=>[f.key,parseAmount(draft.amounts[f.key])])) as Record<AmountKey,number|null>;
    const value:MealDraft={...amounts,title:draft.title,meal:draft.meal,date:draft.date,time:draft.time||null,notes:draft.notes,source:draft.source};
-   if(state.save(value,entry?.id)){if(entry)onDone?.();else setDraft(initial(day));}
+   if(await state.save(value,entry?.id,expectedVersion)){if(entry)onDone?.();else setDraft(initial(day));}
   }catch(e){setError(e instanceof Error?e.message:'Проверь данные.');}
  }
  return <form className={styles.form} onSubmit={submit}>

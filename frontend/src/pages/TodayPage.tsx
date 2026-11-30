@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react';
 import { Link } from 'react-router-dom';
 import { getReview, reviewOverdue } from '../features/gtd/model/review';
 import { PageHeading } from '../shared/ui/PageHeading';
@@ -10,7 +11,7 @@ import { SleepSummary } from '../features/sleep/components/SleepSummary';
 import { DailyCheckIn } from '../features/metrics/components/DailyCheckIn';
 import styles from '../shared/ui/Diary.module.css';
 
-export function TodayPage({includeDiaries=true}:{includeDiaries?:boolean}={}) {
+export function TodayPage({diaries}:{diaries?:ReactNode}={}) {
   const state = useTasks();
   const { tasks } = state;
   const today = localDate();
@@ -19,7 +20,7 @@ export function TodayPage({includeDiaries=true}:{includeDiaries?:boolean}={}) {
   return <section>
     <PageHeading title="Сегодня" icon="☀️" description="Задачи в фокусе и дела на сегодня." />
     {reviewOverdue(getReview(state), Date.now()) && <p><Link to="/review">Пора провести еженедельный обзор →</Link></p>}
-    {includeDiaries&&<><div className={styles.tiles}><SleepSummary day={today}/><NutritionSummary day={today}/><SportSummary day={today}/></div>
+    {diaries??<><div className={styles.tiles}><SleepSummary day={today}/><NutritionSummary day={today}/><SportSummary day={today}/></div>
     <DailyCheckIn key={today} day={today}/></>}
     <h2>Фокус дня</h2><TaskList tasks={focus} emptyText="Выбери задачу в Следующих действиях или Календаре и нажми ☆." />
     <h2>Сегодня и просрочено</h2><TaskList tasks={due} emptyText="Нет дел с наступившим сроком." />

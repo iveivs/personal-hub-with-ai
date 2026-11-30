@@ -13,3 +13,5 @@
 .record { padding:12px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
 .record:last-child { border-bottom:0; }
 @media(max-width:760px){.actions button,.form button,.field input,.field select{min-height:44px}}
+
+.remote{min-width:0}.remoteFields{border:0;padding:0;margin:0;min-width:0;width:100%}

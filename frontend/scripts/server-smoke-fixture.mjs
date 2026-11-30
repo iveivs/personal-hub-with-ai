@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 let loggedIn=false,failNext=true,conflictNext=true,version=100;
 const tasks=[];
+const diaries={sleep:[],meals:[],workouts:[]};
+const metrics=new Map();
 const contexts=[{id:'context-1',name:'@везде',version:1}];
 const dist=resolve('dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
@@ -33,6 +35,40 @@ const server=createServer(async(req,res)=>{
     if(conflictNext){conflictNext=false;task.title='Изменено на другом устройстве';task.version=++version;return json(res,{error:'conflict'},409);}
     if(draft.version!==task.version)return json(res,{error:'conflict'},409);
     Object.assign(task,draft,{version:++version});return json(res,task);
+   }
+   const [kind,id,action]=path.slice('/api/v1/'.length).split('/');
+   if(Object.hasOwn(diaries,kind)){
+    const list=diaries[kind];
+    const convert=draft=>{
+     if(kind==='sleep'){
+      const wall=ms=>{const d=new Date(ms),parts=new Intl.DateTimeFormat('en-CA',{timeZone:draft.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const get=t=>parts.find(p=>p.type===t)?.value;return get('year')+'-'+get('month')+'-'+get('day')+'T'+get('hour')+':'+get('minute');};
+      return {...draft,start:wall(draft.startMs),end:wall(draft.endMs),day:wall(draft.endMs).slice(0,10)};
+     }
+     return kind==='workouts'?{...draft,source:'manual',externalId:null}:draft;
+    };
+    if(!id&&method==='GET'){
+     const trash=new URL(req.url,'http://localhost').searchParams.get('view')==='trash';
+     return json(res,{items:list.filter(row=>(row.deletedAt!==null)===trash),nextCursor:null});
+    }
+    if(!id&&method==='POST'){
+     const draft=await body(req),row={...convert(draft),id:kind+'-'+(list.length+1),createdAt:Date.now(),version:++version,deletedAt:null};
+     list.push(row);return json(res,row,201);
+    }
+    const row=list.find(r=>r.id===id);
+    if(!row)return json(res,{error:'not_found'},404);
+    const draft=await body(req);
+    if(draft.version!==row.version)return json(res,{error:'conflict'},409);
+    if(method==='PUT')Object.assign(row,convert(draft.data));
+    else if(action==='trash'||action==='restore')row.deletedAt=action==='trash'?Date.now():null;
+    else return json(res,{error:'not_found'},404);
+    row.version=++version;return json(res,row);
+   }
+   if(kind==='metrics'&&id){
+    const row=metrics.get(id)??{day:id,energy:null,wellbeing:'',summary:'',version:null};
+    if(method==='GET')return json(res,row);
+    const draft=await body(req);
+    if(draft.version!==row.version)return json(res,{error:'conflict'},409);
+    const next={...row,...draft,version:++version};metrics.set(id,next);return json(res,next);
    }
    return json(res,{error:'not_found'},404);
   }

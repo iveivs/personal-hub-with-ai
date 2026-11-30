@@ -6,15 +6,15 @@ import { useSleep } from '../model/SleepProvider';
 import styles from '../../../shared/ui/Diary.module.css';
 function initial(): SleepDraft { const today=localDate(); return {type:'night',start:shiftDate(today,-1)+'T23:30',end:localDateTime(new Date()),quality:null,notes:''}; }
 export function SleepForm({ entry, onDone }: { entry?: SleepEntry; onDone?: () => void }) {
-  const state=useSleep();
+  const state=useSleep();const [expectedVersion]=useState(()=>entry?state.getVersion(entry.id):undefined);
   const [draft,setDraft]=useState<SleepDraft>(()=>entry ?? initial());
   const [error,setError]=useState('');
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault(); setError('');
     try {
       const candidate=makeSleepEntry(draft,entry?.id ?? 'draft',entry);
       if (state.data.entries.some(s=>s.id!==entry?.id && overlaps(s,candidate))) throw new Error('Этот отрезок пересекается с другой записью сна.');
-      if(state.save(draft,entry?.id)){ if(entry)onDone?.(); else setDraft(initial()); }
+      if(await state.save(draft,entry?.id,expectedVersion)){ if(entry)onDone?.(); else setDraft(initial()); }
     } catch(e){setError(e instanceof Error ? e.message : 'Проверь время сна.');}
   }
   return <form className={styles.form} onSubmit={submit}>

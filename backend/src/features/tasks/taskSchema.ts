@@ -19,8 +19,9 @@ const fields = z.object({
   urgent: z.boolean(),
 }).strict();
 export type TaskFields = z.infer<typeof fields>;
-export const createTaskSchema = z.object({title:fields.shape.title,notes:fields.shape.notes.default('')}).strict();
-export const updateTaskSchema = fields.partial().extend({version:z.number().int().nonnegative()}).strict();
+const tagIds=z.array(z.string().min(1).max(100)).max(100).refine(ids=>new Set(ids).size===ids.length);
+export const createTaskSchema = z.object({title:fields.shape.title,notes:fields.shape.notes.default(''),tagIds:tagIds.default([])}).strict();
+export const updateTaskSchema = fields.partial().extend({version:z.number().int().nonnegative(),tagIds:tagIds.optional()}).strict();
 export const versionSchema = z.object({version:z.number().int().nonnegative()}).strict();
 export const taskIdSchema = z.string().min(1).max(100);
 export const listSchema = z.object({view:z.enum(['live','trash']).default('live'),after:taskIdSchema.optional(),limit:z.coerce.number().int().min(1).max(100).default(50)}).strict();

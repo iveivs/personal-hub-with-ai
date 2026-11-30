@@ -23,23 +23,44 @@ export class TaskRepository {
   const row=await this.db.prepare('SELECT '+columns+' FROM tasks WHERE user_id=? AND id=?').bind(this.userId,id).first<Row>();
   return row?map(row):null;
  }
- async create(id:string,title:string,notes:string,now:number){
-  await this.db.prepare("INSERT INTO tasks(user_id,id,title,notes,status,created_at,updated_at) VALUES (?,?,?,?,'inbox',?,?)").bind(this.userId,id,title,notes,now,now).run();
-  const task=await this.get(id);if(!task)throw new Error('insert unavailable');return task;
+ private linkTags(id:string,nonce:string,ids:string[]){
+  return this.db.prepare(`INSERT INTO task_tags(user_id,task_id,tag_id)
+   SELECT ?,?,j.value FROM json_each(?) j
+   WHERE EXISTS(SELECT 1 FROM tasks WHERE user_id=? AND id=? AND write_nonce=?)
+   ON CONFLICT DO NOTHING`).bind(this.userId,id,JSON.stringify(ids),this.userId,id,nonce);
+ }
+ async create(id:string,title:string,notes:string,now:number,tagIds:string[]=[]){
+  const nonce=crypto.randomUUID();
+  const results=await this.db.batch([
+   this.db.prepare(`INSERT INTO tasks(user_id,id,title,notes,status,created_at,updated_at,write_nonce)
+    SELECT ?,?,?,?,'inbox',?,?,? WHERE NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM tags WHERE user_id=? AND id=j.value))`).bind(this.userId,id,title,notes,now,now,nonce,JSON.stringify(tagIds),this.userId),
+   this.linkTags(id,nonce,tagIds)
+  ]);
+  return results[0].meta.changes===1?this.get(id):null;
  }
  async referencesExist(fields:TaskFields){
   if(fields.contextId!==null&&!await this.db.prepare('SELECT id FROM contexts WHERE user_id=? AND id=?').bind(this.userId,fields.contextId).first())return false;
   if(fields.projectId!==null&&!await this.db.prepare("SELECT id FROM projects WHERE user_id=? AND id=? AND (status='active' OR ? IN ('done','reference'))").bind(this.userId,fields.projectId,fields.status).first())return false;
   return true;
  }
- async update(task:TaskRecord,fields:TaskFields,now:number){
-  const version=Math.max(now,task.version+1);
+ async update(task:TaskRecord,fields:TaskFields,now:number,tagIds?:string[]){
+  const version=Math.max(now,task.version+1),nonce=crypto.randomUUID();
   const completed=fields.status==='done';
   const doneAt=completed?task.doneAt??now:null;
   const prevStatus=completed&&task.status!=='done'?task.status:task.prevStatus;
-  const result=await this.db.prepare('UPDATE tasks SET title=?,notes=?,status=?,prev_status=?,context_id=?,project_id=?,time_estimate=?,energy=?,waiting_for=?,due=?,focus=?,urgent=?,done_at=?,updated_at=? WHERE user_id=? AND id=? AND updated_at=? AND deleted_at IS NULL')
-   .bind(fields.title,fields.notes,fields.status,prevStatus,fields.contextId,fields.projectId,fields.timeEstimate,fields.energy,fields.waitingFor,fields.due,fields.focus,fields.urgent?1:0,doneAt,version,this.userId,task.id,task.version).run();
-  return result.meta.changes===1?this.get(task.id):null;
+  const statement=this.db.prepare(`UPDATE tasks SET title=?,notes=?,status=?,prev_status=?,context_id=?,project_id=?,time_estimate=?,energy=?,waiting_for=?,due=?,focus=?,urgent=?,done_at=?,updated_at=?,write_nonce=?
+   WHERE user_id=? AND id=? AND updated_at=? AND deleted_at IS NULL
+   AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM tags WHERE user_id=? AND id=j.value))`)
+   .bind(fields.title,fields.notes,fields.status,prevStatus,fields.contextId,fields.projectId,fields.timeEstimate,fields.energy,fields.waitingFor,fields.due,fields.focus,fields.urgent?1:0,doneAt,version,nonce,this.userId,task.id,task.version,JSON.stringify(tagIds??[]),this.userId);
+  if(tagIds===undefined){
+   const result=await statement.run();return result.meta.changes===1?this.get(task.id):null;
+  }
+  const results=await this.db.batch([
+   statement,
+   this.db.prepare('DELETE FROM task_tags WHERE user_id=? AND task_id=? AND tag_id NOT IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM tasks WHERE user_id=? AND id=? AND write_nonce=?)').bind(this.userId,task.id,JSON.stringify(tagIds),this.userId,task.id,nonce),
+   this.linkTags(task.id,nonce,tagIds)
+  ]);
+  return results[0].meta.changes===1?this.get(task.id):null;
  }
  async setTrash(task:TaskRecord,deleted:boolean,now:number){
   const version=Math.max(now,task.version+1);

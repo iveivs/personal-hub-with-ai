@@ -16,7 +16,8 @@ export function taskRoutes(clock=Date.now){
  app.post('/',async c=>{
   const parsed=createTaskSchema.safeParse(await readJson(c));
   if(!parsed.success)return c.json({error:'invalid_task'},400);
-  return c.json(await repo(c).create(crypto.randomUUID(),parsed.data.title,parsed.data.notes,clock()),201);
+  const saved=await repo(c).create(crypto.randomUUID(),parsed.data.title,parsed.data.notes,clock(),parsed.data.tagIds);
+  return saved?c.json(saved,201):c.json({error:'invalid_tags'},400);
  });
  app.get('/:id',async c=>{
   const id=taskIdSchema.safeParse(c.req.param('id'));
@@ -29,11 +30,11 @@ export function taskRoutes(clock=Date.now){
   if(!parsed.success||!id.success)return c.json({error:'invalid_task'},400);
   const r=repo(c),task=await r.get(id.data);
   if(!task||task.deletedAt!==null)return c.json({error:'not_found'},404);
-  const {version,...changes}=parsed.data;
+  const {version,tagIds,...changes}=parsed.data;
   if(version!==task.version)return c.json({error:'conflict'},409);
   const next={...task,...changes};
   if(!validTask(next)||!await r.referencesExist(next))return c.json({error:'invalid_task'},400);
-  const saved=await r.update(task,next,clock());
+  const saved=await r.update(task,next,clock(),tagIds);
   return saved?c.json(saved):c.json({error:'conflict'},409);
  });
  for(const [path,deleted] of [['/:id/trash',true],['/:id/restore',false]] as const){

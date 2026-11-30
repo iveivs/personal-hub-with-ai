@@ -19,3 +19,5 @@ Sport API: GET/POST /api/v1/workouts; GET /:id; PUT /:id with {version,data}; PO
 Review API: GET /api/v1/review returns checks,lastDone,version; PATCH with version,step,checked; POST /reset with version; POST /finish with version only when all nine checks are true. Completed history is retained. The API is not yet connected to the UI.
 
 Frontend preparation: same-origin API client, typed response decoding, paginated loading and session gate prototype. Gate is deliberately not mounted around the local-preview application; server-only data providers, logout/cache handling across modules and hosted /app/ are still required before activation.
+
+Tasks POST and PATCH additionally accept tagIds (up to 100 unique IDs; omitted PATCH field leaves links unchanged). Metadata and tag selection are saved in one owner-scoped D1 batch, guarded by a unique nonce and version. Migration 0009. Foreign tags or stale versions never partially update the task.

@@ -34,3 +34,8 @@ Frontend: React + TypeScript strict + Vite + CSS Modules + React Router + TanSta
 
 ## Следующий микрошаг
 Каркас принят в main (PR #2). Перенос оболочки в feat/frontend-layout (PR #3), CI прошёл для 9c247e4; браузерная проверка ещё предстоит. Далее — перенос предметных модулей, затем защищённый backend и вход перед реальными данными. Не менять текущую публикацию без отдельного согласования.
+
+## Мобильная версия и PWA
+- Обязательная адаптация для iPhone/Safari, включая запуск с домашнего экрана в режиме standalone (Safari → Поделиться → На экран «Домой» → Открывать как веб-приложение). Не требовать App Store или платной подписки.
+- Отдельный этап: согласовать оригинальную иконку PersonalHub, подготовить favicon, apple-touch-icon PNG 180×180, manifest icons 192×192 и 512×512, manifest с относительными start_url/scope для GitHub Pages и display: standalone; проверить production HTTPS и установку на iPhone. Источники: https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27 и https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable.
+- Проверять safe-area, viewport, клавиатуру, сенсорные элементы, прокрутку, повторный запуск и авторизованную сессию в Safari и установленном приложении. Не считать эмуляцию Chromium доказательством работы iOS. Не кешировать приватные API-ответы в service worker; отдельное согласование офлайн-данных и синхронизации, безопасные обновления и выход.

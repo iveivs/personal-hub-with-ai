@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPreviewTaskRepository, PREVIEW_TASKS_KEY, type TaskRepository } from '../data/taskRepository';
 import type { Task } from './task';
-import { createInboxTask, editTask, toggleTaskCompletion, changeTaskStatus } from './taskOperations';
+import { createInboxTask, toggleTaskCompletion, changeTaskStatus } from './taskOperations';
 import { putTag, removeTag, validTagIds, type TaskSnapshot } from './tags';
 
 import { processTask, type ProcessDecision, localDate } from './processing';
@@ -10,8 +10,15 @@ import { createProject, editProject, addProjectStep, convertInboxToProject, setP
 
 const storageError = 'Не удалось прочитать или сохранить тестовые данные. Проверь хранилище браузера. Записи не перезаписаны.';
 type TaskState = TaskSnapshot & { error: string | null };
-export type TaskChanges = Pick<Task, 'title' | 'notes'> & { tagIds?: readonly string[]; urgent?: boolean };
+import { updateTask, trashTasks, restoreTrash, type TaskChanges } from './taskLifecycle';
+import { getReview, toggleReviewStep, finishReview, type ReviewStepId } from './review';
+export type { TaskChanges } from './taskLifecycle';
 interface TaskActions extends TaskState {
+  trashItems(ids: readonly string[]): boolean;
+  restore(id: string): boolean;
+  reviewCheck(id: ReviewStepId): boolean;
+  reviewReset(): boolean;
+  reviewFinish(): boolean;
   createProject(title: string, outcome: string): boolean;
   editProject(id: string, title: string, outcome: string): boolean;
   addProjectStep(id: string, title: string): boolean;
@@ -63,7 +70,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     edit: (id, changes) => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
       return { ...snapshot, tasks: snapshot.tasks.map(task => task.id === id
-        ? { ...editTask(task, changes), urgent: changes.urgent ?? task.urgent, tagIds: validTagIds(changes.tagIds ?? task.tagIds ?? [], snapshot.tags) } : task) };
+        ? updateTask(snapshot, task, changes, Date.now()) : task) };
     }),
     toggle: id => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
@@ -75,6 +82,11 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     }),
     returnToInbox: id => update(snapshot => ({ ...snapshot, tasks: snapshot.tasks.map(task => task.id === id ? changeTaskStatus(task, 'inbox', Date.now()) : task) })),
     toggleFocus: id => update(snapshot => ({ ...snapshot, tasks: snapshot.tasks.map(task => task.id === id && task.status !== 'done' ? { ...task, focus: task.focus === localDate() ? null : localDate() } : task) })),
+    trashItems: ids => update(snapshot => trashTasks(snapshot, ids, Date.now())),
+    restore: id => update(snapshot => restoreTrash(snapshot, id)),
+    reviewCheck: id => update(snapshot => ({ ...snapshot, review: toggleReviewStep(getReview(snapshot), id) })),
+    reviewReset: () => update(snapshot => ({ ...snapshot, review: { ...getReview(snapshot), checks: {} } })),
+    reviewFinish: () => update(snapshot => ({ ...snapshot, review: finishReview(getReview(snapshot), Date.now()) })),
     createProject: (title, outcome) => update(snapshot => createProject(snapshot, crypto.randomUUID(), title, outcome, Date.now())),
     editProject: (id, title, outcome) => update(snapshot => editProject(snapshot, id, title, outcome)),
     addProjectStep: (id, title) => update(snapshot => addProjectStep(snapshot, id, crypto.randomUUID(), title, Date.now())),

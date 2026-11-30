@@ -2,8 +2,11 @@ import type { Task } from './task';
 
 import type { Project } from './workspace';
 
+import type { Review } from './review';
+import type { TrashedTask } from './taskLifecycle';
+
 export interface Tag { id: string; name: string }
-export interface TaskSnapshot { tasks: Task[]; tags: Tag[]; projects?: Project[]; contexts?: string[] }
+export interface TaskSnapshot { tasks: Task[]; tags: Tag[]; projects?: Project[]; contexts?: string[]; review?: Review; trash?: TrashedTask[] }
 export const normalizeTagName = (name: string) => name.trim().replace(/\s+/gu, ' ').normalize('NFC');
 export const tagKey = (name: string) => normalizeTagName(name).toLocaleLowerCase('ru-RU');
 

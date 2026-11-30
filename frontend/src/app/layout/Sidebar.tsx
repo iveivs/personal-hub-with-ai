@@ -1,13 +1,36 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { routeGroups } from '../routes';
 import { ThemeSwitcher } from '../../shared/theme/ThemeSwitcher';
 import styles from './Sidebar.module.css';
 
 export function Sidebar() {
+  const navRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+
+    const revealActiveLink = () => {
+      if (nav.scrollWidth <= nav.clientWidth) return;
+      const linkBounds = active.getBoundingClientRect();
+      const navBounds = nav.getBoundingClientRect();
+      if (linkBounds.left < navBounds.left || linkBounds.right > navBounds.right) {
+        nav.scrollLeft += linkBounds.left - navBounds.left - (nav.clientWidth - active.offsetWidth) / 2;
+      }
+    };
+    revealActiveLink();
+    const observer = new ResizeObserver(revealActiveLink);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
     <aside className={styles.side}>
       <div className={styles.brand}><span aria-hidden="true">🧠</span> Personal Hub <small>личная система</small></div>
-      <nav className={styles.nav} aria-label="Разделы">
+      <nav ref={navRef} className={styles.nav} aria-label="Разделы">
         {routeGroups.map((group, index) => (
           <div className={styles.group} key={group.id}>
             {index > 0 && <div className={styles.separator} aria-hidden="true" />}

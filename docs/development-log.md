@@ -94,3 +94,5 @@
 ## Browser authentication prototype and lockfile
 - Backend CI 46485592694 passed five API tests, four SQLite constraint tests, two local D1 migrations, dry-run build and zero audit findings; frontend CI 46485592574 passed 44 tests and browser scenarios. Downloaded lockfile artifact 15408543366 and verified archive SHA-256; one-time workflow imports exact verified lockfile and replaces fallback npm install with npm ci. No remote deployment.
 - Implemented GitHub OAuth authorization code/PKCE, state cookie, allowlisted identity mapping, HttpOnly cookie session issuance/expiry/revocation, strict same-origin CSRF boundary. Changed web session probe to cookie only. Added synthetic tests. Real OAuth app registration, same-origin frontend hosting, real Safari and personal CRUD remain outstanding. New CI pending.
+
+- First lockfile import failed because GITHUB_TOKEN cannot modify workflow files (run 46486180290); archive and extracted lock checksum verified. Corrected importer to commit only backend/package-lock.json; permanent npm ci switch and removal of importer will be done separately through connector after verification. No permission escalation.

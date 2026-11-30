@@ -27,19 +27,10 @@ jobs:
           echo '05f128db3d026c7f0bbb29674277b636661d4811e7dd513c7c32e981ffcbc0a1  /tmp/backend-lockfile/package-lock.json' | sha256sum -c -
           node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const p=JSON.parse(fs.readFileSync("backend/package.json")); const l=JSON.parse(fs.readFileSync("/tmp/backend-lockfile/package-lock.json")).packages[""]; for (const k of ["name","version","dependencies","devDependencies","engines"]) assert.deepEqual(p[k],l[k]);'
           cp /tmp/backend-lockfile/package-lock.json backend/package-lock.json
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('.github/workflows/backend-ci.yml')
-          s=p.read_text()
-          s=s.replace('run: |\n          if [ -f package-lock.json ]; then npm ci; else npm install; fi','run: npm ci')
-          s=s.split('      - name: Lockfile\n')[0]
-          p.write_text(s)
-          PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add backend/package-lock.json .github/workflows/backend-ci.yml
-          git rm .github/workflows/import-backend-lockfile.yml
-          git commit -m 'Pin verified backend dependencies and require npm ci'
+          git add backend/package-lock.json
+          git commit -m 'Pin verified backend dependencies'
           git push origin HEAD:feat/backend-foundation
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
         id: commit

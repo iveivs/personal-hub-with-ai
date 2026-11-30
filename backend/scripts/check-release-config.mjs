@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 // Read-only consistency checks; no Wrangler invocation or network access.
 const read=async name=>JSON.parse(await readFile(new URL('../'+name,import.meta.url),'utf8'));
 const current=await read('wrangler.jsonc'),local=await read('wrangler.pwa.local.jsonc'),release=await read('wrangler.release.jsonc');
-assert.deepEqual(release,{...current,d1_databases:current.d1_databases.map(d=>({...d,migrations_dir:'migrations'})),assets:local.assets,observability:{enabled:false}});
+assert.deepEqual(release,{...current,d1_databases:current.d1_databases.map(d=>({...d,migrations_dir:'migrations'})),assets:local.assets,observability:{enabled:false},keep_vars:true,secrets:{required:['GITHUB_CLIENT_SECRET']}});
 assert.equal(release.name,'personal-hub-api');
 assert.equal(release.workers_dev,true);
 assert.equal(release.preview_urls,false);

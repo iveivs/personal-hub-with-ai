@@ -166,3 +166,7 @@
 - CI 46507057802/46507057920 green for fb6fbc1: 65 frontend, 35 backend, 5 SQLite checks and real local D1 integration, release config and PWA.
 - User approved production schema initialization only. Dashboard evidence: only _cf_KV, restore bookmark obtained, OAuth runtime settings saved, preview builds disabled. No cloud writes performed by agent.
 - Added first-install script with exact reviewed migration blob hashes, target and explicit remote mode checks, empty schema preflight and migration history/empty user verification. Added fresh local rehearsal to backend CI and temporary manually dispatched environment-gated job to existing frontend CI (avoids modifying main). Needs environment setup and green CI, explicit owner approval, short-lived D1 token; remove job and revoke token after success. No deploy or user creation. New CI pending.
+
+## First production schema and release preparation
+- Initial D1 installation succeeded (Frontend CI #59); all 16 application tables confirmed in dashboard. Owner identity provisioned and verified. Temporary D1 token/secret removed by user; one-time job removed from branch.
+- Production builds disabled by user. Release config preserves runtime variables and requires OAuth secret; first upload must be inspected before activation. Old Pages unchanged. CI pending; no release or real OAuth verification yet.

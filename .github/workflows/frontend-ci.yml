@@ -31,3 +31,12 @@ jobs:
         run: npm run build
       - name: Audit dependencies
         run: npm audit --audit-level=high
+      - name: Browser smoke tests
+        run: node scripts/browser-smoke.mjs
+      - name: Layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-layout-screenshots
+          path: frontend/browser-smoke/*.png
+          if-no-files-found: warn

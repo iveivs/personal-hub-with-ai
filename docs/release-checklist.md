@@ -3,7 +3,7 @@
 **Status: candidate only. Do not deploy from this checklist without explicit publication approval.** Root GitHub Pages site and the current health-only production Worker are independent. The public Git repository must not contain credentials, user data or DB exports.
 
 ## 1. Local acceptance
-- Both PR checks green for the same head SHA: frontend preview/server builds, unit tests, synthetic HTTP browser smoke, backend API/SQLite tests, local D1 migrations, full Worker dry run local Worker static asset/API boundary smoke, and real session repository over local HTTPS/D1.
+- Both PR checks green for the same head SHA: frontend preview/server builds, unit tests, synthetic HTTP browser smoke, backend API/SQLite tests, local D1 migrations, full Worker dry run, local Worker static asset/API boundary smoke, and real session repository over local HTTPS/D1.
 - Inspect desktop/mobile screenshots; test actual Safari on the user's iPhone and Mac, including safe areas, inputs, keyboard, navigation, installation, reopening, logout and failed writes.
 - Browser tests with the synthetic HTTP server do not exercise real OAuth or production D1. Local Worker smoke exercises HTTP assets, unauthorized API and a separate HTTPS integration test with synthetic session hashes on local D1 (not actual GitHub OAuth).
 - Offline mode is intentionally unavailable. No service worker, Cache Storage or persisted private query cache; HTTP private responses are no-store. Never add offline personal data without a separate design.
@@ -31,3 +31,5 @@ References:
 - https://developers.cloudflare.com/workers/static-assets/binding/
 - https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable
 - https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27
+
+For the ordered browser-oriented setup and explicit approval gates, see [first-launch.md](first-launch.md). Full local HTTPS/D1 acceptance now covers all feature APIs and two sessions of the same owner; actual results require green CI for the new head.

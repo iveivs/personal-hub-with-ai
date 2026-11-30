@@ -14,6 +14,7 @@ import { metricsRoutes } from './features/metrics/metricsRoutes';
 import { workoutRoutes } from './features/sport/workoutRoutes';
 import { reviewRoutes } from './features/review/reviewRoutes';
 import { taskRoutes } from './features/tasks/taskRoutes';
+import {staticApp} from './routes/staticApp';
 import { health } from './routes/health';
 import { requireSession } from './auth/requireSession';
 import type { SessionVerifier } from './auth/sessionRepository';
@@ -28,6 +29,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   app.route('/', health);
   app.route('/health', health);
   app.route('/auth', authRoutes(options));
+  app.route('/', staticApp);
   // All personal API routes are registered inside this protected router.
   const api = new Hono<Env>();
   api.use('*', requireSession(options.verify, options.clock));

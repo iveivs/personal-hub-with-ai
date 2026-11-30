@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {cp,mkdir,readFile,rm} from 'node:fs/promises';
+const source=new URL('../../frontend/dist/',import.meta.url),target=new URL('../.app-assets/',import.meta.url);
+const html=await readFile(new URL('index.html',source),'utf8');
+assert.match(html,/<meta[^>]*name="personalhub-mode"[^>]*content="server"/,'Refuse to stage local-preview frontend');
+const manifest=JSON.parse(await readFile(new URL('manifest.webmanifest',source),'utf8'));
+assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
+for(const icon of [...manifest.icons.map(i=>i.src),'icons/apple-touch-icon.png'])await readFile(new URL(icon,source));
+await rm(target,{recursive:true,force:true});
+await mkdir(target,{recursive:true});
+await cp(source,new URL('app/',target),{recursive:true});
+console.log('Staged verified server-mode shell under /app/. No production deployment.');

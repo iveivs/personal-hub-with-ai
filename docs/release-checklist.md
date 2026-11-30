@@ -1,0 +1,33 @@
+# PersonalHub — checklist before first authenticated release
+
+**Status: candidate only. Do not deploy from this checklist without explicit publication approval.** Root GitHub Pages site and the current health-only production Worker are independent. The public Git repository must not contain credentials, user data or DB exports.
+
+## 1. Local acceptance
+- Both PR checks green for the same head SHA: frontend preview/server builds, unit tests, synthetic HTTP browser smoke, backend API/SQLite tests, local D1 migrations, full Worker dry run and local Worker static asset/API boundary smoke.
+- Inspect desktop/mobile screenshots; test actual Safari on the user's iPhone and Mac, including safe areas, inputs, keyboard, navigation, installation, reopening, logout and failed writes.
+- Browser tests with the synthetic HTTP server do not exercise real OAuth or production D1. Local Worker smoke exercises HTTP assets and unauthorized API, not actual GitHub OAuth.
+- Offline mode is intentionally unavailable. No service worker, Cache Storage or persisted private query cache; HTTP private responses are no-store. Never add offline personal data without a separate design.
+- Build icon design: navy tile, three light tiles and a mint check tile; vector favicon, generated opaque PNG 180/192/512. Relative manifest paths allow hosting in /app/. No paid tooling.
+
+## 2. Candidate deployment configuration (not applied)
+- Current backend/wrangler.jsonc and automatic Cloudflare Workers Builds remain unchanged. Production release needs a separately approved config change adding the assets binding and directory, matching backend/wrangler.pwa.local.jsonc's assets block. Keep existing production Worker name and D1 binding; never use the synthetic database ID on production or vice versa.
+- Cloudflare build root currently backend; approved build command must build the sibling frontend with `VITE_DATA_MODE=server npm run build` after `npm ci`, then run `node scripts/stage-app.mjs` from backend. Stage refuses a preview build. No credentials in build output. Set deployment to the correct branch and disable unisolated preview builds.
+- Worker serves shell at /app/; /app redirects there, / and /health keep health contract. Static assets never act as fallback for /api or /auth. Preserve legacy Pages URL until explicit switchover.
+- Configure exact HTTPS APP_ORIGIN and dedicated GitHub OAuth app callback `APP_ORIGIN/auth/github/callback`; store GITHUB_CLIENT_SECRET as encrypted Worker secret. No secret in Git or chat.
+- Verify latest GitHub OAuth PKCE and consent behavior with a dedicated application and the owner's actual numeric account ID. Explicitly provision only authorized user identity. No registration or test users in production.
+- Verify backups and rollback path before applying 0001–0010 to production. Inspect existing D1 migrations/state first. Never apply remote migrations for testing. Do not put database dumps in Git. Do not run any real-data import automatically.
+
+## 3. Post-approval verification
+- Check /health, /app/, manifest, PNG icons, assets, 401 responses to unauthenticated API, missing asset 404, exact origin and CSRF rejection.
+- Complete OAuth login, confirm only mapped identity can access personal API, logout revokes session, expiry/login gates hide private data. No synthetic write to production D1.
+- On actual iPhone Safari open /app/, Share → Add to Home Screen → Open as Web App, launch from icon. Check actual OAuth navigation/return (standalone behavior may differ from Safari tab), theme, scroll, keyboard, logout and relaunch. Check Mac Safari too. If standalone OAuth session does not persist, diagnose before release acceptance.
+- Verify data sync with explicitly approved real records only, then decide when to retire legacy publication.
+
+## 4. Outstanding product work
+- User-approved data export, migration preview and import; no silent import. Apple Health workout import and optional native bridge; ChatGPT integration feasibility/scoped API; future financial accounts, obligations/budgets if requested.
+- No claims of actual iOS installation, production OAuth, deployment, or real multi-device persistence until verified.
+
+References:
+- https://developers.cloudflare.com/workers/static-assets/binding/
+- https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable
+- https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27

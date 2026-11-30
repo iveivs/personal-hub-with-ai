@@ -3,3 +3,5 @@ node_modules/
 .dry-run/
 .dev.vars*
 .env*
+.app-assets/
+.dry-run-pwa/

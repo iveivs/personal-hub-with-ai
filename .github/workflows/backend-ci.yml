@@ -2,7 +2,7 @@ name: Backend CI
 on:
   pull_request:
     branches: [main]
-    paths: ['backend/**', '.github/workflows/backend-ci.yml']
+    paths: ['backend/**', 'frontend/**', '.github/workflows/backend-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,5 +34,17 @@ jobs:
         run: npm run db:local
       - name: Build dry run (no upload)
         run: npm run build
+      - name: Build server-mode frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_DATA_MODE=server npm run build
+          node scripts/check-pwa.mjs --server
+      - name: Stage app assets
+        run: node scripts/stage-app.mjs
+      - name: Full Worker dry run (no upload)
+        run: npx wrangler deploy --dry-run --config wrangler.pwa.local.jsonc --outdir .dry-run-pwa
+      - name: Local Worker PWA and API smoke
+        run: node scripts/pwa-smoke.mjs
       - name: Audit
         run: npm audit --audit-level=high

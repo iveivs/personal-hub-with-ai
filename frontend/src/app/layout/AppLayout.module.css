@@ -1,0 +1,6 @@
+.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+.main { min-width: 0; width: 100%; padding-block: 20px 80px; padding-left: 32px; padding-right: max(32px, env(safe-area-inset-right, 0px)); max-width: 900px; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .main { padding-block: 0 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}

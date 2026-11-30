@@ -17,9 +17,14 @@ let sequence = 0;
 const pending = new Map();
 
 async function waitFor(fn, description) {
+  let lastError;
   for (let i = 0; i < 250; i++) {
-    try { const result = await fn(); if (result) return result; } catch { /* Retry startup/navigation. */ }
+    try { const result = await fn(); if (result) return result; } catch (error) { lastError = error; /* Retry startup/navigation. */ }
     await delay(100);
+  }
+  if (lastError) console.error('Last wait error:', lastError.message);
+  if (socket?.readyState === WebSocket.OPEN) {
+    try { console.error('Page state:', await evaluate('({ hash: location.hash, heading: document.querySelector("main h1")?.textContent, ready: document.readyState })')); await screenshot('failure'); } catch { /* Preserve original failure. */ }
   }
   throw new Error('Timed out: ' + description);
 }
@@ -199,7 +204,7 @@ try {
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
   await screenshot('mobile-sleep');
   await evaluate('document.querySelector(\'nav a[href="#/"]\').click()');
-  await waitFor(() => evaluate('document.querySelector("textarea[aria-label=Самочувствие]")'), 'daily check-in');
+  await waitFor(() => evaluate('!!document.querySelector("textarea[aria-label=Самочувствие]")'), 'daily check-in');
   await fill('textarea[aria-label="Самочувствие"]', 'Тестовое самочувствие');
   await clickText('Сохранить самочувствие');
   await command('Page.reload');

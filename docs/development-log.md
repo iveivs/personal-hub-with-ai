@@ -84,3 +84,5 @@
 
 ## Nutrition diary preview
 - Ported meal types, date navigation, optional weight/time/notes, manually entered nutrition and provenance, editing, reversible trash and restore; Today nutrition summary, 14-day calories/macronutrients charts. Unknown nutrient values are null, not zero; partial sums explicitly marked. Reused diary storage, date utilities, chart and styles; added reusable day navigator. Automatic photo/text analysis not implemented, only source label. No personal data, no production changes. Added unit and actual CI browser scenarios. New CI pending.
+
+- Prior sleep CI 46477448883 passed 40 tests, typecheck/build/audit (zero findings); browser reached review persistence and sleep save/reload, then timed out waiting for daily check-in. Corrected wait expression to return a boolean rather than a DOM object and added diagnostics (cause not yet verified). Nutrition and corrected browser flow require green CI before acceptance.

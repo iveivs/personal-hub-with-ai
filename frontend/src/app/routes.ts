@@ -1,8 +1,26 @@
-export const routes = [
-  { path: '/', label: 'Сегодня' },
-  { path: '/gtd', label: 'Задачи GTD' },
-  { path: '/sleep', label: 'Сон' },
-  { path: '/nutrition', label: 'Питание' },
-  { path: '/review', label: 'Еженедельный обзор' },
-  { path: '/finance', label: 'Финансы' },
+export const routeGroups = [
+  { id: 'today', routes: [{ path: '/', label: 'Сегодня', icon: '☀️' }] },
+  { id: 'gtd', routes: [
+    { path: '/inbox', label: 'Входящие', icon: '📥' },
+    { path: '/next', label: 'Следующие действия', icon: '▶️' },
+    { path: '/calendar', label: 'Календарь', icon: '📅' },
+    { path: '/waiting', label: 'Ожидание', icon: '⏳' },
+    { path: '/projects', label: 'Проекты', icon: '📁' },
+  ] },
+  { id: 'archive', routes: [
+    { path: '/someday', label: 'Когда-нибудь', icon: '💭' },
+    { path: '/reference', label: 'Справка', icon: '📚' },
+    { path: '/done', label: 'Сделано', icon: '✅' },
+  ] },
+  { id: 'diary', routes: [
+    { path: '/sleep', label: 'Сон', icon: '🌙' },
+    { path: '/nutrition', label: 'Питание', icon: '🍽' },
+    { path: '/finance', label: 'Финансы', icon: '💰' },
+  ] },
+  { id: 'tools', routes: [
+    { path: '/review', label: 'Еженедельный обзор', icon: '🔁' },
+    { path: '/help', label: 'Как это работает', icon: '❓' },
+  ] },
 ] as const;
+
+export const routes = routeGroups.flatMap(group => [...group.routes]);

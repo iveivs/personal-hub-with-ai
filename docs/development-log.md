@@ -36,3 +36,7 @@
 ## Frontend CI — reproducible installation
 - Run 46466103701 passed all checks and generated lockfile. One-time workflow run 46466471250 verified its artifact and committed frontend/package-lock.json (9e638ed); separate verification job checked out that exact commit and passed npm ci, typecheck, one test, Vite build and npm audit (0 vulnerabilities).
 - Removed one-time write-capable workflow (32406e7); permanent read-only CI now requires npm ci (3e8557e). Updated frontend README (45bdb06). Permanent CI after cleanup still needs verification on latest head. Draft PR #2 not merged. Legacy site, backend and D1 untouched.
+
+## Frontend foundation acceptance
+- Final permanent CI run 46466783423 passed on 6562a0c (npm ci, typecheck, test, build and audit). User approved continuation; PR #2 squash-merged as 40cfebc. Verified root index.html unchanged and frontend/package-lock.json present on main.
+- GitHub Pages publishing settings and backend code unchanged. Post-merge hosting deployment not verified. Browser UI parity not yet tested; new frontend remains a scaffold. Next: port original navigation, layout and design tokens in a separate branch; add browser-level checks. Extend CI push scope to main and future frontend branches as appropriate.

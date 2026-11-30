@@ -27,3 +27,8 @@
 ## Frontend CI
 - User chose browser-only development with GitHub Actions, no local terminal required. Added .github/workflows/frontend-ci.yml (2929cd5) to feature branch: Node 22, dependency install (npm ci once lockfile exists), typecheck, unit tests, build, high-severity audit and lockfile artifact. No deploy or production credentials.
 - First run and lockfile retrieval not yet verified. Do not merge until checks pass and lockfile is committed. Next: inspect Actions run and resolve failures.
+
+## Frontend CI audit remediation
+- Run 46464678664: install, typecheck, one navigation test and Vite build passed; npm audit failed (8 vulnerabilities). Upgraded router, Vite and Vitest in 676440b.
+- Run 46465413203: install, typecheck, test and build passed; audit failed with three remaining vulnerabilities in the Vitest dependency chain (two critical, one moderate).
+- Upgraded official CI actions to v7, removed persisted checkout credentials and excluded docs-only pushes (3710d9d); upgraded Vitest to 5.1.2 as recommended by the second audit (4d895e7). Audit remains mandatory. Draft PR #2 opened for inspection; no merge or production deployment. New run not yet verified; lockfile still needs retrieval and commit. No production data changes.

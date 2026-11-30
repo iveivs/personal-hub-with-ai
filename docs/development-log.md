@@ -56,3 +56,7 @@
 
 ## Mobile/PWA requirements
 - Final mobile regression CI 46469150445 passed on 2836444 (including compact navigation and active-link visibility). User requested iPhone home-screen installation and custom icon, as in previous projects. Added PWA requirements to master plan and AGENTS. Manifest, icon, real iOS installation and session handling are not implemented or verified yet; separate step before switching production. No live changes.
+
+## Layout acceptance and GTD domain model
+- PR #3 final CI 46469393682 passed (7 tests, browser smoke, zero audit vulnerabilities). Inspected updated mobile and desktop-light screenshots; compact menu and active mobile tab confirmed. User directed continuation; squash-merged PR #3 as 743bfc3. Verified root index.html unchanged. Real Safari/PWA and post-merge deployment not verified.
+- Started feat/gtd-model: extracted legacy-compatible task type, pure inbox creation, status changes, completion/restore and inbox selector with six unit tests. No persistence, actual records, UI changes or API yet. Next: verify CI, review, then implement isolated preview inbox storage and UI separately. No production changes.

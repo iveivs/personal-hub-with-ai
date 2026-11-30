@@ -103,3 +103,7 @@
 
 ## Monthly sport dashboard
 - User requested no charts in Sport, monthly informational dashboard instead. Removed sport chart, added reusable month navigator, month-scoped totals and type breakdown, monthly workout list and collapsible exercise history; entry form collapsible. Added calendar boundary and statistics tests, browser month navigation and absence-of-chart check. Prior Sport frontend CI 46487343873 passed. Backend CI 46487343834 failed at npm ci due to inconsistent @types/node/undici-types lockfile, unrelated to this UI change; remains to fix before backend acceptance. No production changes.
+
+## First protected task API and dependency repair
+- Monthly sport frontend CI 46488217887 passed, including browser month navigation and absence of chart. Backend CI 46488218056 failed npm ci because transitive Cloudflare SDK selected @types/node 18, incompatible with Vitest/Vite peer ranges. Added explicit Node 22 types, one-time branch-only regeneration workflow that verifies clean install and all backend tests before committing only lockfile. No bypass or relaxed audit.
+- Added separate task schema/repository/routes: owner-scoped list (cursor pagination), get, inbox create, metadata update, reversible trash and restore; strict validation, optimistic version check, session identity only, existing CSRF guard. Tag/project/context writes and diary APIs not yet implemented. Pending tests; production untouched.

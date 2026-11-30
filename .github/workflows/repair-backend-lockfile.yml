@@ -1,0 +1,39 @@
+name: Regenerate backend lockfile
+on:
+  push:
+    branches: ['feat/backend-foundation']
+    paths: ['.github/workflows/repair-backend-lockfile.yml']
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Regenerate and verify dependency resolution
+        working-directory: backend
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci
+          npm run typecheck
+          npm test
+          python3 tests/schema_test.py
+          npm run db:local
+          npm run build
+          npm audit --audit-level=high
+      - name: Commit only verified lockfile
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backend/package-lock.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Regenerate verified backend dependency lock'
+          git push origin HEAD:feat/backend-foundation

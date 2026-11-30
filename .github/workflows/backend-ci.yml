@@ -1,0 +1,46 @@
+name: Backend CI
+on:
+  pull_request:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Typecheck
+        run: npm run typecheck
+      - name: API tests
+        run: npm test
+      - name: SQLite schema tests
+        run: python3 tests/schema_test.py
+      - name: Apply migrations in local D1
+        run: npm run db:local
+      - name: Build dry run (no upload)
+        run: npm run build
+      - name: Audit
+        run: npm audit --audit-level=high
+      - name: Lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-lockfile
+          path: backend/package-lock.json
+          retention-days: 7
+          if-no-files-found: error

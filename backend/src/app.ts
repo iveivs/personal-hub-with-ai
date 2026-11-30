@@ -1,0 +1,24 @@
+import { Hono } from 'hono';
+import type { Env } from './types';
+import { health } from './routes/health';
+import { requireSession } from './auth/requireSession';
+import type { SessionVerifier } from './auth/sessionRepository';
+
+export function createApp(options: { verify?: SessionVerifier; clock?: () => number } = {}) {
+  const app = new Hono<Env>();
+  app.use('*', async (c, next) => {
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Cache-Control', 'no-store');
+    await next();
+  });
+  app.route('/', health);
+  app.route('/health', health);
+  // All personal API routes are registered inside this protected router.
+  const api = new Hono<Env>();
+  api.use('*', requireSession(options.verify, options.clock));
+  api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt }));
+  app.route('/api/v1', api);
+  app.notFound(c => c.json({ error: 'not_found' }, 404));
+  app.onError((_error, c) => c.json({ error: 'unavailable' }, 500));
+  return app;
+}

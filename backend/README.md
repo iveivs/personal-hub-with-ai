@@ -1,21 +1,10 @@
-# PersonalHub API
+# PersonalHub API — backend foundation
+Existing production Worker remains on main until review and approval. This branch is a TypeScript/Hono/Zod foundation, not a deployed login or personal-data API.
 
-Cloudflare Worker `personal-hub-api`, with D1 database `personal-hub-db` bound as `DB`.
-
-## Deployment
-
-Cloudflare Workers Builds: branch `main`, root directory `/backend`, deploy command `npx wrangler deploy`. Preview builds disabled per setup instructions; verify in dashboard before adding real data.
-
-## Health check
-
-`GET /health` (also `GET /`) performs a read-only `SELECT 1` against D1. Returns service status without personal data. Other paths are not implemented.
-
-## Security
-
-Do not commit credentials, tokens, personal records or database exports. Implement and verify authentication and authorization before adding personal-data endpoints or importing real data. Keep test and production databases separate before enabling previews. Do not log sensitive request payloads.
-
-Frontend remains at the repository root for the existing GitHub Pages deployment. Do not relocate it without a separate deployment plan.
-
-## Current scope
-
-Health check only. Database schema, authentication, synchronization, finance and AI integration remain to be implemented. Automatic deployment has not yet been verified.
+- Public GET / and /health: read-only SELECT 1, status only.
+- GET /api/v1/session: requires a 256-bit opaque bearer token, checks SHA-256 hash against D1 and expiry/revocation. No token issuance or user provisioning yet; no real user can log in at this stage.
+- All personal routes must be added under the guarded API router. Identity comes from validated sessions, never request parameters. Future repos must scope every query by authenticated user ID.
+- No cross-origin credentials or permissive CORS. Browser identity provider and Safari-compatible session flow are next; prefer same-origin hosting/HttpOnly session if approved. Do not store tokens in localStorage. AI authorization will be separate and scoped.
+- Schema: original 0001 plus additive 0002 (tags/owner-bound links, reversible deletion, sleep wall time, daily summary, identities and hashed sessions).
+- CI uses local-only wrangler config with a synthetic database ID, no account credentials, plus SQLite constraints tests and dry-run build. Never apply remote migrations for testing. First CI generates lockfile; commit verified lockfile and require npm ci before merge.
+- No production settings, secrets, database contents, or legacy browser data are changed by this branch.

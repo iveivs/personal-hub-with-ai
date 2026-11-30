@@ -40,3 +40,8 @@
 ## Frontend foundation acceptance
 - Final permanent CI run 46466783423 passed on 6562a0c (npm ci, typecheck, test, build and audit). User approved continuation; PR #2 squash-merged as 40cfebc. Verified root index.html unchanged and frontend/package-lock.json present on main.
 - GitHub Pages publishing settings and backend code unchanged. Post-merge hosting deployment not verified. Browser UI parity not yet tested; new frontend remains a scaffold. Next: port original navigation, layout and design tokens in a separate branch; add browser-level checks. Extend CI push scope to main and future frontend branches as appropriate.
+
+## Frontend layout migration
+- Branch feat/frontend-layout: extracted original design tokens, responsive sidebar, layout, shared Button/PageHeading/EmptyState and isolated theme preference logic. Restored all legacy navigation sections and added a finance placeholder. Capture deliberately disabled until inbox is ported; no module data is accessed. App composition remains small; routes have one typed configuration.
+- Added route/theme tests and server-rendered shell tests (1b819d0). CI push scope extended to main; PR checks remain enabled. Browser interaction and visual parity not verified. No legacy frontend, database or production settings changed.
+- User explicitly requested reusable components and architecture accommodating changing requirements and scaling. Rules extended in AGENTS.md: modular domains, clear dependency direction, separate UI/business rules/data access, tested contracts, no premature abstraction. Next: verify CI, review layout then migrate inbox/GTD in increments.

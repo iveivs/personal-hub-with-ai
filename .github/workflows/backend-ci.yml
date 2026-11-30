@@ -32,6 +32,8 @@ jobs:
         run: python3 tests/schema_test.py
       - name: Apply migrations in local D1
         run: npm run db:local
+      - name: Rehearse approved first install in fresh local D1
+        run: node scripts/first-install-d1.mjs --local
       - name: Build dry run (no upload)
         run: npm run build
       - name: Validate release candidate and build server app

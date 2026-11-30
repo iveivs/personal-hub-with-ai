@@ -52,3 +52,31 @@ jobs:
           path: frontend/browser-smoke/*.png
           retention-days: 7
           if-no-files-found: warn
+
+  first-install-d1:
+    name: Approved first installation of D1 schema
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/backend-foundation' && github.actor == 'iveivs'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: d1-first-install
+    concurrency:
+      group: personalhub-production-d1-first-install
+      cancel-in-progress: false
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Apply only the reviewed initial schema
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PH_D1_FIRST_INSTALL: ${{ vars.PH_D1_FIRST_INSTALL }}
+        run: node scripts/first-install-d1.mjs --remote

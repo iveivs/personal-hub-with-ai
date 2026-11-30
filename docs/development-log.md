@@ -23,3 +23,7 @@
 - Added frontend/ skeleton on feat/frontend-foundation (7456da7): React/TS strict/Vite, CSS Modules, HashRouter, QueryClientProvider, route placeholders and navigation unit test.
 - Node v22.16.0 and npm 10.9.2 available. npm ping failed EAI_AGAIN registry.npmjs.org. Dependencies, lockfile, typecheck, tests and build not verified. Dependency versions provisional; resolve and audit before merge.
 - No change to root index.html, main, Cloudflare or production database. No merge or deployment requested. Next: restore package registry access, generate lockfile and run checks; then migrate original design and navigation.
+
+## Frontend CI
+- User chose browser-only development with GitHub Actions, no local terminal required. Added .github/workflows/frontend-ci.yml (2929cd5) to feature branch: Node 22, dependency install (npm ci once lockfile exists), typecheck, unit tests, build, high-severity audit and lockfile artifact. No deploy or production credentials.
+- First run and lockfile retrieval not yet verified. Do not merge until checks pass and lockfile is committed. Next: inspect Actions run and resolve failures.

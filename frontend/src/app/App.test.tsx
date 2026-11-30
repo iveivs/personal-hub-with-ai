@@ -6,10 +6,10 @@ import { routes } from './routes';
 
 describe('application shell', () => {
   it('renders every navigation link and current page heading', () => {
-    const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/sleep']}><App /></MemoryRouter>);
+    const markup = renderToStaticMarkup(<MemoryRouter initialEntries={['/nutrition']}><App /></MemoryRouter>);
     for (const route of routes) expect(markup).toContain(`href="${route.path}"`);
-    expect(markup).toMatch(/aria-current="page"[^>]*href="\/sleep"|href="\/sleep"[^>]*aria-current="page"/);
-    expect(markup).toContain('Сон</h1>');
+    expect(markup).toMatch(/aria-current="page"[^>]*href="\/nutrition"|href="\/nutrition"[^>]*aria-current="page"/);
+    expect(markup).toContain('Питание</h1>');
     expect(markup).toContain('Модуль ещё не перенесён');
   });
   it('renders a test-only capture with empty submission disabled', () => {

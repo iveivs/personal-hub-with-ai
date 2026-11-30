@@ -7,17 +7,21 @@ import { TaskStatusPage } from '../pages/TaskStatusPage';
 import { ProjectsPage } from '../pages/ProjectsPage';
 import { ReviewPage } from '../pages/ReviewPage';
 import { HelpPage } from '../pages/HelpPage';
+import { SleepPage } from '../pages/SleepPage';
+import { SleepProvider } from '../features/sleep/model/SleepProvider';
+import { MetricsProvider } from '../features/metrics/model/MetricsProvider';
 import { DonePage } from '../pages/DonePage';
 import { TaskProvider } from '../features/gtd/model/TaskProvider';
 import { routes } from './routes';
 
 export function App() {
-  return <TaskProvider>
+  return <TaskProvider><SleepProvider><MetricsProvider>
     <AppLayout>
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
             path === '/' ? <TodayPage /> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/sleep' ? <SleepPage />
               : path === '/review' ? <ReviewPage />
               : path === '/help' ? <HelpPage />
               : path === '/projects' ? <ProjectsPage />
@@ -33,5 +37,5 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppLayout>
-  </TaskProvider>;
+  </MetricsProvider></SleepProvider></TaskProvider>;
 }

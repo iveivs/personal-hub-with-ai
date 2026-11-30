@@ -1,5 +1,7 @@
 import type { Task, TaskEnergy, TaskTime, TaskStatus } from './task';
 import { changeTaskStatus, editTask } from './taskOperations';
+import { isDate, shiftDate } from '../../../shared/lib/dates';
+export { isDate, localDate, shiftDate } from '../../../shared/lib/dates';
 
 export const DEFAULT_CONTEXTS = ['@компьютер', '@телефон', '@дом', '@вне дома', '@везде'] as const;
 export const TIME_OPTIONS = [{ value: '5', label: '5 мин' }, { value: '15', label: '15 мин' }, { value: '30', label: '30 мин' }, { value: '60', label: '1 час+' }] as const;
@@ -11,12 +13,6 @@ export type ProcessDecision =
   | { status: 'calendar'; due: string }
   | { status: 'waiting'; waitingFor: string }
   | { status: 'someday' | 'reference' | 'done' };
-
-export function isDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
 
 export function processTask(task: Task, title: string, decision: ProcessDecision, now: number): Task {
   if (task.status !== 'inbox') throw new Error('Only inbox tasks can be processed');
@@ -32,15 +28,6 @@ export function processTask(task: Task, title: string, decision: ProcessDecision
     default: return next;
   }
 }
-export function localDate(date = new Date()): string {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-}
-export function shiftDate(date: string, days: number): string {
-  const d = new Date(date + 'T12:00:00');
-  d.setDate(d.getDate() + days);
-  return localDate(d);
-}
-
 export interface NextFilter { context: string; time: string; energy: string }
 export const DEFAULT_NEXT_FILTER: NextFilter = { context: 'all', time: 'any', energy: 'any' };
 export function filterNext(tasks: readonly Task[], filter: NextFilter): Task[] {

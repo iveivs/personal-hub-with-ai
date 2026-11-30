@@ -1,0 +1,15 @@
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-block:12px; min-width:0; }
+.panel h2,.panel h3 { margin-top:0; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:8px; margin-block:12px; }
+.tile { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px; min-width:0; }
+.label,.muted { color:var(--muted); font-size:13px; }
+.value { font-weight:650; font-size:22px; margin-block:4px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.form { display:grid; gap:10px; }
+.fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:10px; }
+.field { display:grid; gap:4px; min-width:0; color:var(--muted); font-size:13px; }
+.field input,.field select,.field textarea { width:100%; min-width:0; max-width:100%; padding:10px; font-size:16px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); box-sizing:border-box; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.error { color:var(--danger); }
+.record { padding:12px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.record:last-child { border-bottom:0; }
+@media(max-width:760px){.actions button,.form button,.field input,.field select{min-height:44px}}

@@ -4,10 +4,7 @@ import type { Env } from '../../types';
 import { TaskRepository } from './taskRepository';
 import { createTaskSchema,updateTaskSchema,versionSchema,taskIdSchema,listSchema,validTask } from './taskSchema';
 
-async function json(c:Context<Env>):Promise<unknown>{
- if(!c.req.header('Content-Type')?.toLowerCase().startsWith('application/json'))return null;
- try{const raw=await c.req.text();return raw.length<=65536?JSON.parse(raw):null;}catch{return null;}
-}
+import { readJson } from '../../shared/http';
 export function taskRoutes(clock=Date.now){
  const app=new Hono<Env>();
  const repo=(c:Context<Env>)=>new TaskRepository(c.env.DB,c.get('session').userId);
@@ -17,7 +14,7 @@ export function taskRoutes(clock=Date.now){
   const {view,after,limit}=parsed.data;return c.json(await repo(c).list(view,after,limit));
  });
  app.post('/',async c=>{
-  const parsed=createTaskSchema.safeParse(await json(c));
+  const parsed=createTaskSchema.safeParse(await readJson(c));
   if(!parsed.success)return c.json({error:'invalid_task'},400);
   return c.json(await repo(c).create(crypto.randomUUID(),parsed.data.title,parsed.data.notes,clock()),201);
  });
@@ -28,7 +25,7 @@ export function taskRoutes(clock=Date.now){
   return task?c.json(task):c.json({error:'not_found'},404);
  });
  app.patch('/:id',async c=>{
-  const parsed=updateTaskSchema.safeParse(await json(c)),id=taskIdSchema.safeParse(c.req.param('id'));
+  const parsed=updateTaskSchema.safeParse(await readJson(c)),id=taskIdSchema.safeParse(c.req.param('id'));
   if(!parsed.success||!id.success)return c.json({error:'invalid_task'},400);
   const r=repo(c),task=await r.get(id.data);
   if(!task||task.deletedAt!==null)return c.json({error:'not_found'},404);
@@ -41,12 +38,25 @@ export function taskRoutes(clock=Date.now){
  });
  for(const [path,deleted] of [['/:id/trash',true],['/:id/restore',false]] as const){
   app.post(path,async c=>{
-   const parsed=versionSchema.safeParse(await json(c)),id=taskIdSchema.safeParse(c.req.param('id'));
+   const parsed=versionSchema.safeParse(await readJson(c)),id=taskIdSchema.safeParse(c.req.param('id'));
    if(!parsed.success||!id.success)return c.json({error:'invalid_task'},400);
    const r=repo(c),task=await r.get(id.data);
    if(!task)return c.json({error:'not_found'},404);
    if(parsed.data.version!==task.version||(task.deletedAt!==null)===deleted)return c.json({error:'conflict'},409);
    const saved=await r.setTrash(task,deleted,clock());
+   return saved?c.json(saved):c.json({error:'conflict'},409);
+  });
+ }
+ for(const [path,linked] of [['/:id/tags/:tagId/link',true],['/:id/tags/:tagId/unlink',false]] as const){
+  app.post(path,async c=>{
+   const parsed=versionSchema.safeParse(await readJson(c)),id=taskIdSchema.safeParse(c.req.param('id')),tag=taskIdSchema.safeParse(c.req.param('tagId'));
+   if(!parsed.success||!id.success||!tag.success)return c.json({error:'invalid_request'},400);
+   const r=repo(c),task=await r.get(id.data);
+   if(!task||task.deletedAt!==null)return c.json({error:'not_found'},404);
+   if(task.version!==parsed.data.version)return c.json({error:'conflict'},409);
+   const present=task.tagIds.includes(tag.data);
+   if(present===linked)return c.json(task);
+   const saved=await r.setTag(task,tag.data,linked);
    return saved?c.json(saved):c.json({error:'conflict'},409);
   });
  }

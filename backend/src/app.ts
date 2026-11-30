@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import type { Env } from './types';
 import { authRoutes } from './routes/auth';
 import type { ExchangeIdentity } from './auth/githubOAuth';
+import { catalogueRoutes } from './features/workspace/catalogueRoutes';
+import { projectRoutes } from './features/workspace/projectRoutes';
 import { taskRoutes } from './features/tasks/taskRoutes';
 import { health } from './routes/health';
 import { requireSession } from './auth/requireSession';
@@ -22,6 +24,9 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.use('*', requireSession(options.verify, options.clock));
   api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt }));
   api.route('/tasks', taskRoutes(options.clock));
+  api.route('/tags', catalogueRoutes('tags',options.clock));
+  api.route('/contexts', catalogueRoutes('contexts',options.clock));
+  api.route('/projects', projectRoutes(options.clock));
   app.route('/api/v1', api);
   app.notFound(c => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'unavailable' }, 500));

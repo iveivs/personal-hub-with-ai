@@ -22,6 +22,7 @@ jobs:
         working-directory: backend
         run: |
           npm install --package-lock-only --ignore-scripts
+          # Compile Worker and Node-based test code with separate type environments.
           npm ci
           npm run typecheck
           npm test

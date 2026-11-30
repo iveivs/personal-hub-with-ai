@@ -170,3 +170,6 @@
 ## First production schema and release preparation
 - Initial D1 installation succeeded (Frontend CI #59); all 16 application tables confirmed in dashboard. Owner identity provisioned and verified. Temporary D1 token/secret removed by user; one-time job removed from branch.
 - Production builds disabled by user. Release config preserves runtime variables and requires OAuth secret; first upload must be inspected before activation. Old Pages unchanged. CI pending; no release or real OAuth verification yet.
+
+## First release / OAuth fix
+- PR #5 merged; Worker version 89e5887b activated. Real OAuth callback failed after state validation. Fixed potential detached fetch in Workers and added safe failure-stage diagnostics; fail-closed token revocation and session checks remain. Real login still unverified; CI pending.

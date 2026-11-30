@@ -1,6 +1,6 @@
 import { describe,it,expect,vi } from 'vitest';
 import { createApp } from '../app';
-import { createLoginState, encodeLoginState, decodeLoginState, authorizeUrl } from './githubOAuth';
+import { createLoginState, encodeLoginState, decodeLoginState, authorizeUrl, IdentityExchangeError } from './githubOAuth';
 const origin='https://test.example';
 const settings={origin,clientId:'synthetic-id',clientSecret:'synthetic-secret'};
 const now=1000000;
@@ -68,5 +68,15 @@ describe('browser OAuth boundary',()=>{
    }
    expect(writes).toHaveLength(1);
    expect(writes[0][2]).toBe('synthetic-owner');
+ });
+ it('returns only a safe failure stage, never provider messages or a session',async()=>{
+   const state=createLoginState(),cookie='__Host-ph_oauth='+encodeLoginState(state,now);
+   const {db,writes}=database('synthetic-owner');
+   const app=createApp({exchange:async()=>{throw new IdentityExchangeError('token_revocation','sensitive-example');},clock:()=>now});
+   const response=await app.request(origin+'/auth/github/callback?code=synthetic&state='+state.state,{headers:{Cookie:cookie}},{DB:db,...config});
+   expect(response.status).toBe(503);
+   expect(await response.json()).toEqual({error:'login_failed',stage:'token_revocation'});
+   expect(writes).toEqual([]);
+   expect(response.headers.get('Set-Cookie')).not.toContain('__Host-ph_session=');
  });
 });

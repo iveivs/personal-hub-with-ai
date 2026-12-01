@@ -1,5 +1,6 @@
-# PersonalHub frontend foundation
+# PersonalHub frontend
+React + TypeScript strict + Vite + CSS Modules + React Router + TanStack Query + Vitest. Модули GTD, финансы, сон, питание, спорт, самочувствие, обзор и Сегодня подключены к защищённому API в server mode. Hash routing и относительные assets. Preview использует изолированное локальное хранилище; production не использует preview-провайдеры.
 
-React + TypeScript strict + Vite + CSS Modules + React Router + TanStack Query + Vitest. Hash routing and relative asset base are chosen for eventual GitHub Pages compatibility. Only a shell with placeholder routes; no migration of legacy data or modules yet.
+Node 22.12+. Из frontend/: npm ci, npm run typecheck, npm test, npm run build. Server build: VITE_DATA_MODE=server npm run build. Публикация через backend npm run build:app и отдельную release-конфигурацию, только после согласования. Не публиковать preview build как production.
 
-Node 22.12+. From frontend/, use npm ci, npm run typecheck, npm test and npm run build. Dependencies are pinned by the committed package-lock.json. GitHub Actions performs all checks, including npm audit --audit-level=high, without requiring the user to run local commands. Reproducible installation, typecheck, one route test, build and zero reported vulnerabilities were verified in run 46466471250 against commit 9e638ed. The permanent CI configuration was subsequently simplified; its next run must be checked before merging. Root index.html remains the live app.
+[Frontend CI PR #7](https://github.com/iveivs/personal-hub-with-ai/actions/runs/46538146087): 65 тестов, обе сборки, PWA assets, browser smoke и аудит успешны. Реальный iPhone/Safari и production-синхронизация остаются в приёмке. Legacy root index.html не удалять.

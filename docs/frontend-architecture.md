@@ -40,3 +40,6 @@ React, TypeScript strict, Vite, CSS Modules, React Router, TanStack Query, Vites
 
 ### Приёмка
 WCAG 2.2 AA: контраст текста 4.5:1 (крупного 3:1), границ значимых контролов и индикаторов 3:1; видимый focus, отсутствие перекрытия фокуса, клавиатура, масштаб 200%, reflow 320 CSS px, reduced motion, светлая/тёмная темы, iPhone Safari и standalone safe areas. Проверять каждый новый модуль; наличие токенов не является доказательством соответствия всего приложения. Старые страницы мигрируются отдельно, без изменения логики.
+
+### React API для новых страниц
+Импортировать Panel, Stack, Actions, Field, TextInput, Select, TextArea, Checkbox, Notice, LoadingState, DataTable из shared/ui/Primitives. Field связывает label, hint и error с контролом через useId. Пример: `<Field label="Название" error={error}>{props => <TextInput {...props} value={value} onChange={onChange} />}</Field>`. Notice tone: info/success/warning/failure. DataTable принимает нативные атрибуты table; разработчик задаёт caption и заголовки. Модальные окна пока используют нативный dialog и документированный CSS, без универсального React-обёртывания.

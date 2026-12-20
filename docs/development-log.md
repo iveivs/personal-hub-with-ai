@@ -195,3 +195,7 @@
 
 ## 2026-12-20T01:16:26.225Z — 01 | Дизайнер — дизайн-система v1
 - Коммит a0ae68b30bcad5463eeb3b7df58c36eef0d45dd6: семантические токены, Button CSS, общий Primitives.module.css, каталог и правила frontend-архитектуры. Существующие страницы не мигрированы, бизнес-логика и production не изменены. Это основа, не завершённый аудит WCAG. CI и визуальная проверка ожидаются; draft PR для review.
+
+## 2026-12-20T01:18:48.276Z — 01 | Дизайнер — React primitives
+- d1d05974551f667f9cec17dbc18eaae19caf222b: Panel, Stack, Actions, Field, TextInput, Select, TextArea, Checkbox, Notice, LoadingState, DataTable; документация API.
+- PR #10: предыдущий frontend CI успешен, backend CI упал только на Audit (run 50563969559); исправление зависимостей — разработчик. Новый CI и визуальная проверка не подтверждены. Слияние не разрешено.

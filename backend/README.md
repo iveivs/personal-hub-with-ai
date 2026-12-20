@@ -30,3 +30,5 @@ From frontend run npm ci, VITE_DATA_MODE=server npm run build, node scripts/chec
 Local HTTPS session integration (CI only): node scripts/local-session-smoke.mjs seeds randomized synthetic hashes into the local D1 test state and checks real session verification, expiry, CSRF, owner isolation, optimistic updates and logout. No cloud or OAuth provider calls; no test authentication endpoint. Before production OAuth disable invocation/trace logging of callback URLs. Production config unchanged.
 
 Release preparation: npm run build:app validates the separate wrangler.release.jsonc against the existing production and local configs and stages a server-mode frontend. No deployment, network database access or migrations. Current default config unchanged. CI dry-run and integration use only the local config. First release is recorded in the development log; subsequent changes remain explicitly approval-gated.
+
+Development and CI require Node.js >=22.19.0 (Wrangler 4.176.0 and its dependencies). Use the existing reproducible npm ci installation; the high-severity audit remains mandatory.

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="956" viewBox="0 0 440 956" role="img" aria-labelledby="title"><title id="title">Календарь — месяц</title><g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="440" height="956" rx="0" fill="#f6f5f2" stroke="none" stroke-width="1"/>
+<text x="24" y="30" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">9:41</text>
+<text x="416" y="30" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="end">●◒ ▰</text>
+<text x="16" y="87" fill="#1d1c1a" font-size="24" font-weight="700" text-anchor="start">Календарь</text>
+<rect x="332" y="58" width="92" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="378" y="86" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="middle">Сегодня</text>
+<rect x="16" y="119" width="408" height="44" rx="10" fill="#efede8" stroke="none" stroke-width="1"/>
+<text x="84" y="147" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">День</text>
+<text x="220" y="147" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">Неделя</text>
+<rect x="292" y="123" width="128" height="36" rx="8" fill="#ffffff" stroke="#e2dfd8" stroke-width="1"/>
+<text x="356" y="147" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="middle">Месяц</text>
+<rect x="16" y="175" width="44" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<g transform="translate(27 186) scale(0.9166666666666666)"><path d="M15 5 8 12 15 19" fill="none" stroke="#1d1c1a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="380" y="175" width="44" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<g transform="translate(391 186) scale(0.9166666666666666)"><path d="M9 5 16 12 9 19" fill="none" stroke="#1d1c1a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="220" y="202" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">Декабрь 2026</text>
+<rect x="16" y="232" width="408" height="354" rx="12" fill="#ffffff" stroke="#e2dfd8" stroke-width="1"/>
+<text x="45" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Пн</text>
+<text x="103.3" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Вт</text>
+<text x="161.6" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Ср</text>
+<text x="219.89999999999998" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Чт</text>
+<text x="278.2" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Пт</text>
+<text x="336.5" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Сб</text>
+<text x="394.79999999999995" y="255" fill="#6b6862" font-size="12" font-weight="500" text-anchor="middle">Вс</text>
+<text x="45" y="288" fill="#6b6862" font-size="15" font-weight="400" text-anchor="middle">30</text>
+<text x="103.3" y="288" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">1</text>
+<text x="161.6" y="288" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">2</text>
+<circle cx="157.6" cy="299" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="219.89999999999998" y="288" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">3</text>
+<text x="278.2" y="288" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">4</text>
+<circle cx="274.2" cy="299" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="336.5" y="288" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">5</text>
+<text x="394.79999999999995" y="288" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">6</text>
+<text x="45" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">7</text>
+<circle cx="41" cy="361" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="103.3" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">8</text>
+<text x="161.6" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">9</text>
+<circle cx="157.6" cy="361" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="219.89999999999998" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">10</text>
+<text x="278.2" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">11</text>
+<text x="336.5" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">12</text>
+<text x="394.79999999999995" y="350" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">13</text>
+<text x="45" y="412" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">14</text>
+<circle cx="41" cy="423" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="103.3" y="412" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">15</text>
+<rect x="139.6" y="389" width="44" height="44" rx="10" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<text x="161.6" y="412" fill="#ffffff" font-size="15" font-weight="600" text-anchor="middle">16</text>
+<circle cx="157.6" cy="423" r="2.6" fill="#ffffff" stroke="none"/>
+<rect x="164.6" y="420" width="5" height="5" rx="1" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="219.89999999999998" y="412" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">17</text>
+<circle cx="215.89999999999998" cy="423" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="278.2" y="412" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">18</text>
+<circle cx="274.2" cy="423" r="2.6" fill="#2f63d6" stroke="none"/>
+<rect x="281.2" y="420" width="5" height="5" rx="1" fill="#6b6862" stroke="none" stroke-width="1"/>
+<text x="336.5" y="412" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">19</text>
+<text x="394.79999999999995" y="412" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">20</text>
+<text x="45" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">21</text>
+<circle cx="41" cy="485" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="103.3" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">22</text>
+<text x="161.6" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">23</text>
+<circle cx="157.6" cy="485" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="219.89999999999998" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">24</text>
+<text x="278.2" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">25</text>
+<text x="336.5" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">26</text>
+<text x="394.79999999999995" y="474" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">27</text>
+<text x="45" y="536" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">28</text>
+<text x="103.3" y="536" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">29</text>
+<circle cx="99.3" cy="547" r="2.6" fill="#2f63d6" stroke="none"/>
+<text x="161.6" y="536" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">30</text>
+<text x="219.89999999999998" y="536" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">31</text>
+<text x="278.2" y="536" fill="#6b6862" font-size="15" font-weight="400" text-anchor="middle">1</text>
+<text x="336.5" y="536" fill="#6b6862" font-size="15" font-weight="400" text-anchor="middle">2</text>
+<text x="394.79999999999995" y="536" fill="#6b6862" font-size="15" font-weight="400" text-anchor="middle">3</text>
+<text x="16" y="620" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="start">Среда, 16 декабря</text>
+<rect x="16" y="634" width="408" height="62" rx="12" fill="#ffffff" stroke="#e2dfd8" stroke-width="1"/>
+<rect x="28" y="646" width="4" height="38" rx="2" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<text x="62" y="658" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="start">Рабочая встреча</text>
+<text x="62" y="678" fill="#6b6862" font-size="13" font-weight="400" text-anchor="start">11:00–12:00</text>
+<g transform="translate(390 653) scale(0.8333333333333334)"><path d="M5 8H18L15 5M19 16H6L9 19M19 8V12M5 16V12" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="16" y="704" width="408" height="62" rx="12" fill="#ffffff" stroke="#e2dfd8" stroke-width="1"/>
+<rect x="28" y="724" width="22" height="22" rx="5" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="62" y="728" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="start">Подготовить материалы</text>
+<text x="62" y="748" fill="#6b6862" font-size="13" font-weight="400" text-anchor="start">До конца дня</text>
+<text x="16" y="802" fill="#2f63d6" font-size="15" font-weight="600" text-anchor="start">Открыть день</text>
+<rect x="0" y="860" width="440" height="96" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<path d="M0 860H440" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<g transform="translate(33 874) scale(0.9166666666666666)"><path d="M3 10 12 3 21 10V21H15V15H9V21H3Z" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="44" y="925" fill="#6b6862" font-size="12" font-weight="400" text-anchor="middle">Сегодня</text>
+<rect x="104" y="870" width="56" height="30" rx="10" fill="#e5ecfb" stroke="none" stroke-width="1"/>
+<g transform="translate(121 874) scale(0.9166666666666666)"><path d="M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7" fill="none" stroke="#2f63d6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="132" y="925" fill="#2f63d6" font-size="12" font-weight="600" text-anchor="middle">Календарь</text>
+<rect x="195" y="866" width="50" height="50" rx="12" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<g transform="translate(208 879) scale(1)"><path d="M12 5V19M5 12H19" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="220" y="932" fill="#2f63d6" font-size="12" font-weight="600" text-anchor="middle">Добавить</text>
+<g transform="translate(297 874) scale(0.9166666666666666)"><path d="M4 6H7L9 8 12 4M14 6H21M4 13H7L9 15 12 11M14 13H21M4 20H7M14 20H21" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="308" y="925" fill="#6b6862" font-size="12" font-weight="400" text-anchor="middle">Задачи</text>
+<g transform="translate(385 874) scale(0.9166666666666666)"><path d="M5 12H5.1M12 12H12.1M19 12H19.1" fill="none" stroke="#6b6862" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="396" y="925" fill="#6b6862" font-size="12" font-weight="400" text-anchor="middle">Ещё</text>
+<rect x="156" y="945" width="128" height="4" rx="2" fill="#1d1c1a" stroke="none" stroke-width="1"/>
+</g></svg>

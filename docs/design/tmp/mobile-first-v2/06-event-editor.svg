@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="956" viewBox="0 0 440 956" role="img" aria-labelledby="title"><title id="title">Новое событие</title><g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="440" height="956" rx="0" fill="#f6f5f2" stroke="none" stroke-width="1"/>
+<text x="24" y="30" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">9:41</text>
+<text x="416" y="30" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="end">●◒ ▰</text>
+<text x="16" y="87" fill="#1d1c1a" font-size="24" font-weight="700" text-anchor="start">Новое событие</text>
+<text x="16" y="112" fill="#6b6862" font-size="13" font-weight="400" text-anchor="start">Календарь · 16 декабря</text>
+<g transform="translate(400 65) scale(0.9166666666666666)"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="16" y="151" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Название</text>
+<rect x="16" y="159" width="408" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="28" y="187" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">Рабочая встреча</text>
+<text x="16" y="225" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Дата</text>
+<rect x="16" y="233" width="408" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="28" y="261" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">16.12.2026</text>
+<text x="16" y="315" fill="#1d1c1a" font-size="15" font-weight="500" text-anchor="start">Весь день</text>
+<rect x="365" y="292" width="59" height="32" rx="16" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<circle cx="381" cy="308" r="12" fill="#6b6862" stroke="none"/>
+<text x="16" y="354" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Начало</text>
+<rect x="16" y="362" width="196" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="28" y="390" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">11:00</text>
+<text x="228" y="354" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Окончание</text>
+<rect x="228" y="362" width="196" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="240" y="390" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">12:00</text>
+<text x="16" y="433" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Повтор</text>
+<rect x="16" y="441" width="408" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="28" y="469" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">Каждую неделю</text>
+<g transform="translate(394 452) scale(0.75)"><path d="M9 5 16 12 9 19" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="16" y="512" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Категория (необязательно)</text>
+<rect x="16" y="520" width="408" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="28" y="548" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">Работа</text>
+<text x="16" y="593" fill="#1d1c1a" font-size="13" font-weight="600" text-anchor="start">Заметка (необязательно)</text>
+<rect x="16" y="601" width="408" height="108" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="28" y="630" fill="#1d1c1a" font-size="16" font-weight="400" text-anchor="start">Подготовить вопросы</text>
+<rect x="0" y="802" width="440" height="154" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<path d="M0 802H440" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<rect x="16" y="819" width="408" height="44" rx="10" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<text x="220" y="847" fill="#ffffff" font-size="15" font-weight="600" text-anchor="middle">Сохранить</text>
+<rect x="16" y="875" width="408" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="220" y="903" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="middle">Отмена</text>
+<rect x="156" y="945" width="128" height="4" rx="2" fill="#1d1c1a" stroke="none" stroke-width="1"/>
+</g></svg>

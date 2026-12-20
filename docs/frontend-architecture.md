@@ -16,3 +16,27 @@ React, TypeScript strict, Vite, CSS Modules, React Router, TanStack Query, Vites
 ## Мобильная версия
 - Mobile-first проверка каждого нового модуля: iPhone/Safari, домашний экран (standalone), safe-area, клавиатура, сенсорные цели, отсутствие горизонтального переполнения страницы; поддерживать desktop. Chromium smoke не заменяет проверку реального iOS.
 - Перед переключением публикации подготовить manifest, иконки и проверить установку с Safari. Не кешировать приватные данные и токены в service worker; офлайн-хранение/синхронизация — отдельное решение.
+
+## Дизайн-система v1 (основа для миграции)
+Сохраняем нейтральные поверхности, синий акцент, системный шрифт и текущий layout. Новые стили используют семантические токены из tokens.css; старые имена остаются совместимыми. Не вводить локальные HEX, произвольные размеры и новые варианты без согласования дизайнера.
+
+| Группа | Правило |
+|---|---|
+| Цвет | color-page/surface/hover/text/muted/divider; primary/on-primary/selected; success/warning/error; control-border/focus. Мягкие статусные фоны ok-soft/warn-soft/danger-soft. Не кодировать статус только цветом. |
+| Шрифт | xs 12, sm 13, body 15, input 16, lg 18, xl 24 px при стандартном root; веса 400/500/600/700; leading 1.25 заголовки, 1.45 текст. |
+| Интервалы | space-1/2/3/4/5/6/8 = 4/8/12/16/20/24/32 px; между полями 12, внутри поля 4, между секциями 24. |
+| Геометрия | radius-sm/md/lg 8/10/12 px; pill только для компактных меток; border-width 1px; shadow-raised только для всплывающих поверхностей. |
+| Адаптивность | mobile-first, desktop от 761px (CSS custom properties нельзя использовать в media query); контент до 900px, sidebar 240px. Цели 44px на touch, минимум 24px на desktop; поля 16px для iOS. |
+
+### Каталог и применение
+- Button: существующий React-компонент, default для вторичных действий, primary для одного главного действия в группе, danger для разрушительных действий, ghost для малозначимых. sm/md; native disabled; type=button по умолчанию. При сохранении блокировать повторную отправку и показывать текст процесса.
+- Primitives.module.css: panel, stack, actions — композиция карточек и форм; field, control, toggle, hint, error — нативные подписанные поля, select, textarea, checkbox. Не заменять нативную семантику div-ами. Ошибка связывается через aria-describedby и aria-invalid.
+- tableWrap/table: настоящая таблица с th scope, локальная прокрутка; list: ul/li. Не скрывать данные на мобильном.
+- notice + success/warning/failure: текстовое уведомление; role=status для обычного результата, role=alert для срочной ошибки. Loading: текст в role=status, aria-busy на обновляемой области. EmptyState — существующий компонент; объяснить отсутствие данных и доступное действие. Disabled — native disabled, причина рядом.
+- dialog: native dialog с showModal(), заголовком aria-labelledby, кнопкой закрытия, Escape, возвратом фокуса инициатору; не имитировать модальность CSS. navLink: ссылки, aria-current=page; существующая Sidebar сохраняется до миграции. Иконки 20px, декоративные aria-hidden, кнопки без текста имеют доступное имя.
+- PageHeading, DayNavigator, MonthNavigator, RemoteDiaryBoundary, StackedBars и Diary.module.css остаются существующими компонентами; перенос на токены отдельной задачей.
+
+Пример: `<Button variant="primary">Сохранить</Button>`. Поле: `<label className={ui.field}>Название<input className={ui.control} name="title" /></label>`, где ui — импорт Primitives.module.css. Для ошибки добавлять отдельный текст с id и aria-describedby. Для карточки использовать section с ui.panel и заголовком.
+
+### Приёмка
+WCAG 2.2 AA: контраст текста 4.5:1 (крупного 3:1), границ значимых контролов и индикаторов 3:1; видимый focus, отсутствие перекрытия фокуса, клавиатура, масштаб 200%, reflow 320 CSS px, reduced motion, светлая/тёмная темы, iPhone Safari и standalone safe areas. Проверять каждый новый модуль; наличие токенов не является доказательством соответствия всего приложения. Старые страницы мигрируются отдельно, без изменения логики.

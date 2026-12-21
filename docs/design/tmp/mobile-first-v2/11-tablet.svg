@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="760" viewBox="0 0 900 760" role="img" aria-labelledby="title"><title id="title">Планшет — неделя</title><g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="900" height="760" rx="0" fill="#f6f5f2" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="76" height="760" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<path d="M76 0H76L76 760" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="38" y="40" fill="#2f63d6" font-size="18" font-weight="700" text-anchor="middle">PH</text>
+<g transform="translate(25 83) scale(0.9166666666666666)"><path d="M3 10 12 3 21 10V21H15V15H9V21H3Z" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="8" y="126" width="60" height="48" rx="10" fill="#e5ecfb" stroke="none" stroke-width="1"/>
+<g transform="translate(25 139) scale(0.9166666666666666)"><path d="M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7" fill="none" stroke="#2f63d6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(25 195) scale(0.9166666666666666)"><path d="M4 6H7L9 8 12 4M14 6H21M4 13H7L9 15 12 11M14 13H21M4 20H7M14 20H21" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(25 251) scale(0.9166666666666666)"><path d="M20 15A9 9 0 0 1 9 4 9 9 0 1 0 20 15" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(25 307) scale(0.9166666666666666)"><path d="M5 3V10Q5 13 8 13V21M8 3V10M11 3V10Q11 13 8 13M18 3V21M18 3Q13 7 15 12H18" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(25 363) scale(0.9166666666666666)"><path d="M3 9V15M6 6V18M18 6V18M21 9V15M6 12H18" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(25 419) scale(0.9166666666666666)"><path d="M3 6H21V18H3ZM7 9H8M16 15H17M12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9" fill="none" stroke="#6b6862" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(25 475) scale(0.9166666666666666)"><path d="M5 12H5.1M12 12H12.1M19 12H19.1" fill="none" stroke="#6b6862" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="16" y="688" width="44" height="44" rx="10" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<g transform="translate(27 699) scale(0.9166666666666666)"><path d="M12 5V19M5 12H19" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="100" y="48" fill="#1d1c1a" font-size="24" font-weight="700" text-anchor="start">Календарь</text>
+<rect x="776" y="20" width="100" height="44" rx="10" fill="#ffffff" stroke="#827e76" stroke-width="1"/>
+<text x="826" y="48" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="middle">Сегодня</text>
+<rect x="100" y="72" width="300" height="44" rx="10" fill="#efede8" stroke="none" stroke-width="1"/>
+<text x="150" y="100" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">День</text>
+<rect x="204" y="76" width="92" height="36" rx="8" fill="#ffffff" stroke="#e2dfd8" stroke-width="1"/>
+<text x="250" y="100" fill="#1d1c1a" font-size="15" font-weight="600" text-anchor="middle">Неделя</text>
+<text x="350" y="100" fill="#1d1c1a" font-size="15" font-weight="400" text-anchor="middle">Месяц</text>
+<text x="440" y="100" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="start">14–20 декабря</text>
+<g transform="translate(810 82) scale(0.9166666666666666)"><path d="M15 5 8 12 15 19" fill="none" stroke="#1d1c1a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(855 82) scale(0.9166666666666666)"><path d="M9 5 16 12 9 19" fill="none" stroke="#1d1c1a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="100" y="136" width="776" height="600" rx="12" fill="#ffffff" stroke="#e2dfd8" stroke-width="1"/>
+<path d="M156 136H156L156 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="207.42857142857144" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Пн</text>
+<text x="207.42857142857144" y="182" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">14</text>
+<path d="M258.8571428571429 136H258.8571428571429L258.8571428571429 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="310.28571428571433" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Вт</text>
+<text x="310.28571428571433" y="182" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">15</text>
+<path d="M361.7142857142857 136H361.7142857142857L361.7142857142857 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<rect x="363.7142857142857" y="138" width="98.85714285714286" height="56" rx="8" fill="#e5ecfb" stroke="none" stroke-width="1"/>
+<text x="413.14285714285717" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Ср</text>
+<text x="413.14285714285717" y="182" fill="#2f63d6" font-size="18" font-weight="600" text-anchor="middle">16</text>
+<path d="M464.57142857142856 136H464.57142857142856L464.57142857142856 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="516" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Чт</text>
+<text x="516" y="182" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">17</text>
+<path d="M567.4285714285714 136H567.4285714285714L567.4285714285714 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="618.8571428571429" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Пт</text>
+<text x="618.8571428571429" y="182" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">18</text>
+<path d="M670.2857142857143 136H670.2857142857143L670.2857142857143 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="721.7142857142858" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Сб</text>
+<text x="721.7142857142858" y="182" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">19</text>
+<path d="M773.1428571428571 136H773.1428571428571L773.1428571428571 736" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="824.5714285714286" y="158" fill="#6b6862" font-size="13" font-weight="500" text-anchor="middle">Вс</text>
+<text x="824.5714285714286" y="182" fill="#1d1c1a" font-size="18" font-weight="600" text-anchor="middle">20</text>
+<text x="110" y="224" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">08:00</text>
+<path d="M156 220H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="279.55555555555554" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">09:00</text>
+<path d="M156 275.55555555555554H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="335.1111111111111" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">10:00</text>
+<path d="M156 331.1111111111111H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="390.6666666666667" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">11:00</text>
+<path d="M156 386.6666666666667H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="446.22222222222223" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">12:00</text>
+<path d="M156 442.22222222222223H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="501.77777777777777" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">13:00</text>
+<path d="M156 497.77777777777777H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="557.3333333333334" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">14:00</text>
+<path d="M156 553.3333333333334H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="612.8888888888889" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">15:00</text>
+<path d="M156 608.8888888888889H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<text x="110" y="668.4444444444445" fill="#6b6862" font-size="12" font-weight="400" text-anchor="start">16:00</text>
+<path d="M156 664.4444444444445H876" fill="none" stroke="#e2dfd8" stroke-width="1"/>
+<rect x="160" y="277.55555555555554" width="94.85714285714286" height="51.55555555555556" rx="8" fill="#e5ecfb" stroke="none" stroke-width="1"/>
+<rect x="160" y="277.55555555555554" width="3" height="51.55555555555556" rx="1" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<text x="168" y="295.55555555555554" fill="#1d1c1a" font-size="12" font-weight="600" text-anchor="start">Планирование</text>
+<rect x="365.7142857142857" y="388.6666666666667" width="94.85714285714286" height="51.55555555555556" rx="8" fill="#e5ecfb" stroke="none" stroke-width="1"/>
+<rect x="365.7142857142857" y="388.6666666666667" width="3" height="51.55555555555556" rx="1" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<text x="373.7142857142857" y="406.6666666666667" fill="#1d1c1a" font-size="12" font-weight="600" text-anchor="start">Встреча</text>
+<rect x="468.57142857142856" y="610.8888888888889" width="94.85714285714286" height="51.55555555555556" rx="8" fill="#e5ecfb" stroke="none" stroke-width="1"/>
+<rect x="468.57142857142856" y="610.8888888888889" width="3" height="51.55555555555556" rx="1" fill="#2f63d6" stroke="none" stroke-width="1"/>
+<text x="476.57142857142856" y="628.8888888888889" fill="#1d1c1a" font-size="12" font-weight="600" text-anchor="start">Встреча</text>
+</g></svg>

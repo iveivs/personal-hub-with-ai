@@ -25,10 +25,12 @@ import { ServerTodayDiaries } from './ServerTodayDiaries';
 import {FinancePage} from '../pages/FinancePage';
 import {FinanceProvider} from '../features/finance/model/FinanceProvider';
 import {RemoteFinanceProvider} from '../features/finance/model/RemoteFinanceProvider';
+import { PreviewCalendarProvider, RemoteCalendarProvider } from '../features/calendar/CalendarProvider';
+import { CalendarPage } from '../pages/CalendarPage';
 import { routes } from './routes';
 
 function AppRoutes({server=false}:{server?:boolean}) {
-  return <AppLayout>
+  return <AppLayout server={server}>
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
@@ -41,13 +43,14 @@ function AppRoutes({server=false}:{server?:boolean}) {
               : path === '/help' ? <HelpPage />
               : path === '/projects' ? <ProjectsPage />
               : path === '/next' ? <TaskStatusPage status="next" icon={icon} />
-              : path === '/calendar' ? <TaskStatusPage status="calendar" icon={icon} />
+              : path === '/calendar' ? <CalendarPage />
               : path === '/waiting' ? <TaskStatusPage status="waiting" icon={icon} />
               : path === '/someday' ? <TaskStatusPage status="someday" icon={icon} />
               : path === '/reference' ? <TaskStatusPage status="reference" icon={icon} />
               : <ModulePlaceholder label={label} icon={icon} server={server}/>
           } />
         ))}
+        <Route path="/tasks/calendar" element={<TaskStatusPage status="calendar" icon="📅" />} />
         <Route path="/gtd" element={<Navigate to="/inbox" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -55,6 +58,6 @@ function AppRoutes({server=false}:{server?:boolean}) {
 }
 
 export function App() {
-  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><FinanceProvider><AppRoutes/></FinanceProvider></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
+  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><FinanceProvider><PreviewCalendarProvider><AppRoutes/></PreviewCalendarProvider></FinanceProvider></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
 }
-export function ServerApp(){return <SessionGate><RemoteTaskProvider><AppRoutes server/></RemoteTaskProvider></SessionGate>;}
+export function ServerApp(){return <SessionGate><RemoteTaskProvider><RemoteCalendarProvider><AppRoutes server/></RemoteCalendarProvider></RemoteTaskProvider></SessionGate>;}

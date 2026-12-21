@@ -1,0 +1,50 @@
+import {useEffect,useRef} from 'react';
+import {occurrences,wallAt,type Occurrence,type Series,type Scope} from '../../../../shared/calendar/model';
+import {Button} from '../../shared/ui/Button';
+import {Notice} from '../../shared/ui/Primitives';
+import {localDate} from '../../shared/lib/dates';
+import {useCalendar} from './CalendarProvider';
+import {deviceZone,type EditTarget} from './EventForm';
+import styles from './CalendarEvents.module.css';
+
+export function useRangeEvents(from:string,to:string){
+ const state=useCalendar(),zone=deviceZone();
+ return state.series.flatMap(s=>occurrences(s,from,to,zone)).sort((a,b)=>Number(b.fields.allDay)-Number(a.fields.allDay)||(a.startMs??0)-(b.startMs??0)||a.fields.title.localeCompare(b.fields.title));
+}
+export function eventTime(item:Occurrence,day:string){
+ if(item.fields.allDay)return 'Весь день';
+ const zone=deviceZone(),start=item.startDay<day?'00:00':wallAt(item.startMs!,zone).slice(11),end=item.endDay>day?'24:00':wallAt(item.endMs!,zone).slice(11);
+ return start+'–'+(end==='00:00'&&item.endDay===day?'24:00':end);
+}
+export function CalendarStatus(){
+ const state=useCalendar();
+ if(state.loading)return <p role="status">Загрузка событий…</p>;
+ if(state.failed)return <Notice tone="failure">{state.error} <Button onClick={state.retry}>Повторить</Button></Notice>;
+ return state.error?<Notice tone="failure">{state.error}</Notice>:null;
+}
+export function EventList({items,day,onEdit}:{items:Occurrence[];day:string;onEdit:(item:Occurrence)=>void}){
+ return <ul className={styles.list}>{items.map(item=><li key={item.seriesId+':'+item.ordinal}><button type="button" className={styles.event} onClick={()=>onEdit(item)}>
+  <span className={styles.time}>{eventTime(item,day)}</span><strong>{item.fields.title}</strong>{item.recurring&&<span className={styles.repeat} aria-label="Повторяющееся событие">↻ Повтор</span>}
+ </button></li>)}</ul>;
+}
+export function DayTimeline({items,day,onEdit}:{items:Occurrence[];day:string;onEdit:(item:Occurrence)=>void}){
+ const ref=useRef<HTMLDivElement>(null),now=new Date(),today=day===localDate(),hour=today?now.getHours():items.length?Math.max(0,Number(eventTime(items[0],day).slice(0,2))):8;
+ useEffect(()=>{const el=ref.current,row=el?.querySelector<HTMLElement>('[data-hour="'+hour+'"]');if(el&&row)el.scrollTop=row.offsetTop;},[day,hour]);
+ return <div ref={ref} className={styles.timeline} tabIndex={0} role="region" aria-label="Расписание по часам">
+  {Array.from({length:24},(_,h)=>{
+   const list=items.filter(item=>Number(eventTime(item,day).slice(0,2))===h);
+   return <div key={h} className={styles.hour} data-hour={h}><span className={styles.time}>{String(h).padStart(2,'0')}:00</span><div>{today&&h===now.getHours()&&<div className={styles.now}>Сейчас {String(now.getHours()).padStart(2,'0')}:{String(now.getMinutes()).padStart(2,'0')}</div>}{list.length>0&&<EventList items={list} day={day} onEdit={onEdit}/>}</div></div>;
+  })}
+ </div>;
+}
+export function CalendarTrash(){
+ const state=useCalendar(),rows=state.series.flatMap<{series:Series;scope:Scope;ordinal:number;label:string}>(s=>s.deletedAt!==null?[{series:s,scope:'series' as const,ordinal:0,label:s.draft.title}]:[
+  ...s.deletedTails.map(ordinal=>({series:s,scope:'future' as const,ordinal,label:s.draft.title+' — с события №'+(ordinal+1)})),
+  ...s.exceptions.filter(e=>e.deleted).map(e=>({series:s,scope:'one' as const,ordinal:e.ordinal,label:(e.fields?.title??s.draft.title)+' — событие №'+(e.ordinal+1)}))
+ ]);
+ if((state.loading||state.failed)&&!state.series.length)return null;
+ return <details className={styles.trash}><summary>Корзина событий ({rows.length})</summary>{rows.length===0?<p>Нет удалённых событий.</p>:<ul className={styles.list}>{rows.map(row=><li key={row.series.id+row.scope+row.ordinal} className={styles.trashItem}><span>{row.label}</span><Button disabled={state.busy||state.failed} onClick={()=>void state.change(row.series,{kind:'restore',scope:row.scope,ordinal:row.ordinal})}>Восстановить</Button></li>)}</ul>}</details>;
+}
+export function targetFor(series:ReturnType<typeof useCalendar>['series'],item:Occurrence):EditTarget|undefined{
+ const row=series.find(s=>s.id===item.seriesId);return row?{series:row,ordinal:item.ordinal}:undefined;
+}

@@ -8,7 +8,7 @@ export function UrgentBar() {
   return urgent.length ? <section className={styles.bar} aria-label="Срочные задачи">
     {urgent.map(task => <div className={styles.row} key={task.id}>
       <div className={styles.title}><strong>🔥 Срочно</strong> {task.title}{task.due && <small> · {task.due}</small>}</div>
-      <Link to={task.status === 'inbox' ? '/inbox' : '/' + task.status}>Открыть</Link>
+      <Link to={task.status === 'calendar' ? '/tasks/calendar' : '/' + task.status}>Открыть</Link>
       <Button size="sm" onClick={() => toggle(task.id)}>Готово</Button>
       <Button variant="ghost" size="sm" aria-label="Снять срочность" onClick={() => edit(task.id, { title: task.title, notes: task.notes, urgent: false })}>×</Button>
     </div>)}

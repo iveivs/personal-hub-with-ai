@@ -10,6 +10,7 @@ import { SportSummary } from '../features/sport/components/SportSummary';
 import { SleepSummary } from '../features/sleep/components/SleepSummary';
 import {FinanceTodaySummary} from '../features/finance/components/FinanceSummary';
 import { DailyCheckIn } from '../features/metrics/components/DailyCheckIn';
+import {TodayEvents} from '../features/calendar/TodayEvents';
 import styles from '../shared/ui/Diary.module.css';
 
 export function TodayPage({diaries}:{diaries?:ReactNode}={}) {
@@ -23,6 +24,7 @@ export function TodayPage({diaries}:{diaries?:ReactNode}={}) {
     {reviewOverdue(getReview(state), Date.now()) && <p><Link to="/review">Пора провести еженедельный обзор →</Link></p>}
     {diaries??<><div className={styles.tiles}><SleepSummary day={today}/><NutritionSummary day={today}/><SportSummary day={today}/><FinanceTodaySummary day={today}/></div>
     <DailyCheckIn key={today} day={today}/></>}
+    <TodayEvents day={today}/>
     <h2>Фокус дня</h2><TaskList tasks={focus} emptyText="Выбери задачу в Следующих действиях или Календаре и нажми ☆." />
     <h2>Сегодня и просрочено</h2><TaskList tasks={due} emptyText="Нет дел с наступившим сроком." />
   </section>;

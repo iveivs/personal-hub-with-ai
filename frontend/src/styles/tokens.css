@@ -63,3 +63,10 @@
   :root:not([data-theme="light"]) { --color-success: #5cc58b; --color-warning: #e3a648; --color-error: #ec7373; --color-control-border: #827e76; }
 }
 :root[data-theme="dark"] { --color-success: #5cc58b; --color-warning: #e3a648; --color-error: #ec7373; --color-control-border: #827e76; }
+
+:root {
+  --mobile-nav-height: 76px;
+  --compact-sidebar-width: 76px;
+  --safe-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-inset-top: env(safe-area-inset-top, 0px);
+}

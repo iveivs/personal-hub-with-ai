@@ -1,9 +1,12 @@
 // Test-only, in-memory HTTP fixture. Never use as a real authentication server.
+import {makeSeries,changeSeries} from '../../shared/calendar/model.ts';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 let loggedIn=false,failNext=true,conflictNext=true,version=100;
 const tasks=[];
+const calendar=[];
+let failCalendarCreate=true;
 const diaries={sleep:[],meals:[],workouts:[],finance:[]};
 const metrics=new Map();
 const contexts=[{id:'context-1',name:'@везде',version:1}];
@@ -37,6 +40,27 @@ const server=createServer(async(req,res)=>{
     Object.assign(task,draft,{version:++version});return json(res,task);
    }
    const [kind,id,action]=path.slice('/api/v1/'.length).split('/');
+   if(kind==='calendar'){
+    if(!id&&method==='GET')return json(res,{items:calendar,nextCursor:null});
+    if(!id&&method==='POST'){
+     const draft=await body(req);
+     if(failCalendarCreate){failCalendarCreate=false;return json(res,{error:'unavailable'},503);}
+     const existing=calendar.find(s=>s.id===draft.id);
+     if(existing)return json(res,existing);
+     const row=makeSeries(draft.id,draft.data,++version);calendar.push(row);return json(res,row,201);
+    }
+    const index=calendar.findIndex(r=>r.id===id);
+    if(index<0)return json(res,{error:'not_found'},404);
+    if(method==='POST'&&action==='change'){
+     const draft=await body(req),previous=calendar[index];
+     if(previous.version!==draft.version)return json(res,{error:'conflict'},409);
+     const result=changeSeries(previous,draft,++version,crypto.randomUUID());
+     calendar[index]=result.current;if(result.next)calendar.push(result.next);
+     return json(res,result);
+    }
+    return json(res,calendar[index]);
+   }
+
    if(Object.hasOwn(diaries,kind)){
     const list=diaries[kind];
     const convert=draft=>{

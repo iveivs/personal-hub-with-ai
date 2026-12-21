@@ -13,6 +13,7 @@ import { mealSchema,mealDefinition,normalizeMealUpdate } from './features/nutrit
 import { metricsRoutes } from './features/metrics/metricsRoutes';
 import { workoutRoutes } from './features/sport/workoutRoutes';
 import { reviewRoutes } from './features/review/reviewRoutes';
+import { calendarRoutes } from './features/calendar/calendarRoutes';
 import { taskRoutes } from './features/tasks/taskRoutes';
 import {staticApp} from './routes/staticApp';
 import { health } from './routes/health';
@@ -36,6 +37,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   const api = new Hono<Env>();
   api.use('*', requireSession(options.verify, options.clock));
   api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt }));
+  api.route('/calendar',calendarRoutes(options.clock));
   api.route('/tasks', taskRoutes(options.clock));
   api.route('/tags', catalogueRoutes('tags',options.clock));
   api.route('/contexts', catalogueRoutes('contexts',options.clock));

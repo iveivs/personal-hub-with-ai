@@ -16,7 +16,7 @@ export function MealForm({day,entry,onDone}:{day:string;entry?:Meal;onDone?:()=>
    if(!draft.title.trim())throw new Error('Введи название блюда.');
    const amounts=Object.fromEntries(fields.map(f=>[f.key,parseAmount(draft.amounts[f.key])])) as Record<AmountKey,number|null>;
    const value:MealDraft={...amounts,title:draft.title,meal:draft.meal,date:draft.date,time:draft.time||null,notes:draft.notes,source:draft.source};
-   if(await state.save(value,entry?.id,expectedVersion)){if(entry)onDone?.();else setDraft(initial(day));}
+   if(await state.save(value,entry?.id,expectedVersion)){if(!entry)setDraft(initial(day));onDone?.();}
   }catch(e){setError(e instanceof Error?e.message:'Проверь данные.');}
  }
  return <form className={styles.form} onSubmit={submit}>

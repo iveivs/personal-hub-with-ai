@@ -1,8 +1,14 @@
+import {readBuildInfo} from './read-build-info.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const dist=new URL('../dist/',import.meta.url);
 const read=name=>readFile(new URL(name,dist));
 const html=(await read('index.html')).toString();
+const build=await readBuildInfo(html);
+const script=html.match(/<script[^>]*type="module"[^>]*src="([^"]+\.js)"/)?.[1];
+assert.ok(script,'Missing application bundle');
+assert.ok((await read(script)).toString().includes(build.label),'Application bundle must embed its exact build label');
+console.log(build.label+' (UTC: '+build.timestamp+')');
 const expected=process.argv.includes('--server')?'server':'preview';
 assert.match(html,new RegExp('<meta[^>]*name="personalhub-mode"[^>]*content="'+expected+'"'));
 assert.match(html,/viewport-fit=cover/);

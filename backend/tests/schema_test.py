@@ -58,5 +58,15 @@ class SchemaTests(unittest.TestCase):
             self.db.execute("INSERT INTO workouts(user_id,id,date,title,type,source,external_id,created_at,updated_at) VALUES ('a','w2','2026-01-01','Synthetic','strength','apple_health','external',1,1)")
         self.assertEqual(self.db.execute("SELECT reps*kg FROM workout_sets WHERE user_id='a'").fetchone()[0],600)
 
+    def test_calendar_owner_and_json_integrity(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO calendar_series VALUES ('unknown','event','{}',1,1,NULL)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO calendar_series VALUES ('a','event','not-json',1,1,NULL)")
+        self.db.execute("INSERT INTO calendar_series VALUES ('a','event','{}',1,1,NULL)")
+        self.db.execute("INSERT INTO calendar_series VALUES ('b','event','{}',1,1,NULL)")
+        self.db.execute("UPDATE calendar_series SET deleted_at=5 WHERE user_id='a' AND id='event'")
+        self.assertIsNone(self.db.execute("SELECT deleted_at FROM calendar_series WHERE user_id='b' AND id='event'").fetchone()[0])
+
 if __name__ == '__main__':
     unittest.main()

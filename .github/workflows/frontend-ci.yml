@@ -2,7 +2,7 @@ name: Frontend CI
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', '.github/workflows/frontend-ci.yml']
+    paths: ['frontend/**', 'shared/**', '.github/workflows/frontend-ci.yml']
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -9,7 +9,7 @@ const profile = await mkdtemp(join(tmpdir(), 'personalhub-browser-'));
 const output = 'browser-smoke';
 const url = 'http://127.0.0.1:4173/';
 const serverMode=process.argv.includes('--server-mode');
-const server = spawn(process.execPath, serverMode ? ['scripts/server-smoke-fixture.mjs'] : ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], { stdio: 'inherit' });
+const server = spawn(process.execPath, serverMode ? ['--experimental-strip-types','scripts/server-smoke-fixture.mjs'] : ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], { stdio: 'inherit' });
 const browser = spawn(process.env.CHROME_BIN || 'google-chrome', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'inherit'] });
 browser.on('error', error => console.error('Chrome spawn failed:', error.message));
 browser.on('exit', (code, signal) => console.log('Chrome exit:', code, signal));
@@ -64,6 +64,51 @@ async function go(path) {
   }
   await waitFor(()=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).some(a=>a.offsetWidth>0)'), 'visible navigation link '+path);
   await evaluate('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).find(a=>a.offsetWidth>0).click()');
+}
+async function calendarSmoke(server=false){
+  const button=async(label,root='main')=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify(root+' button')+')).find(b=>b.offsetWidth>0&&b.textContent.trim()==='+JSON.stringify(label)+').click()');
+  const field=async(label,value)=>evaluate('(()=>{const l=Array.from(document.querySelectorAll("dialog label")).find(l=>l.textContent.trim()==='+JSON.stringify(label)+');const e=document.getElementById(l.htmlFor);Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event(e.tagName==="SELECT"?"change":"input",{bubbles:true}));})()');
+  const eventTitle=server?'Серверное событие':'Тестовое событие';
+  const eventButton=async(title)=>evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.offsetWidth>0&&b.querySelector("strong")?.textContent==='+JSON.stringify(title)+').click()');
+  await go('/calendar');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main button")).some(b=>b.textContent==="Добавить событие"&&!b.disabled)'),'calendar ready');
+  if(server)await button('Добавить событие');
+  else{
+   await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes("Добавить")).click()');
+   await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent.includes("Событие")).click()');
+  }
+  await waitFor(()=>evaluate('!!document.querySelector("dialog[open]")'),'calendar dialog');
+  await field('Название',eventTitle);
+  await field('Повтор','daily');
+  await field('Окончание повторов','count');
+  await field('Количество событий','3');
+  await button('Сохранить событие','dialog');
+  if(server){
+   await waitFor(()=>evaluate('document.querySelector("dialog")?.textContent.includes("Не удалось подтвердить операцию")'),'calendar error retains dialog');
+   assert.equal(await evaluate('document.querySelector("dialog input").value'),eventTitle);
+   await button('Сохранить событие','dialog');
+  }
+  await waitFor(()=>evaluate('!document.querySelector("dialog") && document.querySelector("main").textContent.includes('+JSON.stringify(eventTitle)+')'),'event saved');
+  await command('Page.reload');
+  await waitFor(()=>evaluate('document.querySelector("main")?.textContent.includes('+JSON.stringify(eventTitle)+')'),'calendar event persisted');
+  await button('›');
+  await waitFor(()=>evaluate('document.querySelector("main")?.textContent.includes('+JSON.stringify(eventTitle)+')'),'next daily occurrence');
+  await eventButton(eventTitle);
+  await field('Название',eventTitle+' изменено');
+  await button('Сохранить событие','dialog');
+  await waitFor(()=>evaluate('!document.querySelector("dialog") && document.querySelector("main").textContent.includes('+JSON.stringify(eventTitle+' изменено')+')'),'single occurrence changed');
+  await eventButton(eventTitle+' изменено');
+  await button('Удалить','dialog');
+  await button('Подтвердить удаление','dialog');
+  await waitFor(()=>evaluate('!document.querySelector("dialog") && document.querySelector("main").textContent.includes("Корзина событий (1)")'),'event trashed');
+  await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent.includes("Корзина событий")).click()');
+  await button('Восстановить');
+  await waitFor(()=>evaluate('document.querySelector("main")?.textContent.includes("Корзина событий (0)")'),'event restored');
+  await button('‹');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main button")).some(b=>b.querySelector("strong")?.textContent==='+JSON.stringify(eventTitle)+')'),'original event unchanged');
+  await button('Месяц');
+  await waitFor(()=>evaluate('document.querySelector("main button[aria-current=date]")?.getAttribute("aria-label")?.includes("событий: 1")'),'month event marker');
+  if(server)assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")'),null);
 }
 async function remoteSmoke(){
   const capture='input[aria-label="Быстрый ввод во Входящие"]';
@@ -155,6 +200,7 @@ async function remoteSmoke(){
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent.includes("Корзина")).click()');
   await click('Восстановить операцию');
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Серверный расход") && !document.querySelector("main").textContent.includes("Корзина (1)")'),'remote expense restored');
+  await calendarSmoke(true);
   await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes("Ещё")).click()');
   await click('Выйти');
   await waitFor(()=>evaluate('!!document.querySelector(\'a[href="/auth/github"]\')'),'logout');
@@ -271,6 +317,8 @@ try {
   await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent==="Неделя").click()');
   await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main button")).some(b=>b.textContent==="Неделя"&&b.getAttribute("aria-pressed")==="true")'),'week view');
 
+  await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent==="День").click()');
+  await calendarSmoke();
   await go('/inbox');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'mobile inbox');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);

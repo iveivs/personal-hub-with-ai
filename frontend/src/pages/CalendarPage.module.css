@@ -20,8 +20,17 @@
 @media (min-width: 1024px) {
   .week { display: none; }
   .weekWide { display: block; }
-  .weekColumns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
-  .weekColumn { display: flex; flex-direction: column; gap: var(--space-2); text-align: left; min-height: 120px; min-width: 0; overflow-wrap: anywhere; background: var(--color-surface); border: 1px solid var(--color-divider); color: var(--color-text); border-radius: var(--radius-sm); padding: var(--space-2); font-size: var(--font-sm); }
-  .weekColumn[aria-current="date"] { border-color: var(--color-primary); }
-  .weekColumn[aria-pressed="true"] { background: var(--color-selected); }
+  .weekGrid { display:grid; grid-template-columns: 58px repeat(7,minmax(0,1fr)); gap:var(--space-1); align-items:stretch; }
+  .weekGrid > button { min-width:0; padding:var(--space-1); overflow-wrap:anywhere; }
+  .weekGrid > button[aria-pressed=true] { color:var(--color-primary); background:var(--color-selected); }
+  .weekLabel { color:var(--color-muted); font-size:var(--font-xs); padding:var(--space-2) var(--space-1); }
+  .weekCell { min-width:0; min-height:var(--touch-target); background:var(--color-surface); border:var(--border-width) solid var(--color-divider); border-radius:var(--radius-sm); padding:var(--space-1); display:grid; align-content:start; gap:var(--space-1); }
+  .weekEvent,.weekTask { text-align:left; overflow-wrap:anywhere; min-width:0; width:100%; min-height:var(--touch-target); border:0; border-radius:var(--radius-sm); background:var(--color-selected); color:var(--color-text); padding:var(--space-1); font-size:var(--font-xs); }
+  .weekTask { background:var(--color-hover); }
+  .weekHours { scrollbar-gutter:stable; max-height: min(60dvh,520px); overflow:auto; margin-top:var(--space-1); }
+
 }
+.empty { color:var(--color-muted); font-size:var(--font-sm); }
+.agenda h3 { font-size:var(--font-body); margin-block:var(--space-3) var(--space-2); }
+.grid { margin-top:var(--space-3); }
+.marker { min-height:1em; }

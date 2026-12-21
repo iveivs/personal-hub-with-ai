@@ -25,6 +25,7 @@ import { ServerTodayDiaries } from './ServerTodayDiaries';
 import {FinancePage} from '../pages/FinancePage';
 import {FinanceProvider} from '../features/finance/model/FinanceProvider';
 import {RemoteFinanceProvider} from '../features/finance/model/RemoteFinanceProvider';
+import { PreviewCalendarProvider, RemoteCalendarProvider } from '../features/calendar/CalendarProvider';
 import { CalendarPage } from '../pages/CalendarPage';
 import { routes } from './routes';
 
@@ -57,6 +58,6 @@ function AppRoutes({server=false}:{server?:boolean}) {
 }
 
 export function App() {
-  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><FinanceProvider><AppRoutes/></FinanceProvider></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
+  return <TaskProvider><SleepProvider><MetricsProvider><NutritionProvider><SportProvider><FinanceProvider><PreviewCalendarProvider><AppRoutes/></PreviewCalendarProvider></FinanceProvider></SportProvider></NutritionProvider></MetricsProvider></SleepProvider></TaskProvider>;
 }
-export function ServerApp(){return <SessionGate><RemoteTaskProvider><AppRoutes server/></RemoteTaskProvider></SessionGate>;}
+export function ServerApp(){return <SessionGate><RemoteTaskProvider><RemoteCalendarProvider><AppRoutes server/></RemoteCalendarProvider></RemoteTaskProvider></SessionGate>;}

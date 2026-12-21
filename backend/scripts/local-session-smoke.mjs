@@ -110,6 +110,21 @@ try{
   assert.equal(restored.deletedAt,null);
   savedRows.push([own,restored]);
  }
+ const calendarDraft={title:'Synthetic calendar',notes:'',allDay:false,start:'2026-01-11T09:00',end:'2026-01-11T10:00',timezone:'Europe/Moscow',recurrence:{frequency:'weekly',until:null,count:4}};
+ const calendarId=crypto.randomUUID();
+ const calendarRow=await call('/calendar','POST',{id:calendarId,data:calendarDraft},a,201);
+ assert.equal((await call('/calendar','POST',{id:calendarId,data:calendarDraft},secondDevice)).id,calendarId);
+ await call('/calendar/'+calendarId,'GET',undefined,b,404);
+ assert.deepEqual(await call('/calendar','GET',undefined,b),{items:[],nextCursor:null});
+ const splitCommand={kind:'edit',scope:'future',ordinal:2,version:calendarRow.version,draft:{...calendarDraft,start:'2026-01-25T09:00',end:'2026-01-25T10:00',recurrence:{...calendarDraft.recurrence,count:2}}};
+ const split=await call('/calendar/'+calendarId+'/change','POST',splitCommand,secondDevice);
+ assert.equal(split.current.draft.recurrence.count,2);assert.equal(split.next.draft.recurrence.count,2);
+ await call('/calendar/'+calendarId+'/change','POST',splitCommand,a,409);
+ assert.equal((await call('/calendar')).items.length,2);
+ const removed=await call('/calendar/'+split.next.id+'/change','POST',{kind:'trash',scope:'one',ordinal:0,version:split.next.version});
+ assert.equal(removed.current.exceptions[0].deleted,true);
+ const restoredEvent=await call('/calendar/'+split.next.id+'/change','POST',{kind:'restore',scope:'one',ordinal:0,version:removed.current.version},secondDevice);
+ assert.equal(restoredEvent.current.exceptions[0].deleted,false);
  const metric=await call('/metrics/'+day,'PATCH',{version:null,energy:4});
  const updatedMetric=await call('/metrics/'+day,'PATCH',{version:metric.version,wellbeing:'Synthetic note'},secondDevice);
  assert.equal(updatedMetric.energy,4);assert.equal(updatedMetric.wellbeing,'Synthetic note');

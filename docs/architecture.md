@@ -25,3 +25,6 @@
 - frontend/src/app — композиция и маршруты; pages — страницы; features — GTD, финансы, сон, питание, спорт, метрики, auth; shared — API, UI, тема; styles — токены и глобальные стили.
 - backend/src/app.ts и index.ts — композиция HTTP и Worker; auth/ — сессии и OAuth; routes/ — auth, health, static app; features/ — tasks, workspace, diary, finance, sleep, nutrition, sport, metrics, review; shared/ — HTTP и валидация.
 - Контракты API: [backend README](../backend/README.md). UI: [frontend architecture](frontend-architecture.md). Серверные инварианты: [backend rules](backend-rules.md). Публикация: [deployment](deployment.md).
+
+## Календарь
+- События — независимые от GTD агрегаты calendar_series в D1; миграция 0011 добавочная. Запросы через защищённый /api/v1/calendar, изменения версионированы. Общая чистая модель повторов используется сервером и preview, сервер остаётся источником истины. Исключения и корзина не требуют материализации бесконечных серий. Подробный контракт — backend README; интерфейс — frontend-architecture.md.

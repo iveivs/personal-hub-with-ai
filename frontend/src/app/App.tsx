@@ -25,10 +25,11 @@ import { ServerTodayDiaries } from './ServerTodayDiaries';
 import {FinancePage} from '../pages/FinancePage';
 import {FinanceProvider} from '../features/finance/model/FinanceProvider';
 import {RemoteFinanceProvider} from '../features/finance/model/RemoteFinanceProvider';
+import { CalendarPage } from '../pages/CalendarPage';
 import { routes } from './routes';
 
 function AppRoutes({server=false}:{server?:boolean}) {
-  return <AppLayout>
+  return <AppLayout server={server}>
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
@@ -41,13 +42,14 @@ function AppRoutes({server=false}:{server?:boolean}) {
               : path === '/help' ? <HelpPage />
               : path === '/projects' ? <ProjectsPage />
               : path === '/next' ? <TaskStatusPage status="next" icon={icon} />
-              : path === '/calendar' ? <TaskStatusPage status="calendar" icon={icon} />
+              : path === '/calendar' ? <CalendarPage />
               : path === '/waiting' ? <TaskStatusPage status="waiting" icon={icon} />
               : path === '/someday' ? <TaskStatusPage status="someday" icon={icon} />
               : path === '/reference' ? <TaskStatusPage status="reference" icon={icon} />
               : <ModulePlaceholder label={label} icon={icon} server={server}/>
           } />
         ))}
+        <Route path="/tasks/calendar" element={<TaskStatusPage status="calendar" icon="📅" />} />
         <Route path="/gtd" element={<Navigate to="/inbox" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

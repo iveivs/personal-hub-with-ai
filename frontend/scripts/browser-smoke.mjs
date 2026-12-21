@@ -55,6 +55,16 @@ async function navigate(hash) {
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent'), 'React render');
 }
 
+async function go(path) {
+  const selector = 'nav a[href="#' + path + '"]';
+  const visible = await evaluate('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).some(a=>a.offsetWidth>0)');
+  if (!visible) {
+    const label = ['/inbox','/next','/waiting','/projects','/someday','/reference','/done'].includes(path) ? 'Задачи' : 'Ещё';
+    await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes('+JSON.stringify(label)+')).click()');
+  }
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).some(a=>a.offsetWidth>0)'), 'visible navigation link '+path);
+  await evaluate('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).find(a=>a.offsetWidth>0).click()');
+}
 async function remoteSmoke(){
   const capture='input[aria-label="Быстрый ввод во Входящие"]';
   const edit='input[aria-label="Название задачи"]';
@@ -62,7 +72,7 @@ async function remoteSmoke(){
     await evaluate('(() => { const el=document.querySelector('+JSON.stringify(selector)+'); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,'+JSON.stringify(value)+'); el.dispatchEvent(new Event("input",{bubbles:true})); })()');
   }
   async function click(label){
-    await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==='+JSON.stringify(label)+').click()');
+    await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.offsetWidth>0&&b.textContent.trim()==='+JSON.stringify(label)+').click()');
   }
   await navigate('#/inbox');
   await waitFor(()=>evaluate('!!document.querySelector(\'a[href="/auth/github"]\')'),'login required');
@@ -93,7 +103,7 @@ async function remoteSmoke(){
   await screenshot('mobile-server-gtd');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),true);
 
-  await evaluate('document.querySelector(\'nav a[href="#/nutrition"]\').click()');
+  await go('/nutrition');
   await waitFor(()=>evaluate('!!document.querySelector(\'input[aria-label="Блюдо"]\')'),'remote nutrition ready');
   await fill('input[aria-label="Блюдо"]','Серверный обед');
   await fill('input[aria-label="Калории, ккал"]','300');
@@ -101,13 +111,13 @@ async function remoteSmoke(){
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Серверный обед") && !document.querySelector(\'input[aria-label="Блюдо"]\').value'),'remote meal saved');
   await command('Page.reload');
   await waitFor(()=>evaluate('document.querySelector("main")?.textContent.includes("Серверный обед")'),'remote meal persisted');
-  await evaluate('document.querySelector(\'nav a[href="#/sleep"]\').click()');
+  await go('/sleep');
   await waitFor(()=>evaluate('!!document.querySelector(\'input[aria-label="Лёг"]\')'),'remote sleep ready');
   await fill('input[aria-label="Лёг"]','2026-01-10T23:00');
   await fill('input[aria-label="Встал"]','2026-01-11T07:00');
   await click('Добавить сон');
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("2026-01-11") && document.querySelector("main").textContent.includes("8 ч 00 мин")'),'remote sleep saved');
-  await evaluate('document.querySelector(\'nav a[href="#/sport"]\').click()');
+  await go('/sport');
   await waitFor(()=>evaluate('!!document.querySelector(\'input[aria-label="Название тренировки"]\')'),'remote sport ready');
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent==="Новая тренировка").click()');
   await fill('input[aria-label="Название тренировки"]','Серверная тренировка');
@@ -119,7 +129,7 @@ async function remoteSmoke(){
   await click('Добавить тренировку');
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("учтённый объём 600 кг")'),'remote workout saved');
   assert.equal(await evaluate('document.querySelectorAll("main svg").length'),0);
-  await evaluate('document.querySelector(\'nav a[href="#/"]\').click()');
+  await go('/');
   await waitFor(()=>evaluate('!!document.querySelector(\'textarea[aria-label="Самочувствие"]\')'),'remote metrics ready');
   await fill('textarea[aria-label="Самочувствие"]','Тестовое самочувствие');
   await click('Сохранить самочувствие');
@@ -127,7 +137,7 @@ async function remoteSmoke(){
   await command('Page.reload');
   await waitFor(()=>evaluate('document.querySelector(\'textarea[aria-label="Самочувствие"]\')?.value==="Тестовое самочувствие"'),'remote metric persisted');
   assert.equal(await evaluate('Object.keys(localStorage).filter(k=>k.startsWith("personalhub.react.preview.")).length'),0);
-  await evaluate('document.querySelector(\'nav a[href="#/finance"]\').click()');
+  await go('/finance');
   await waitFor(()=>evaluate('!!document.querySelector(\'input[aria-label="Сумма, ₽"]\')'),'remote finance ready');
   await fill('input[aria-label="Сумма, ₽"]','123,45');
   await fill('input[aria-label="Категория операции"]','Тест');
@@ -145,6 +155,7 @@ async function remoteSmoke(){
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent.includes("Корзина")).click()');
   await click('Восстановить операцию');
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Серверный расход") && !document.querySelector("main").textContent.includes("Корзина (1)")'),'remote expense restored');
+  await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes("Ещё")).click()');
   await click('Выйти');
   await waitFor(()=>evaluate('!!document.querySelector(\'a[href="/auth/github"]\')'),'logout');
   assert.equal(await evaluate('document.querySelectorAll("nav a").length'),0);
@@ -174,9 +185,9 @@ try {
   if(serverMode){await remoteSmoke();}else{
   await viewport(1440, 900, false);
   await navigate('#/');
-  assert.equal(await evaluate('document.querySelectorAll("nav a").length'), 15);
+  assert.equal(await evaluate('document.querySelectorAll("aside nav a").length'), 15);
   assert.equal(await evaluate('document.querySelector("main input").disabled'), false);
-  await evaluate('document.querySelector(\'nav a[href="#/inbox"]\').click()');
+  await go('/inbox');
   await waitFor(() => evaluate('document.querySelector("main h1").textContent.includes("Входящие")'), 'inbox navigation');
   async function fill(selector, value) {
     await evaluate('(() => { const el = document.querySelector(' + JSON.stringify(selector) + '); const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set; setter.call(el, ' + JSON.stringify(value) + '); el.dispatchEvent(new Event("input", { bubbles: true })); })()');
@@ -219,12 +230,12 @@ try {
   await waitFor(() => evaluate('document.querySelectorAll("main li").length === 1 && document.querySelector("main ul").textContent.includes("Изменённая задача")'), 'reset filters');
   await evaluate('document.querySelector(\'button[aria-label="Отметить сделанным"]\').click()');
   await waitFor(() => evaluate('!document.querySelector("main ul")'), 'inbox cleared');
-  await evaluate('document.querySelector(\'nav a[href="#/done"]\').click()');
+  await go('/done');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'done task');
   await evaluate('Array.from(document.querySelectorAll("main li")).find(li => li.textContent.includes("Изменённая задача")).querySelector(\'button[aria-label="Восстановить задачу"]\').click()');
-  await evaluate('document.querySelector(\'nav a[href="#/inbox"]\').click()');
+  await go('/inbox');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'restored task');
-  await evaluate('document.querySelector(\'nav a[href="#/sleep"]\').click()');
+  await go('/sleep');
   await waitFor(() => evaluate('document.querySelector("main h1").textContent.includes("Сон")'), 'sleep navigation');
   assert.equal(await evaluate('document.querySelector("nav a[aria-current=page]").getAttribute("href")'), '#/sleep');
 
@@ -242,13 +253,25 @@ try {
   await viewport(390, 844, true);
   await delay(300);
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
-  assert.equal(await evaluate('document.querySelector("nav").scrollWidth > document.querySelector("nav").clientWidth'), true);
-  await evaluate('document.querySelector(\'nav a[href="#/nutrition"]\').click()');
+  assert.ok(await evaluate(`document.querySelector('nav[aria-label="Основная навигация"]').getBoundingClientRect().bottom >= window.innerHeight - 1`));
+  await go('/nutrition');
   await waitFor(() => evaluate('document.querySelector("main h1").textContent.includes("Питание")'), 'mobile navigation');
-  assert.ok(await evaluate('document.querySelector("aside").getBoundingClientRect().height <= 64'), 'Mobile navigation must remain compact');
-  await waitFor(() => evaluate('(() => { const nav = document.querySelector("nav").getBoundingClientRect(); const active = document.querySelector("nav a[aria-current=page]").getBoundingClientRect(); return active.left >= nav.left - 1 && active.right <= nav.right + 1; })()'), 'active mobile link visible');
+  assert.equal(await evaluate('document.querySelector("aside").getBoundingClientRect().height'),0);
   await screenshot('mobile-dark');
-  await evaluate('document.querySelector(\'nav a[href="#/inbox"]\').click()');
+  await go('/calendar');
+  await waitFor(()=>evaluate('document.querySelector("main h1")?.textContent.includes("Календарь")'),'calendar opened');
+  await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent==="Месяц").click()');
+  await waitFor(()=>evaluate('document.querySelectorAll("main button[aria-current=date]").length===1'),'month view');
+  for(const width of [320,390,440,768,1024,1280]){
+    await viewport(width,844,width<761);
+    await delay(50);
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),'Calendar must fit '+width);
+  }
+  await viewport(390,844,true);
+  await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent==="Неделя").click()');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main button")).some(b=>b.textContent==="Неделя"&&b.getAttribute("aria-pressed")==="true")'),'week view');
+
+  await go('/inbox');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'mobile inbox');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
   await screenshot('mobile-inbox');
@@ -264,15 +287,18 @@ try {
   await clickText('В Следующие действия');
   await waitFor(() => evaluate('!document.querySelector("main ul")'), 'processed inbox item');
   await clickText('Закрыть разбор');
-  await evaluate('document.querySelector(\'nav a[href="#/next"]\').click()');
+  await go('/next');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'next action moved');
   await evaluate('document.querySelector(\'button[aria-label="Фокус на сегодня"]\').click()');
-  await evaluate('document.querySelector(\'nav a[href="#/"]\').click()');
+  await go('/');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'today focus');
   await screenshot('mobile-today');
-  await evaluate('document.querySelector(\'nav a[href="#/inbox"]\').click()');
-  await fill('input[aria-label="Быстрый ввод во Входящие"]', 'Тестовый проект');
-  await evaluate('document.querySelector("main form button[type=submit]").click()');
+  await go('/inbox');
+  await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes("Добавить")).click()');
+  await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent.includes("Задача")).click()');
+  await fill('dialog input[aria-label="Быстрый ввод во Входящие"]', 'Тестовый проект');
+  await evaluate('document.querySelector("dialog form button[type=submit]").click()');
+  await waitFor(()=>evaluate('!document.querySelector("dialog")'),'capture sheet closed');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Тестовый проект")'), 'project inbox');
   await clickText('Разобрать');
   await clickText('Да, нужно действовать');
@@ -282,16 +308,16 @@ try {
   await clickText('Создать проект и действие');
   await waitFor(() => evaluate('!document.querySelector("main ul")'), 'converted project');
   await clickText('Закрыть разбор');
-  await evaluate('document.querySelector(\'nav a[href="#/projects"]\').click()');
+  await go('/projects');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Первый шаг")'), 'project step');
   await screenshot('mobile-projects');
-  await evaluate('document.querySelector(\'nav a[href="#/review"]\').click()');
+  await go('/review');
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent.includes("Еженедельный обзор")'), 'review page');
   await evaluate('document.querySelector("main section input[type=checkbox]").click()');
   await command('Page.reload');
   await waitFor(() => evaluate('document.querySelector("main section input[type=checkbox]")?.checked'), 'review persists');
   await screenshot('mobile-review');
-  await evaluate('document.querySelector(\'nav a[href="#/sleep"]\').click()');
+  await go('/sleep');
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent.includes("Сон")'), 'sleep page');
   await fill('input[aria-label="Лёг"]', '2026-01-10T23:00');
   await fill('input[aria-label="Встал"]', '2026-01-11T07:00');
@@ -301,13 +327,13 @@ try {
   await waitFor(() => evaluate('document.querySelector("main")?.textContent.includes("23:00 → 07:00")'), 'sleep persists');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
   await screenshot('mobile-sleep');
-  await evaluate('document.querySelector(\'nav a[href="#/"]\').click()');
+  await go('/');
   await waitFor(() => evaluate('!!document.querySelector("textarea[aria-label=Самочувствие]")'), 'daily check-in');
   await fill('textarea[aria-label="Самочувствие"]', 'Тестовое самочувствие');
   await clickText('Сохранить самочувствие');
   await command('Page.reload');
   await waitFor(() => evaluate('document.querySelector("textarea[aria-label=Самочувствие]")?.value === "Тестовое самочувствие"'), 'daily metric persists');
-  await evaluate('document.querySelector(\'nav a[href="#/nutrition"]\').click()');
+  await go('/nutrition');
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent.includes("Питание")'), 'nutrition page');
   await fill('input[aria-label="Блюдо"]', 'Тестовый обед');
   await fill('input[aria-label="Калории, ккал"]', '300');
@@ -327,7 +353,7 @@ try {
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent.includes("Корзина")).click()');
   await clickText('Восстановить приём пищи');
   await waitFor(() => evaluate('document.querySelector("main").textContent.includes("350 ккал")'), 'meal restored');
-  await evaluate('document.querySelector(\'nav a[href="#/sport"]\').click()');
+  await go('/sport');
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent.includes("Спорт")'), 'sport page');
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent==="Новая тренировка").click()');
   await fill('input[aria-label="Название тренировки"]', 'Тестовая тренировка');

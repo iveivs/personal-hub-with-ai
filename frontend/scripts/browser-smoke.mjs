@@ -110,6 +110,30 @@ async function calendarSmoke(server=false){
   await waitFor(()=>evaluate('document.querySelector("main button[aria-current=date]")?.getAttribute("aria-label")?.includes("событий: 1")'),'month event marker');
   if(server)assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")'),null);
 }
+async function verifyBuildVersion(previous, mobile=false){
+  const value=await waitFor(()=>evaluate(`(()=>{
+    const footer=document.querySelector('[data-build-version]');
+    const version=document.querySelector('meta[name=personalhub-version]')?.content;
+    const timestamp=document.querySelector('meta[name=personalhub-built-at]')?.content;
+    if(!footer||!version||!timestamp)return null;
+    const date=new Date(timestamp);
+    const expected='Версия '+version+' · '+date.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'})+', '+date.toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' МСК';
+    return {text:footer.textContent,expected,timestamp,count:document.querySelectorAll('[data-build-version]').length};
+  })()`),'build version visible');
+  assert.equal(value.text,value.expected);
+  assert.equal(value.count,1);
+  if(previous)assert.deepEqual(value,previous,'Build metadata must survive reload/navigation');
+  if(mobile){
+    await evaluate('window.scrollTo(0,document.documentElement.scrollHeight)');
+    await waitFor(()=>evaluate(`(()=>{
+      const f=document.querySelector('[data-build-version]').getBoundingClientRect();
+      const n=document.querySelector('nav[aria-label="Основная навигация"]').getBoundingClientRect();
+      return f.bottom<=n.top+1&&f.top>=0&&f.width>0&&document.documentElement.scrollWidth<=window.innerWidth;
+    })()`),'version above mobile navigation');
+    await evaluate('window.scrollTo(0,0)');
+  }
+  return value;
+}
 async function remoteSmoke(){
   const capture='input[aria-label="Быстрый ввод во Входящие"]';
   const edit='input[aria-label="Название задачи"]';
@@ -124,6 +148,7 @@ async function remoteSmoke(){
   assert.equal(await evaluate('document.querySelectorAll("nav a").length'),0);
   await evaluate('document.querySelector(\'a[href="/auth/github"]\').click()');
   await waitFor(()=>evaluate('document.querySelector("main h1")?.textContent.includes("Входящие")'),'authenticated workspace');
+  const buildVersion=await verifyBuildVersion();
   await fill(capture,'Серверная задача');
   await click('Во Входящие');
   await waitFor(()=>evaluate('document.body.textContent.includes("Не удалось подтвердить операцию") && !document.querySelector("fieldset").disabled'),'failed save retained');
@@ -145,6 +170,7 @@ async function remoteSmoke(){
   await waitFor(()=>evaluate('document.querySelector("main ul")?.textContent.includes("Подтверждённое изменение")'),'server persistence across reload');
   assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.tasks.v1")'),null);
   await viewport(390,844,true);
+  await verifyBuildVersion(buildVersion,true);
   await screenshot('mobile-server-gtd');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),true);
 
@@ -231,6 +257,7 @@ try {
   if(serverMode){await remoteSmoke();}else{
   await viewport(1440, 900, false);
   await navigate('#/');
+  const buildVersion=await verifyBuildVersion();
   assert.equal(await evaluate('document.querySelectorAll("aside nav a").length'), 15);
   assert.equal(await evaluate('document.querySelector("main input").disabled'), false);
   await go('/inbox');
@@ -303,6 +330,10 @@ try {
   await go('/nutrition');
   await waitFor(() => evaluate('document.querySelector("main h1").textContent.includes("Питание")'), 'mobile navigation');
   assert.equal(await evaluate('document.querySelector("aside").getBoundingClientRect().height'),0);
+  await verifyBuildVersion(buildVersion,true);
+  await viewport(320,844,true);
+  await verifyBuildVersion(buildVersion,true);
+  await viewport(390,844,true);
   await screenshot('mobile-dark');
   await go('/calendar');
   await waitFor(()=>evaluate('document.querySelector("main h1")?.textContent.includes("Календарь")'),'calendar opened');

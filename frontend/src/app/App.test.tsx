@@ -19,4 +19,9 @@ describe('application shell', () => {
     expect(markup).toContain("Тестовая версия");
     expect(markup).toMatch(/<button[^>]*disabled[^>]*>Во Входящие<\/button>/);
   });
+  it('does not present development renders as release builds', () => {
+    const markup = renderToStaticMarkup(<MemoryRouter><App /></MemoryRouter>);
+    expect(markup).not.toContain('data-build-version');
+  });
+
 });

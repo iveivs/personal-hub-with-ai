@@ -42,5 +42,7 @@ jobs:
         run: node scripts/pwa-smoke.mjs
       - name: Local HTTPS session and D1 integration
         run: node scripts/local-session-smoke.mjs
+      - name: Local AI security foundation (isolated synthetic D1)
+        run: node scripts/local-ai-security-smoke.mjs
       - name: Audit
         run: npm audit --audit-level=high

@@ -1,0 +1,3 @@
+CREATE TABLE records(owner TEXT NOT NULL, op TEXT NOT NULL, marker TEXT NOT NULL, PRIMARY KEY(owner,op), UNIQUE(owner,marker));
+--> statement-breakpoint
+CREATE TABLE audit(seq INTEGER PRIMARY KEY, ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, actor TEXT NOT NULL, action TEXT NOT NULL, outcome TEXT NOT NULL);

@@ -158,7 +158,8 @@ async function monthNavigatorSmoke(){
   const themeButton='button[aria-label^="Тема:"]';
   const cycleTheme=async()=>evaluate('document.querySelector('+JSON.stringify(themeButton)+').click()');
   async function key(key,code,number){
-    for(const type of ['keyDown','keyUp'])await command('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:number});
+    await command('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:number,nativeVirtualKeyCode:number,...(key===' '?{text:' ',unmodifiedText:' '}: {})});
+    await command('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:number,nativeVirtualKeyCode:number});
   }
   for(const theme of ['dark','light']){
     if(theme==='light'){
@@ -189,7 +190,7 @@ async function monthNavigatorSmoke(){
       assert.ok(await evaluate('document.activeElement===document.querySelector('+JSON.stringify(select)+')&&document.activeElement.matches(":focus-visible")'));
       await key('Tab','Tab',9);
       assert.ok(await evaluate('document.activeElement===document.querySelector('+JSON.stringify(next)+')&&document.activeElement.matches(":focus-visible")'));
-      await key('Enter','Enter',13);
+      await key(' ','Space',32);
       await waitFor(()=>evaluate('document.querySelector('+JSON.stringify(select)+').value==='+JSON.stringify(original)+'&&document.querySelector('+JSON.stringify(next)+').disabled'),'keyboard next month');
       await evaluate('document.querySelector('+JSON.stringify(previous)+').click()');
       await waitFor(()=>evaluate('!document.querySelector('+JSON.stringify(next)+').disabled'),'previous month for select');

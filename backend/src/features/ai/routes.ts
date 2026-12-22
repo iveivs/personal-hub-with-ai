@@ -19,7 +19,20 @@ const forbidden=(c:Context<Env>)=>c.json({error:'forbidden'},403);
 const notFound=(c:Context<Env>)=>c.json({error:'not_found'},404);
 const invalid=(c:Context<Env>)=>c.json({error:'invalid_request'},400);
 const repo=(c:Context<Env>)=>new GrantRepository(c.env.DB);
-const noInput=(c:Context<Env>)=>!new URL(c.req.url).search&&!c.req.raw.body;
+async function noInput(c:Context<Env>){
+  if(new URL(c.req.url).search)return false;
+  const body=c.req.raw.body;
+  if(!body)return true;
+  // HTTP runtimes may expose an empty POST as a zero-byte stream.
+  const reader=body.getReader();
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)return true;
+      if(value.byteLength){await reader.cancel();return false;}
+    }
+  }catch{return false;}finally{reader.releaseLock();}
+}
 
 export function requireIntegration(clock=Date.now){
   return createMiddleware<Env>(async(c,next)=>{
@@ -43,7 +56,7 @@ export function aiRoutes(clock=Date.now){
   // Synthetic probes only; the fixed operation chooses the required scope,
   // never reads or writes real calendar records and reveals no owner metadata.
   for(const scope of scopeSchema.options)app.get('/probe/'+scope,async c=>{
-    if(!noInput(c))return invalid(c);
+    if(!await noInput(c))return invalid(c);
     const p=c.get('integration'),r=repo(c),now=clock();
     if(!hasScope(p,scope)){
       await r.denied(p,scope,'scope_denied',now);
@@ -105,7 +118,7 @@ export function integrationManagementRoutes(verify?:SessionVerifier,clock=Date.n
     return reduced?c.json(reduced):c.json({error:'conflict'},409);
   });
   app.post('/grants/:id/revoke',async c=>{
-    if(!noInput(c))return invalid(c);
+    if(!await noInput(c))return invalid(c);
     const id=grantIdSchema.safeParse(c.req.param('id'));if(!id.success)return invalid(c);
     const r=repo(c),user=owner(c),hash=await sessionHash(c);
     if(!await r.get(user,id.data))return notFound(c);
@@ -115,7 +128,7 @@ export function integrationManagementRoutes(verify?:SessionVerifier,clock=Date.n
     return c.json({revoked:true});
   });
   app.post('/revoke-all',async c=>{
-    if(!noInput(c))return invalid(c);
+    if(!await noInput(c))return invalid(c);
     const r=repo(c),user=owner(c),hash=await sessionHash(c);
     const count=await r.revoke(user,hash,null,clock());
     if(!await r.sessionActive(user,hash,clock()))return unauthorized(c);

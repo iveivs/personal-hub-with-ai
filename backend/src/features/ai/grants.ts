@@ -47,25 +47,26 @@ export class GrantRepository {
   async issue(user:string,sessionHash:string,label:string,scopes:Scope[],expiresAt:number,now:number){
     const id=crypto.randomUUID(),credential=await makeIntegrationToken(id);
     const r=await this.db.prepare(`INSERT INTO ai_grants(id,user_id,environment,token_hash,label,scopes,created_at,expires_at,updated_at,request_id)
-      SELECT ?,?,'test',?,?,?,?,?,?,? WHERE ${freshSession}`)
+      SELECT ?,?,'test',?,?,?,?,?,?,? WHERE ${freshSession} RETURNING id`)
       .bind(id,user,credential.hash,label,JSON.stringify(scopes),now,expiresAt,now,crypto.randomUUID(),
-        sessionHash,user,now,now-FRESH_LOGIN_MS,now).run();
-    // Audit trigger executes within the same SQL statement; no returned secret on failure.
-    if(r.meta.changes!==1)return null;
+        sessionHash,user,now,now-FRESH_LOGIN_MS,now).first<{id:string}>();
+    // Audit trigger executes within the same SQL statement. D1 meta.changes can
+    // include trigger writes; RETURNING identifies the actual grant row.
+    if(r?.id!==id)return null;
     return {id,label,scopes,createdAt:now,expiresAt,revokedAt:null,version:0,state:'active',token:credential.token};
   }
   async reduce(user:string,sessionHash:string,g:Grant,scopes:Scope[],now:number){
     const r=await this.db.prepare(`UPDATE ai_grants SET scopes=?,version=version+1,updated_at=?,request_id=?
       WHERE user_id=? AND id=? AND environment='test' AND version=? AND revoked_at IS NULL AND expires_at>?
-      AND ${activeSession}`)
-      .bind(JSON.stringify(scopes),now,crypto.randomUUID(),user,g.id,g.version,now,sessionHash,user,now).run();
-    return r.meta.changes===1?metadata({...g,scopes,version:g.version+1},now):null;
+      AND ${activeSession} RETURNING id`)
+      .bind(JSON.stringify(scopes),now,crypto.randomUUID(),user,g.id,g.version,now,sessionHash,user,now).first<{id:string}>();
+    return r?.id===g.id?metadata({...g,scopes,version:g.version+1},now):null;
   }
   async revoke(user:string,sessionHash:string,id:string|null,now:number){
     const r=await this.db.prepare(`UPDATE ai_grants SET revoked_at=?,version=version+1,updated_at=?,request_id=?
-      WHERE user_id=? AND environment='test' AND revoked_at IS NULL AND (? IS NULL OR id=?) AND ${activeSession}`)
-      .bind(now,now,crypto.randomUUID(),user,id,id,sessionHash,user,now).run();
-    return r.meta.changes;
+      WHERE user_id=? AND environment='test' AND revoked_at IS NULL AND (? IS NULL OR id=?) AND ${activeSession} RETURNING id`)
+      .bind(now,now,crypto.randomUUID(),user,id,id,sessionHash,user,now).all<{id:string}>();
+    return r.results.length;
   }
   async sessionActive(user:string,sessionHash:string,now:number){
     return !!await this.db.prepare('SELECT 1 AS active WHERE '+activeSession).bind(sessionHash,user,now).first();

@@ -34,7 +34,8 @@ React, TypeScript strict, Vite, CSS Modules, React Router, TanStack Query, Vites
 - tableWrap/table: настоящая таблица с th scope, локальная прокрутка; list: ul/li. Не скрывать данные на мобильном.
 - notice + success/warning/failure: текстовое уведомление; role=status для обычного результата, role=alert для срочной ошибки. Loading: текст в role=status, aria-busy на обновляемой области. EmptyState — существующий компонент; объяснить отсутствие данных и доступное действие. Disabled — native disabled, причина рядом.
 - dialog: native dialog с showModal(), заголовком aria-labelledby, кнопкой закрытия, Escape, возвратом фокуса инициатору; не имитировать модальность CSS. navLink: ссылки, aria-current=page; существующая Sidebar сохраняется до миграции. Иконки 20px, декоративные aria-hidden, кнопки без текста имеют доступное имя.
-- PageHeading, DayNavigator, MonthNavigator, RemoteDiaryBoundary, StackedBars и Diary.module.css остаются существующими компонентами; перенос на токены отдельной задачей.
+- PageHeading, DayNavigator, RemoteDiaryBoundary, StackedBars и Diary.module.css остаются существующими компонентами; перенос на токены отдельной задачей.
+- MonthNavigator (Issue #18): общий для «Спорта» и «Финансов»; подпись над рядом квадратных стрелок и нативного Select, равная высота не менее touch-target, gap space-2, поле занимает остаток ширины. «Текущий месяц» отдельно под рядом; при недостаточной ширине относительно размера текста контролы перестраиваются в DOM-порядке. Сохранены доступные имена, disabled и focus.
 
 Пример: `<Button variant="primary">Сохранить</Button>`. Поле: `<label className={ui.field}>Название<input className={ui.control} name="title" /></label>`, где ui — импорт Primitives.module.css. Для ошибки добавлять отдельный текст с id и aria-describedby. Для карточки использовать section с ui.panel и заголовком.
 

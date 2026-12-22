@@ -134,6 +134,74 @@ async function verifyBuildVersion(previous, mobile=false){
   }
   return value;
 }
+// Exercise the shared navigator on both consuming routes, not separate page styles.
+async function monthNavigatorSmoke(){
+  const select='select[aria-label="Месяц статистики"]';
+  const previous='button[aria-label="Предыдущий месяц"]';
+  const next='button[aria-label="Следующий месяц"]';
+  const geometry=async(stacked=false)=>evaluate(`(()=>{
+    const field=document.querySelector('${select}');
+    const row=field.parentElement;
+    const label=row.previousElementSibling;
+    const [prev,month,following]=Array.from(row.children,el=>el.getBoundingClientRect());
+    const r=row.getBoundingClientRect();
+    const equal=(a,b)=>Math.abs(a-b)<1;
+    const square=b=>equal(b.width,b.height)&&b.width>=44;
+    const within=b=>b.left>=r.left-1&&b.right<=r.right+1;
+    return label.control===field&&label.textContent==='Месяц'&&label.getBoundingClientRect().bottom<=r.top
+      &&square(prev)&&square(following)&&equal(prev.height,month.height)&&equal(following.height,month.height)
+      &&[prev,month,following].every(within)&&row.scrollWidth<=row.clientWidth+1
+      &&(${stacked}?prev.bottom<=month.top&&month.bottom<=following.top&&equal(month.width,r.width)
+        :equal(prev.top,month.top)&&equal(month.top,following.top)&&equal(prev.left,r.left)&&equal(following.right,r.right)
+          &&equal(month.left-prev.right,8)&&equal(following.left-month.right,8));
+  })()`);
+  const themeButton='button[aria-label^="Тема:"]';
+  const cycleTheme=async()=>evaluate('document.querySelector('+JSON.stringify(themeButton)+').click()');
+  async function key(key,code,number){
+    for(const type of ['keyDown','keyUp'])await command('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:number});
+  }
+  for(const theme of ['dark','light']){
+    if(theme==='light'){
+      await cycleTheme();
+      await waitFor(()=>evaluate('!document.documentElement.dataset.theme'),'navigator system theme');
+      await cycleTheme();
+    }
+    await waitFor(()=>evaluate('document.documentElement.dataset.theme==='+JSON.stringify(theme)),'navigator theme '+theme);
+    for(const [path,title] of [['/sport','Спорт'],['/finance','Финансы']]){
+      await viewport(390,844,true);
+      await go(path);
+      await waitFor(()=>evaluate('document.querySelector("main h1")?.textContent.includes('+JSON.stringify(title)+')&&!!document.querySelector('+JSON.stringify(select)+')'),'navigator '+title);
+      for(const width of [320,390,440,1440]){
+        await viewport(width,844,width<761);
+        await waitFor(()=>geometry(),title+' '+theme+' aligned navigator at '+width);
+      }
+      await viewport(390,844,true);
+      await evaluate('document.documentElement.style.fontSize="200%"');
+      try{await waitFor(()=>geometry(true),title+' '+theme+' navigator text reflow');}
+      finally{await evaluate('document.documentElement.style.removeProperty("font-size")');}
+      const original=await evaluate('document.querySelector('+JSON.stringify(select)+').value');
+      assert.equal(await evaluate('document.querySelector('+JSON.stringify(next)+').disabled'),true);
+      await evaluate('document.querySelector('+JSON.stringify(previous)+').click()');
+      await waitFor(()=>evaluate('!document.querySelector('+JSON.stringify(next)+').disabled'),'previous month enables next');
+      assert.notEqual(await evaluate('document.querySelector('+JSON.stringify(select)+').value'),original);
+      await evaluate('document.querySelector('+JSON.stringify(previous)+').focus()');
+      await key('Tab','Tab',9);
+      assert.ok(await evaluate('document.activeElement===document.querySelector('+JSON.stringify(select)+')&&document.activeElement.matches(":focus-visible")'));
+      await key('Tab','Tab',9);
+      assert.ok(await evaluate('document.activeElement===document.querySelector('+JSON.stringify(next)+')&&document.activeElement.matches(":focus-visible")'));
+      await key('Enter','Enter',13);
+      await waitFor(()=>evaluate('document.querySelector('+JSON.stringify(select)+').value==='+JSON.stringify(original)+'&&document.querySelector('+JSON.stringify(next)+').disabled'),'keyboard next month');
+      await evaluate('document.querySelector('+JSON.stringify(previous)+').click()');
+      await waitFor(()=>evaluate('!document.querySelector('+JSON.stringify(next)+').disabled'),'previous month for select');
+      await evaluate('document.querySelector('+JSON.stringify(select)+').focus()');
+      await key('ArrowUp','ArrowUp',38);
+      await waitFor(()=>evaluate('document.querySelector('+JSON.stringify(select)+').value==='+JSON.stringify(original)+'&&document.querySelector('+JSON.stringify(next)+').disabled'),'native select keyboard change');
+    }
+  }
+  await cycleTheme(); // Restore dark, so the existing dark -> system test remains unchanged.
+  await waitFor(()=>evaluate('document.documentElement.dataset.theme==="dark"'),'restore dark theme');
+  console.log('MonthNavigator: both routes, both themes, 320/390/440/1440px, enlarged text and keyboard passed.');
+}
 async function remoteSmoke(){
   const capture='input[aria-label="Быстрый ввод во Входящие"]';
   const edit='input[aria-label="Название задачи"]';
@@ -455,6 +523,7 @@ try {
   await clickText('Текущий месяц');
   await waitFor(() => evaluate('document.querySelector("main").textContent.includes("Тестовая тренировка")'), 'sport current month');
   await screenshot('mobile-sport');
+  await monthNavigatorSmoke();
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');
   console.log('Browser smoke: desktop/mobile navigation, capture/edit/complete/restore, persistence, theme switch and reload passed.');

@@ -1,0 +1,47 @@
+.navigator {
+  --month-control-size: max(var(--touch-target), var(--control-lg));
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-width: 0;
+  align-items: center;
+}
+
+.row .arrow,
+.row .select {
+  height: var(--month-control-size);
+  font-size: var(--font-input);
+  border-radius: var(--radius-md);
+}
+
+.row .arrow {
+  width: var(--month-control-size);
+  padding: 0;
+}
+
+.row .select {
+  padding-inline: var(--space-1);
+}
+
+.reset {
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* At enlarged text sizes, preserve native controls and DOM/tab order. */
+@container (max-width: 16rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row .arrow:last-child {
+    justify-self: end;
+  }
+}

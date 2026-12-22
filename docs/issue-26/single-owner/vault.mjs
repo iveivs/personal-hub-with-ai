@@ -3,7 +3,7 @@ const owner="synthetic-26"
 export default {
  async fetch(req,env){
   const u=new URL(req.url)
-  if(u.pathname==="/")return new Response("PH26 · Synthetic records only")
+  if(u.pathname==="/")return new Response("PH26 · Synthetic records only · revision 2")
   try {
    const db=env.DB
    const audit=(action,outcome,actor="bridge26")=>db.prepare("INSERT INTO audit(actor,action,outcome) VALUES(?,?,?)").bind(actor,action,outcome)

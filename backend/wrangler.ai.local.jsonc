@@ -1,0 +1,21 @@
+{
+  "name": "personal-hub-ai-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "vars": {
+    "APP_ORIGIN": "https://127.0.0.1:8791",
+    "AI_ENVIRONMENT": "test",
+    "AI_ENABLED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "personal-hub-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations-ai-local"
+    }
+  ]
+}

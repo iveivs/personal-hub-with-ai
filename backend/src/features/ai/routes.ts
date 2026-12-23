@@ -1,3 +1,4 @@
+import { calendarRoutes } from './calendarRoutes';
 import { Hono,type Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
@@ -34,9 +35,9 @@ async function noInput(c:Context<Env>){
   }catch{return false;}finally{reader.releaseLock();}
 }
 
-export function requireIntegration(clock=Date.now){
+export function requireIntegration(clock=Date.now,enabled=aiEnabled){
   return createMiddleware<Env>(async(c,next)=>{
-    if(!aiEnabled(c.env,c.req.url))return unavailable(c);
+    if(!enabled(c.env,c.req.url))return unavailable(c);
     // Browser credentials never participate in authorization here, including mixed requests.
     if(c.req.header('Cookie')!==undefined)return unauthorized(c);
     const token=parseIntegrationToken(c.req.header('Authorization'));
@@ -50,9 +51,9 @@ export function requireIntegration(clock=Date.now){
   });
 }
 
-export function aiRoutes(clock=Date.now){
+export function aiRoutes(clock=Date.now,enabled=aiEnabled){
   const app=new Hono<Env>();
-  app.use('*',requireIntegration(clock));
+  app.use('*',requireIntegration(clock,enabled));
   // Synthetic probes only; the fixed operation chooses the required scope,
   // never reads or writes real calendar records and reveals no owner metadata.
   for(const scope of scopeSchema.options)app.get('/probe/'+scope,async c=>{
@@ -67,16 +68,17 @@ export function aiRoutes(clock=Date.now){
     if(result==='quota')return c.json({error:'rate_limited'},429);
     return c.json({ok:true});
   });
+  calendarRoutes(app,clock);
   // No unmatched method or path can fall through to the browser API.
   app.all('*',notFound);
   app.onError((_e,c)=>unavailable(c));
   return app;
 }
 
-export function integrationManagementRoutes(verify?:SessionVerifier,clock=Date.now){
+export function integrationManagementRoutes(verify?:SessionVerifier,clock=Date.now,environment=localEnvironment,enabled=aiEnabled,deadline=Infinity){
   const app=new Hono<Env>();
   app.use('*',async(c,next)=>{
-    if(!localEnvironment(c.env,c.req.url))return unavailable(c);
+    if(!environment(c.env,c.req.url))return unavailable(c);
     if(c.req.header('Authorization')!==undefined)return unauthorized(c);
     // Safe GET reads may omit Origin; reject a supplied foreign origin too.
     const origin=c.req.header('Origin');
@@ -95,11 +97,11 @@ export function integrationManagementRoutes(verify?:SessionVerifier,clock=Date.n
     return c.json(await repo(c).list(owner(c),params.data.after??'',clock()));
   });
   app.post('/grants',async c=>{
-    if(!aiEnabled(c.env,c.req.url))return unavailable(c);
+    if(!enabled(c.env,c.req.url))return unavailable(c);
     if(new URL(c.req.url).search)return invalid(c);
     const data=issueSchema.safeParse(await readJson(c,16384));if(!data.success)return invalid(c);
     const hash=await sessionHash(c),now=clock();
-    const issued=await repo(c).issue(owner(c),hash,data.data.label,data.data.scopes,now+data.data.ttlSeconds*1000,now);
+    const issued=await repo(c).issue(owner(c),hash,data.data.label,data.data.scopes,Math.min(deadline,now+data.data.ttlSeconds*1000),now);
     return issued?c.json(issued,201):c.json({error:'fresh_login_required'},403);
   });
   app.patch('/grants/:id',async c=>{

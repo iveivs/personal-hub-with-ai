@@ -1,0 +1,12 @@
+{
+  "name": "ph29-local-only",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ph29-synthetic",
+      "database_id": "00000000-0000-4000-8000-000000000026",
+      "remote": false
+    }
+  ]
+}

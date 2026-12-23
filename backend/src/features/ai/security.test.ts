@@ -90,7 +90,7 @@ describe('AI foundation',()=>{
     expect((await f.req(probe+'calendar.read',{bearer:g.token,bindings:{AI_ENABLED:'false'}})).status).toBe(503);
     expect((await f.req(probe+'calendar.read',{bearer:g.token,bindings:{AI_ENVIRONMENT:'production'}})).status).toBe(503);
     expect((await f.req(probe+'calendar.read',{bearer:g.token,url:'https://example.invalid',bindings:{APP_ORIGIN:'https://example.invalid'}})).status).toBe(503);
-    expect((await f.req('/api/v1/ai/calendar/events',{bearer:g.token})).status).toBe(404);
+    expect((await f.req('/api/v1/ai/calendar/operations',{bearer:g.token})).status).toBe(404);
     expect((await f.req(probe+'calendar.read?userId=synthetic-b',{bearer:g.token})).status).toBe(400);
     expect((await f.req(probe+'calendar.read',{bearer:g.token,headers:{'X-User-Id':'synthetic-b'}})).body).toEqual({ok:true});
     expect((await f.req(probe+'calendar.create',{bearer:g.token})).status).toBe(200);

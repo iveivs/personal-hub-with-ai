@@ -1,5 +1,5 @@
 // Local PH26 adapter. No live transport, DNS target or credentials in this build.
-const origin = 'https://ph26-stand.invalid'
+const origin = 'https://ph31.invalid'
 const endpoint = origin + '/api/v1/ai/calendar/events'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const cursor = /^[a-f0-9]{64}$/
@@ -103,7 +103,7 @@ export function localBridge(transport){
     if(!allowed(env)||!transport)return fail(503)
     const {url:target,...options}=request
     options.headers.Authorization='Bearer '+env.GRANT
-    options.headers['X-PH26-Access']=env.STAND_ACCESS
+    options.headers['X-PH31-Access']=env.STAND_ACCESS
     const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000)
     try{
       const r=await transport(target,{...options,signal:ac.signal,redirect:'error',credentials:'omit',cache:'no-store'})

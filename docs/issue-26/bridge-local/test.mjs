@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {randomBytes,randomUUID} from 'node:crypto'
 import disabled,{localBridge} from './bridge.mjs'
 const token=()=>randomBytes(32).toString('base64url')
-const env={STAND_ORIGIN:'https://ph26-stand.invalid',STAND_ACCESS:token(),GRANT:'phai_test.'+randomUUID()+'.'+token()}
+const env={STAND_ORIGIN:'https://ph31.invalid',STAND_ACCESS:token(),GRANT:'phai_test.'+randomUUID()+'.'+token()}
 const path=env.STAND_ORIGIN+'/api/v1/ai/calendar/events'
 const read='ph26_read',create='ph26_create',timezone='Europe/Moscow'
 const q={from:'2027-02-14',to:'2027-02-15',timezone}
@@ -33,7 +33,7 @@ test('tool list; no live transport, host override or leaked credentials',async()
  assert.deepEqual(await call(disabled,read,q),{status:503})
  let calls=0
  const b=localBridge(()=>{calls++})
- for(const STAND_ORIGIN of ['http://ph26-stand.invalid',env.STAND_ORIGIN+'.invalid',env.STAND_ORIGIN+'@other.invalid',env.STAND_ORIGIN+'/api',undefined])
+ for(const STAND_ORIGIN of ['http://ph31.invalid',env.STAND_ORIGIN+'.invalid',env.STAND_ORIGIN+'@other.invalid',env.STAND_ORIGIN+'/api',undefined])
   assert.deepEqual(await call(b,read,q,{...env,STAND_ORIGIN}),{status:503})
  for(const k of ['GRANT','STAND_ACCESS'])assert.deepEqual(await call(b,create,a,{...env,[k]:''}),{status:503})
  assert.deepEqual(await call(b,create,a,env,''),{status:401})
@@ -63,8 +63,8 @@ test('one POST per call, lost response, same key, replay and conflict',async()=>
  for(const {url,opts} of calls.slice(0,2)){
   assert.equal(url,path);assert.equal(opts.method,'POST');assert.equal(opts.credentials,'omit')
   assert.equal(opts.redirect,'error');assert.deepEqual(JSON.parse(opts.body),event)
-  assert.deepEqual(Object.keys(opts.headers).sort(),['Authorization','Content-Type','Idempotency-Key','X-PH26-Access'])
-  assert.ok(opts.headers.Authorization==='Bearer '+env.GRANT&&opts.headers['X-PH26-Access']===env.STAND_ACCESS)
+  assert.deepEqual(Object.keys(opts.headers).sort(),['Authorization','Content-Type','Idempotency-Key','X-PH31-Access'])
+  assert.ok(opts.headers.Authorization==='Bearer '+env.GRANT&&opts.headers['X-PH31-Access']===env.STAND_ACCESS)
   assert.equal(opts.headers['Idempotency-Key'],a.operationId)
  }
 })

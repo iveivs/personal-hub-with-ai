@@ -19,6 +19,7 @@ import {staticApp} from './routes/staticApp';
 import { health } from './routes/health';
 import { requireSession } from './auth/requireSession';
 import type { SessionVerifier } from './auth/sessionRepository';
+import { aiRoutes, integrationManagementRoutes } from './features/ai/routes';
 
 export function createApp(options: { verify?: SessionVerifier; clock?: () => number; exchange?: ExchangeIdentity } = {}) {
   const app = new Hono<Env>();
@@ -33,8 +34,17 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   app.route('/health', health);
   app.route('/auth', authRoutes(options));
   app.route('/', staticApp);
+  // Terminal routers: never fall through into the cookie-authenticated API.
+  app.route('/api/v1/ai',aiRoutes(options.clock));
+  app.route('/api/v1/integrations',integrationManagementRoutes(options.verify,options.clock));
   // All personal API routes are registered inside this protected router.
   const api = new Hono<Env>();
+  // No ambiguous bearer + browser-cookie requests. Ordinary cookie/Origin
+  // handling below is unchanged; bearer alone was never a browser credential.
+  api.use('*',async(c,next)=>{
+    if(c.req.header('Authorization')!==undefined)return c.json({error:'unauthorized'},401);
+    await next();
+  });
   api.use('*', requireSession(options.verify, options.clock));
   api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt }));
   api.route('/calendar',calendarRoutes(options.clock));

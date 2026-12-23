@@ -103,7 +103,7 @@ try{
   await call('/api/v1/session',{bearer:g.token,cookie:a},401);
   await call('/api/v1/session',{cookie:a});
   await call('/api/v1/calendar',{bearer:g.token},401);
-  await call('/api/v1/ai/calendar/events',{bearer:g.token},404);
+  await call('/api/v1/ai/calendar/operations',{bearer:g.token},404);
   await call(root+'/audit',{bearer:g.token},401);
   assert.deepEqual(await call(probe+'calendar.read',{bearer:g.token,headers:{'X-User-Id':owner[1]}}),{ok:true});
   await call(probe+'calendar.create',{bearer:g.token});

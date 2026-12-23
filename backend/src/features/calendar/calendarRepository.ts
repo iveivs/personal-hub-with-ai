@@ -1,7 +1,7 @@
 import {isSeries,type Series} from '../../../../shared/calendar/model';
 type Row={id:string;payload:string;createdAt:number;version:number;deletedAt:number|null};
 const selection='id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt';
-function decode(row:Row):Series{
+export function decode(row:Row):Series{
  const {payload,...identity}=row;
  const value={...JSON.parse(payload),...identity};
  if(!isSeries(value))throw new Error('invalid_calendar_row');
@@ -20,8 +20,15 @@ export class CalendarRepository{
   return {items,nextCursor:result.results.length>limit?items.at(-1)?.id??null:null};
  }
  async get(id:string){const row=await this.db.prepare('SELECT '+selection+' FROM calendar_series WHERE user_id=? AND id=?').bind(this.owner,id).first<Row>();return row?decode(row):null;}
+ prepareInsert(row:Series,requestId?:string){
+  const guard=requestId
+   ? " WHERE EXISTS(SELECT 1 FROM ai_audit WHERE request_id=? AND user_id=? AND action='calendar.create' AND result='success')"
+   : ' WHERE true ON CONFLICT(user_id,id) DO NOTHING';
+  return this.db.prepare('INSERT INTO calendar_series(user_id,id,payload,created_at,updated_at,deleted_at) SELECT ?,?,?,?,?,?'+guard)
+   .bind(this.owner,row.id,encode(row),row.createdAt,row.version,row.deletedAt,...(requestId?[requestId,this.owner]:[]));
+ }
  async create(row:Series){
-  const result=await this.db.prepare('INSERT INTO calendar_series(user_id,id,payload,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,id) DO NOTHING').bind(this.owner,row.id,encode(row),row.createdAt,row.version,row.deletedAt).run();
+  const result=await this.prepareInsert(row).run();
   return result.meta.changes===1;
  }
  async change(previous:Series,current:Series,next?:Series){

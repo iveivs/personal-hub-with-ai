@@ -21,7 +21,7 @@ CREATE TABLE ai_audit (
  request_id TEXT NOT NULL,
  user_id TEXT NOT NULL REFERENCES users(id),
  grant_id TEXT NOT NULL REFERENCES ai_grants(id),
- action TEXT NOT NULL CHECK(action IN ('grant.issue','grant.reduce','grant.revoke','probe')),
+ action TEXT NOT NULL CHECK(action IN ('grant.issue','grant.reduce','grant.revoke','probe','calendar.read','calendar.create','calendar.replay','calendar.conflict')),
  scope TEXT CHECK(scope IS NULL OR scope IN ('calendar.read','calendar.create','calendar.update','calendar.delete','calendar.restore')),
  result TEXT NOT NULL CHECK(result IN ('success','denied')),
  error_code TEXT CHECK(error_code IS NULL OR error_code IN ('scope_denied','unauthorized')),

@@ -1,3 +1,4 @@
+import { calendarRoutes } from './calendarRoutes';
 import { Hono,type Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
@@ -67,6 +68,7 @@ export function aiRoutes(clock=Date.now){
     if(result==='quota')return c.json({error:'rate_limited'},429);
     return c.json({ok:true});
   });
+  calendarRoutes(app,clock);
   // No unmatched method or path can fall through to the browser API.
   app.all('*',notFound);
   app.onError((_e,c)=>unavailable(c));

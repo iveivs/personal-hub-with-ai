@@ -31,8 +31,8 @@ export async function dispatch(req:Request,env:Stand,clock=Date.now){
   if(bridge?h.has('Cookie'):h.has('Authorization')||h.get('Origin')!==origin||search)return deny();
   const access=h.get('X-PH31-Access');
   if(!access||!await matchesSecret(access,bridge?env.bridgeHash:env.operatorHash))return deny();
-  const run=await env.DB.prepare(`SELECT started,deadline FROM stand_run WHERE id=? AND enabled=1
-   AND owner=(SELECT id FROM users) AND (SELECT count(*) FROM users)=1`).bind(env.run).first<{started:number;deadline:number}>();
+  const run=await env.DB.prepare(`SELECT started,deadline FROM stand_run WHERE id=? AND (enabled=1 OR (enabled=2 AND ?=1))
+   AND owner=(SELECT id FROM users) AND (SELECT count(*) FROM users)=1`).bind(env.run,issue||revoke?1:0).first<{started:number;deadline:number}>();
   if(pin&&(!run||run.started!==pin.started||!await env.DB.prepare("SELECT 1 FROM stand_binding WHERE database_id=? AND run=?").bind(pin.database,pin.run).first()))return deny();
   if(!run||run.started>clock()||run.deadline!==run.started+ttl||clock()>=run.deadline)return deny();
   if(issue){

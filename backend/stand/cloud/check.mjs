@@ -67,7 +67,7 @@ assert.equal((await request('https://foreign.invalid')).status,403)
 const id=await s.issue(({bearer,access})=>assert.ok(bearer&&access))
 await s.revoke(id)
 offline=true
-await assert.rejects(s.issue(()=>{}),/offline/)
+await assert.rejects(s.inspect(crypto.randomUUID()),/offline/)
 wrong=true
 const count=mutations.length
 await assert.rejects(tools.disable())

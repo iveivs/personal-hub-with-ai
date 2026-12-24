@@ -43,12 +43,13 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
    operatorHash:await hashToken(operator),bridgeHash:await hashToken(access)}
   await DB.prepare('CREATE TABLE stand_run(id TEXT PRIMARY KEY,owner TEXT,started INTEGER,deadline INTEGER,enabled INTEGER)').run()
   await DB.batch([sql('INSERT INTO users VALUES (?,?,?,?)',owner,'Europe/Moscow',started,started),
-   sql('INSERT INTO stand_run VALUES (?,?,?,?,1)',run,owner,started,deadline)])
+   sql('INSERT INTO stand_run VALUES (?,?,?,?,2)',run,owner,started,deadline)])
+  await DB.prepare('CREATE UNIQUE INDEX stand_one_grant ON ai_grants(user_id)').run()
   // Enforce deadline even on interrupted session provisioning.
   await DB.prepare(`CREATE TRIGGER session_cap AFTER INSERT ON web_sessions BEGIN
    UPDATE web_sessions SET expires_at=(SELECT deadline FROM stand_run) WHERE token_hash=NEW.token_hash; END`).run()
   await DB.prepare(`CREATE TRIGGER stand_cutoff BEFORE INSERT ON ai_audit
-   WHEN NEW.action!='grant.revoke' AND NOT EXISTS(SELECT 1 FROM stand_run WHERE enabled=1
+   WHEN NEW.action!='grant.revoke' AND NOT EXISTS(SELECT 1 FROM stand_run WHERE (enabled=1 OR (enabled=2 AND NEW.action='grant.issue'))
    AND owner=NEW.user_id AND deadline>unixepoch('subsec')*1000)
    BEGIN SELECT RAISE(ABORT,'closed'); END`).run()
   if(database){
@@ -65,11 +66,24 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
    check(response.ok)
    return response.json()
   }
+  // enabled: 2 pending, 1 active, 0 permanently stopped.
+  let attempted=false,delivered
   async function issue(deliver){
+   check(!attempted)
+   attempted=true
    const grant=await admin('integrations/grants','POST',JSON.stringify(grantBody))
    check(grant.expiresAt===deadline)
    await deliver({access,bearer:grant.token})
+   delivered=grant.id
    return grant.id
+  }
+  async function activate(expected,confirmed){
+   check(delivered&&typeof expected==='string'&&expected.trim()&&expected===confirmed)
+   const result=await sql(`UPDATE stand_run SET enabled=1 WHERE id=? AND owner=? AND enabled=2
+    AND deadline>unixepoch('subsec')*1000 AND EXISTS(SELECT 1 FROM ai_grants
+    WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at>unixepoch('subsec')*1000)
+    RETURNING enabled`,run,owner,delivered,owner).first()
+   check(result?.enabled===1)
   }
   async function consent(id,confirm){
    check(/^[a-f0-9-]{36}$/.test(id))
@@ -94,7 +108,7 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
     sql('DELETE FROM ai_visibility WHERE user_id=?',owner),
     sql('UPDATE ai_grants SET revoked_at=?,updated_at=?,version=version+1,request_id=? WHERE user_id=? AND revoked_at IS NULL',now,now,crypto.randomUUID(),owner)])
   }
-  return {env,deadline,issue,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
+  return {env,deadline,issue,activate,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
    stop,close:async()=>{try{await stop()}finally{await dispose()}}}
 }
 

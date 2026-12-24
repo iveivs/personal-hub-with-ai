@@ -94,7 +94,7 @@ export function control(raw,approval,token,transport){
     (SELECT count(*) FROM ai_visibility) consents FROM stand_run WHERE id=?`).bind(r.run).first()
    check(row&&[row.enabled,row.sessions,row.grants,row.consents].every(v=>v===0))
   }
-  return {operatorHash,bridgeHash,issue:s.issue,inspect:s.inspect,consent:s.consent,revoke:s.revoke,stop}
+  return {operatorHash,bridgeHash,issue:s.issue,activate:s.activate,inspect:s.inspect,consent:s.consent,revoke:s.revoke,stop}
  }
  return {initialize,disable,cleanup}
 }

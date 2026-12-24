@@ -5,7 +5,9 @@ import {aiRoutes,integrationManagementRoutes} from '../src/features/ai/routes';
 import {matchesSecret} from '../src/features/ai/security';
 import {calendarRoutes} from '../src/features/calendar/calendarRoutes';
 
-export const origin='https://ph31.invalid';
+declare const PH33: {origin:string;run:string;started:number;database:string}|undefined;
+const pin=typeof PH33==='undefined'?undefined:PH33;
+export const origin=pin?.origin??'https://ph31.invalid';
 export const ttl=1800000;
 export const grantBody={label:'synthetic',confirm:true,ttlSeconds:1800,scopes:['calendar.read','calendar.create']};
 export type Stand=Bindings & {run:string;bridgeHash:string;operatorHash:string};
@@ -15,6 +17,8 @@ const deny=(status=403)=>new Response(null,{status,headers:{'Cache-Control':'no-
 
 export async function dispatch(req:Request,env:Stand,clock=Date.now){
  try{
+  if(pin&&(env.run!==pin.run||clock()<pin.started||clock()>=pin.started+ttl||
+    !/^[a-f0-9]{64}$/.test(env.bridgeHash)||!/^[a-f0-9]{64}$/.test(env.operatorHash)))return deny();
   const {pathname,search}=new URL(req.url),h=req.headers;
   if(!allowed(env,req.url)||env.bridgeHash===env.operatorHash||
      (h.has('Origin')&&h.get('Origin')!==origin))return deny();
@@ -27,8 +31,9 @@ export async function dispatch(req:Request,env:Stand,clock=Date.now){
   if(bridge?h.has('Cookie'):h.has('Authorization')||h.get('Origin')!==origin||search)return deny();
   const access=h.get('X-PH31-Access');
   if(!access||!await matchesSecret(access,bridge?env.bridgeHash:env.operatorHash))return deny();
-  const run=await env.DB.prepare(`SELECT started,deadline FROM stand_run WHERE id=? AND enabled=1
-   AND owner=(SELECT id FROM users) AND (SELECT count(*) FROM users)=1`).bind(env.run).first<{started:number;deadline:number}>();
+  const run=await env.DB.prepare(`SELECT started,deadline FROM stand_run WHERE id=? AND (enabled=1 OR (enabled=2 AND ?=1))
+   AND owner=(SELECT id FROM users) AND (SELECT count(*) FROM users)=1`).bind(env.run,issue||revoke?1:0).first<{started:number;deadline:number}>();
+  if(pin&&(!run||run.started!==pin.started||!await env.DB.prepare("SELECT 1 FROM stand_binding WHERE database_id=? AND run=?").bind(pin.database,pin.run).first()))return deny();
   if(!run||run.started>clock()||run.deadline!==run.started+ttl||clock()>=run.deadline)return deny();
   if(issue){
    const expected=new TextEncoder().encode(JSON.stringify(grantBody));

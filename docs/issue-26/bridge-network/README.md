@@ -1,5 +1,7 @@
 # #26 · Сетевой PH26 bridge, локальная подготовка к #33
 
+[Актуальная проверка выдачи, ревизий и блокера доставки](delivery.md).
+
 24.12.2026 · [Поручение 00](https://github.com/iveivs/personal-hub-with-ai/pull/27#issuecomment-8023289689) · [Issue #33](https://github.com/iveivs/personal-hub-with-ai/issues/33) · Итоговый код 266997888182b5e66312c48a55356ee36f803ee6.
 
 **Запуск заблокирован.** Реализован адаптер и проверена модель доставки. Нет подтверждённого закрытого соединения между процессом оператора #33 и установкой секретов Sites. Сверены issue(deliver) и реестр [PR #34](https://github.com/iveivs/personal-hub-with-ai/blob/272ba46959f2aa162b03bc5d03f8b0470b7db0ec/backend/stand/cloud/README.md). Фактическое соединение с оператором и хранилищем Sites не проверено. Облачный прогон не использован.

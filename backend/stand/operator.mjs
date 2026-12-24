@@ -19,9 +19,13 @@ function check(value){if(!value)throw Error('stand refused')}
 export async function openStand(){
  const proxy=await getPlatformProxy({configPath:dir+'local.json',persist:false})
  try{
-  const {DB}=proxy.env
+  return await provision(proxy.env.DB,{dispose:()=>proxy.dispose()})
+ }catch(error){await proxy.dispose();throw error}
+}
+
+export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=crypto.randomUUID(),started=Date.now(),database}){
   const sql=(q,...args)=>DB.prepare(q).bind(...args)
-  check(!await DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','stand_run','calendar_series')").first())
+  check(!await DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB '_cf_*' AND name NOT GLOB 'sqlite_*'").first())
   let number=0
   for(const folder of ['migrations','migrations-ai-local']){
    const base=dir+'../'+folder+'/'
@@ -33,34 +37,53 @@ export async function openStand(){
   check(number===13)
   for(const table of ['users','web_sessions','calendar_series','ai_visibility','ai_operations','ai_grants'])
    check(!await DB.prepare('SELECT 1 FROM '+table).first())
-  const owner=crypto.randomUUID(),run=crypto.randomUUID(),started=Date.now(),deadline=started+ttl
+  const owner=crypto.randomUUID(),deadline=started+ttl
   const operator=randomToken(),access=randomToken()
   const env={DB,run,APP_ORIGIN:origin,AI_ENABLED:'true',AI_ENVIRONMENT:'test',
    operatorHash:await hashToken(operator),bridgeHash:await hashToken(access)}
   await DB.prepare('CREATE TABLE stand_run(id TEXT PRIMARY KEY,owner TEXT,started INTEGER,deadline INTEGER,enabled INTEGER)').run()
   await DB.batch([sql('INSERT INTO users VALUES (?,?,?,?)',owner,'Europe/Moscow',started,started),
-   sql('INSERT INTO stand_run VALUES (?,?,?,?,1)',run,owner,started,deadline)])
+   sql('INSERT INTO stand_run VALUES (?,?,?,?,2)',run,owner,started,deadline)])
+  await DB.prepare('CREATE UNIQUE INDEX stand_one_grant ON ai_grants(user_id)').run()
   // Enforce deadline even on interrupted session provisioning.
   await DB.prepare(`CREATE TRIGGER session_cap AFTER INSERT ON web_sessions BEGIN
    UPDATE web_sessions SET expires_at=(SELECT deadline FROM stand_run) WHERE token_hash=NEW.token_hash; END`).run()
   await DB.prepare(`CREATE TRIGGER stand_cutoff BEFORE INSERT ON ai_audit
-   WHEN NEW.action!='grant.revoke' AND NOT EXISTS(SELECT 1 FROM stand_run WHERE enabled=1
+   WHEN NEW.action!='grant.revoke' AND NOT EXISTS(SELECT 1 FROM stand_run WHERE (enabled=1 OR (enabled=2 AND NEW.action='grant.issue'))
    AND owner=NEW.user_id AND deadline>unixepoch('subsec')*1000)
    BEGIN SELECT RAISE(ABORT,'closed'); END`).run()
+  if(database){
+   await DB.prepare('CREATE TABLE stand_binding(database_id TEXT PRIMARY KEY,run TEXT)').run()
+   await sql('INSERT INTO stand_binding VALUES (?,?)',database,run).run()
+  }
+  check(Date.now()<started+ttl)
   const session=await issueSession(DB,owner,started)
   const sessionHash=await hashToken(session.token)
   async function admin(path,method='GET',body){
-   const response=await dispatch(new Request(origin+'/api/v1/'+path,{method,headers:{
+   const response=await send(new Request(origin+'/api/v1/'+path,{method,headers:{
     Origin:origin,Cookie:'__Host-ph_session='+session.token,'X-PH31-Access':operator,
-    'Content-Type':'application/json'},body}),env)
+    'Content-Type':'application/json'},body,redirect:'error'}),env)
    check(response.ok)
    return response.json()
   }
+  // enabled: 2 pending, 1 active, 0 permanently stopped.
+  let attempted=false,delivered
   async function issue(deliver){
+   check(!attempted)
+   attempted=true
    const grant=await admin('integrations/grants','POST',JSON.stringify(grantBody))
    check(grant.expiresAt===deadline)
    await deliver({access,bearer:grant.token})
+   delivered=grant.id
    return grant.id
+  }
+  async function activate(expected,confirmed){
+   check(delivered&&typeof expected==='string'&&expected.trim()&&expected===confirmed)
+   const result=await sql(`UPDATE stand_run SET enabled=1 WHERE id=? AND owner=? AND enabled=2
+    AND deadline>unixepoch('subsec')*1000 AND EXISTS(SELECT 1 FROM ai_grants
+    WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at>unixepoch('subsec')*1000)
+    RETURNING enabled`,run,owner,delivered,owner).first()
+   check(result?.enabled===1)
   }
   async function consent(id,confirm){
    check(/^[a-f0-9-]{36}$/.test(id))
@@ -85,9 +108,8 @@ export async function openStand(){
     sql('DELETE FROM ai_visibility WHERE user_id=?',owner),
     sql('UPDATE ai_grants SET revoked_at=?,updated_at=?,version=version+1,request_id=? WHERE user_id=? AND revoked_at IS NULL',now,now,crypto.randomUUID(),owner)])
   }
-  return {env,deadline,issue,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
-   stop,close:async()=>{try{await stop()}finally{await proxy.dispose()}}}
- }catch(error){await proxy.dispose();throw error}
+  return {env,deadline,issue,activate,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
+   stop,close:async()=>{try{await stop()}finally{await dispose()}}}
 }
 
 // The operator's private terminal only. No piped approvals or transcript files.

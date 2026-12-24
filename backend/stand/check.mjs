@@ -12,6 +12,7 @@ try{
  assert.equal(await scalar('SELECT expires_at value FROM web_sessions'),deadline)
  let auth
  const grant=await s.issue(keys=>{auth={'X-PH31-Access':keys.access,Authorization:'Bearer '+keys.bearer}})
+ await s.activate('test-revision','test-revision')
  const url=origin+'/api/v1/ai/calendar/events'
  const read=url+'?from=2027-02-14&to=2027-02-15&timezone=Europe%2FMoscow'
  const request=(target=read,headers=auth)=>new Request(target,{headers})
@@ -51,7 +52,7 @@ try{
  await status(dispatch(request(),env),401)
  await status(post(),401)
  assert.equal(await scalar('SELECT count(*) value FROM calendar_series'),1)
- await s.issue(keys=>{auth={'X-PH31-Access':keys.access,Authorization:'Bearer '+keys.bearer}})
+ await assert.rejects(s.issue(()=>{}))
  await s.stop()
  await status(dispatch(request(),env),403)
  await assert.rejects(s.inspect(id))

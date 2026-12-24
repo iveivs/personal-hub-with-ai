@@ -19,9 +19,13 @@ function check(value){if(!value)throw Error('stand refused')}
 export async function openStand(){
  const proxy=await getPlatformProxy({configPath:dir+'local.json',persist:false})
  try{
-  const {DB}=proxy.env
+  return await provision(proxy.env.DB,{dispose:()=>proxy.dispose()})
+ }catch(error){await proxy.dispose();throw error}
+}
+
+export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=crypto.randomUUID(),started=Date.now(),database}){
   const sql=(q,...args)=>DB.prepare(q).bind(...args)
-  check(!await DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','stand_run','calendar_series')").first())
+  check(!await DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB '_cf_*' AND name NOT GLOB 'sqlite_*'").first())
   let number=0
   for(const folder of ['migrations','migrations-ai-local']){
    const base=dir+'../'+folder+'/'
@@ -33,7 +37,7 @@ export async function openStand(){
   check(number===13)
   for(const table of ['users','web_sessions','calendar_series','ai_visibility','ai_operations','ai_grants'])
    check(!await DB.prepare('SELECT 1 FROM '+table).first())
-  const owner=crypto.randomUUID(),run=crypto.randomUUID(),started=Date.now(),deadline=started+ttl
+  const owner=crypto.randomUUID(),deadline=started+ttl
   const operator=randomToken(),access=randomToken()
   const env={DB,run,APP_ORIGIN:origin,AI_ENABLED:'true',AI_ENVIRONMENT:'test',
    operatorHash:await hashToken(operator),bridgeHash:await hashToken(access)}
@@ -47,12 +51,17 @@ export async function openStand(){
    WHEN NEW.action!='grant.revoke' AND NOT EXISTS(SELECT 1 FROM stand_run WHERE enabled=1
    AND owner=NEW.user_id AND deadline>unixepoch('subsec')*1000)
    BEGIN SELECT RAISE(ABORT,'closed'); END`).run()
+  if(database){
+   await DB.prepare('CREATE TABLE stand_binding(database_id TEXT PRIMARY KEY,run TEXT)').run()
+   await sql('INSERT INTO stand_binding VALUES (?,?)',database,run).run()
+  }
+  check(Date.now()<started+ttl)
   const session=await issueSession(DB,owner,started)
   const sessionHash=await hashToken(session.token)
   async function admin(path,method='GET',body){
-   const response=await dispatch(new Request(origin+'/api/v1/'+path,{method,headers:{
+   const response=await send(new Request(origin+'/api/v1/'+path,{method,headers:{
     Origin:origin,Cookie:'__Host-ph_session='+session.token,'X-PH31-Access':operator,
-    'Content-Type':'application/json'},body}),env)
+    'Content-Type':'application/json'},body,redirect:'error'}),env)
    check(response.ok)
    return response.json()
   }
@@ -86,8 +95,7 @@ export async function openStand(){
     sql('UPDATE ai_grants SET revoked_at=?,updated_at=?,version=version+1,request_id=? WHERE user_id=? AND revoked_at IS NULL',now,now,crypto.randomUUID(),owner)])
   }
   return {env,deadline,issue,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
-   stop,close:async()=>{try{await stop()}finally{await proxy.dispose()}}}
- }catch(error){await proxy.dispose();throw error}
+   stop,close:async()=>{try{await stop()}finally{await dispose()}}}
 }
 
 // The operator's private terminal only. No piped approvals or transcript files.

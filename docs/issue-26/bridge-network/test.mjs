@@ -40,7 +40,7 @@ async function invoke(args=q,config=env){
 }
 test('fixed build destination and closed surface',async()=>{
   for(const target of ['http://wrong.invalid','https://other.invalid','https://ph31-demo.example.workers.dev',null])
-    assert.throws(()=>bundle(target))
+    await assert.rejects(bundle(target))
   assert.ok(!source.includes('https://ph31.invalid')&&!source.includes('set_values'))
   assert.deepEqual(await invoke({...q,url:'https://other.invalid'}),{status:400})
   assert.equal(calls.length,0)

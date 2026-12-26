@@ -44,7 +44,30 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
   await DB.prepare('CREATE TABLE stand_run(id TEXT PRIMARY KEY,owner TEXT,started INTEGER,deadline INTEGER,enabled INTEGER)').run()
   await DB.batch([sql('INSERT INTO users VALUES (?,?,?,?)',owner,'Europe/Moscow',started,started),
    sql('INSERT INTO stand_run VALUES (?,?,?,?,2)',run,owner,started,deadline)])
+  await DB.prepare('ALTER TABLE stand_run ADD COLUMN pair_hits INTEGER DEFAULT 0').run()
+  await DB.prepare('ALTER TABLE stand_run ADD COLUMN pair_minute INTEGER DEFAULT 0').run()
   await DB.prepare('CREATE UNIQUE INDEX stand_one_grant ON ai_grants(user_id)').run()
+  await DB.prepare(`CREATE TABLE stand_pair(
+    run TEXT PRIMARY KEY,request_hash TEXT NOT NULL,code_hash TEXT,expires INTEGER NOT NULL,
+    state TEXT NOT NULL DEFAULT 'pending',attempts INTEGER DEFAULT 0,last_poll INTEGER DEFAULT 0,
+    grant_id TEXT,access_hash TEXT,token_hash TEXT)`).run()
+  // Activation and the audited grant commit together. No grant exists during delivery.
+  await DB.prepare(`CREATE TRIGGER pair_activate AFTER UPDATE OF enabled ON stand_run
+   WHEN NEW.enabled=1 AND EXISTS(SELECT 1 FROM stand_pair WHERE run=NEW.id)
+   BEGIN
+    INSERT INTO ai_grants(id,user_id,environment,token_hash,label,scopes,created_at,expires_at,updated_at,request_id)
+    SELECT grant_id,NEW.owner,'test',token_hash,'PH26 bridge','["calendar.read","calendar.create"]',
+     CAST(unixepoch('subsec')*1000 AS INTEGER),NEW.deadline,CAST(unixepoch('subsec')*1000 AS INTEGER),grant_id
+    FROM stand_pair WHERE run=NEW.id AND state='acked' AND expires>unixepoch('subsec')*1000;
+    SELECT CASE WHEN changes()!=1 THEN RAISE(ABORT,'pair closed') END;
+   END`).run()
+  await DB.prepare(`CREATE TRIGGER pair_cancel AFTER UPDATE OF enabled ON stand_run WHEN NEW.enabled=0
+   BEGIN
+    UPDATE stand_pair SET state='closed',code_hash=NULL WHERE run=NEW.id;
+    UPDATE ai_grants SET revoked_at=MAX(updated_at,CAST(unixepoch('subsec')*1000 AS INTEGER)),
+     updated_at=CAST(unixepoch('subsec')*1000 AS INTEGER),version=version+1,request_id=lower(hex(randomblob(16)))
+     WHERE user_id=NEW.owner AND revoked_at IS NULL;
+   END`).run()
   // Enforce deadline even on interrupted session provisioning.
   await DB.prepare(`CREATE TRIGGER session_cap AFTER INSERT ON web_sessions BEGIN
    UPDATE web_sessions SET expires_at=(SELECT deadline FROM stand_run) WHERE token_hash=NEW.token_hash; END`).run()
@@ -77,6 +100,32 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
    delivered=grant.id
    return grant.id
   }
+  async function approve(code){
+   check(typeof code==='string'&&code.length<=64)
+   const digest=await hashToken(run+code.toUpperCase().replace(/[- ]/g,'').replace(/^(.{4})(.{4})$/,'$1-$2'))
+   const row=await sql(`UPDATE stand_pair SET
+    state=CASE WHEN code_hash=? THEN 'approved' WHEN attempts>=4 THEN 'closed' ELSE 'pending' END,
+    attempts=attempts+1,code_hash=CASE WHEN code_hash=? OR attempts>=4 THEN NULL ELSE code_hash END
+    WHERE run=? AND state='pending' AND attempts<5 AND expires>unixepoch('subsec')*1000
+    AND EXISTS(SELECT 1 FROM stand_run WHERE id=? AND enabled=2)
+    AND EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=? AND user_id=? AND revoked_at IS NULL
+      AND expires_at>unixepoch('subsec')*1000 AND created_at>=unixepoch('subsec')*1000-300000)
+    RETURNING state`,digest,digest,run,run,sessionHash,owner).first()
+   if(!row||row.state==='closed'){await stop();throw Error('pair closed')}
+   return row.state==='approved'
+  }
+  async function activatePair(expected,confirmed){
+   try{
+    check(typeof expected==='string'&&expected.trim()&&expected===confirmed)
+    const result=await sql(`UPDATE stand_run SET enabled=1 WHERE id=? AND owner=? AND enabled=2
+     AND deadline>unixepoch('subsec')*1000 AND EXISTS(SELECT 1 FROM stand_pair WHERE run=? AND state='acked'
+      AND expires>unixepoch('subsec')*1000)
+     AND EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=? AND revoked_at IS NULL AND expires_at>unixepoch('subsec')*1000)
+     RETURNING (SELECT grant_id FROM stand_pair WHERE run=?) AS grant_id`,run,owner,run,sessionHash,run).first()
+    check(result?.grant_id)
+    return result.grant_id
+   }catch{await stop();throw Error('activation refused')}
+  }
   async function activate(expected,confirmed){
    check(delivered&&typeof expected==='string'&&expected.trim()&&expected===confirmed)
    const result=await sql(`UPDATE stand_run SET enabled=1 WHERE id=? AND owner=? AND enabled=2
@@ -108,7 +157,7 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
     sql('DELETE FROM ai_visibility WHERE user_id=?',owner),
     sql('UPDATE ai_grants SET revoked_at=?,updated_at=?,version=version+1,request_id=? WHERE user_id=? AND revoked_at IS NULL',now,now,crypto.randomUUID(),owner)])
   }
-  return {env,deadline,issue,activate,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
+  return {env,deadline,approve,activatePair,issue,activate,consent,inspect:id=>admin('calendar/'+id),revoke:id=>admin('integrations/grants/'+id+'/revoke','POST'),
    stop,close:async()=>{try{await stop()}finally{await dispose()}}}
 }
 

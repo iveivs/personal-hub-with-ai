@@ -64,7 +64,17 @@ Object.assign(env,{operatorHash:s.operatorHash,bridgeHash:s.bridgeHash})
 present=enabled=true
 const request=url=>worker.fetch(new Request(url+'/api/v1/ai/calendar/events'),env)
 assert.equal((await request('https://foreign.invalid')).status,403)
-const id=await s.issue(({bearer,access})=>assert.ok(bearer&&access))
+const key=crypto.getRandomValues(new Uint8Array(32))
+const headers={'Content-Type':'application/json','X-PH-Request':Buffer.from(key).toString('base64url')}
+const pair=(op,extra={})=>send(new Request(r.origin+'/pair/'+op,{method:'POST',headers:{...headers,...extra},body:JSON.stringify({run:r.run})}))
+const start=await pair('start')
+assert.equal(start.status,201)
+assert.ok(await s.approve((await start.json()).code))
+const claim=await pair('claim')
+assert.equal(claim.status,200)
+const {access,bearer}=await claim.json()
+assert.equal((await pair('ack',{'X-PH31-Access':access,Authorization:'Bearer '+bearer})).status,200)
+const id=await s.activate('revision','revision')
 await s.revoke(id)
 offline=true
 await assert.rejects(s.inspect(crypto.randomUUID()),/offline/)

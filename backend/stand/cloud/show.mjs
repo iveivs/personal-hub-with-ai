@@ -11,55 +11,40 @@ async function ports(name){
  return JSON.parse(stdout)
 }
 
-function page(nonce,ttl,origin){
- return `<!doctype html><html lang="ru"><meta charset="utf-8"><title>PersonalHub</title>
- <button>Показать один раз</button> <output role="status">READY</output><pre></pre>
- <style nonce="${nonce}">pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:none;font-size:18px}</style>
+function page(nonce,ttl,origin,bridge,stand){
+ return `<!doctype html><html lang="ru"><meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Привязка календаря</title>
+ <style nonce="${nonce}">body{font:17px system-ui;max-width:32rem;margin:8vh auto;padding:1rem;overflow-wrap:anywhere}input,button{font:inherit;padding:.7rem;margin:.4rem 0}input{text-transform:uppercase;width:11em}output{display:block}</style>
+ <h1>Привязка календаря</h1>
+ <p>Получатель — ${bridge}<br>Стенд — ${stand}</p>
+ <p>Разрешить чтение отмеченных событий и создание новых? Вводите только код из своего приватного bridge.</p>
+ <label>Код привязки<br><input autocomplete="off" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX"></label>
+ <p><button id="allow">Подтвердить</button> <button id="cancel">Отмена</button></p><output role="status"></output>
  <script nonce="${nonce}">
- const button=document.querySelector('button'),out=document.querySelector('pre')
- const statusNode=document.querySelector('output')
- // Navigation starts before the server computes this budget. Never extend it
- // based on the browser wall clock or a proxy-provided response header.
- const budget=${ttl}
- let gone=false
- function clearPair(code){
-  if(gone)return
-  gone=true
-  out.textContent=''
-  button.disabled=true
-  statusNode.textContent=code
- }
- const hide=()=>clearPair('HIDDEN')
- addEventListener('pagehide',hide)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()})
- addEventListener('copy',e=>e.preventDefault())
- setTimeout(()=>clearPair('EXPIRED'),Math.max(0,budget-performance.now()))
- button.onclick=async event=>{
-  if(!event.isTrusted||gone||button.disabled||document.hidden)return
-  button.disabled=true
-  if(location.origin!=='${origin}')return clearPair('PAGE_ORIGIN')
-  statusNode.textContent='PENDING'
-  let stage='TRANSPORT'
+ const input=document.querySelector('input'),out=document.querySelector('output')
+ const buttons=document.querySelectorAll('button')
+ let done=false
+ function lock(value){for(const b of buttons)b.disabled=value;input.disabled=value}
+ function finish(message){done=true;input.value='';lock(true);out.textContent=message}
+ async function submit(event){
+  if(done||!event.isTrusted||location.origin!=='${origin}')return
+  const cancel=event.target.id==='cancel'
+  const code=input.value.trim().toUpperCase().replace(/[- ]/g,'')
+  if(!cancel&&!/^[A-HJ-NP-Z2-9]{8}$/.test(code)){out.textContent='Введите 8 символов';return}
+  input.value=''
+  lock(true)
   try{
-   const r=await fetch('/show',{method:'POST',headers:{'X-PH-Origin':location.origin,'X-PH-Show':'${nonce}'},cache:'no-store',redirect:'error'})
-   if(!r.ok){
-    const code=r.headers.get('X-PH-Stage')
-    const known=['USED','ROUTE','ORIGIN','SITE','CSRF','PRIVATE','EXPIRED']
-    return clearPair('POST_'+r.status+'_'+(known.includes(code)?code:'UNMARKED'))
-   }
-   const value=await r.text()
-   if(gone)return
-   if(document.hidden)return hide()
-   if(performance.now()>=budget)return clearPair('EXPIRED')
-   stage='DISPLAY'
-   const pair=JSON.parse(value)
-   if(!pair.access||!pair.bearer||typeof pair.access!=='string'||typeof pair.bearer!=='string'||
-      Object.keys(pair).length!==2)return clearPair(stage)
-   out.textContent=value
-   if(!out.getClientRects().length||!out.offsetHeight)return clearPair(stage)
-   statusNode.textContent='SHOWN'
-  }catch{clearPair(stage)}
+   const response=await fetch('/show',{method:'POST',redirect:'error',cache:'no-store',
+    headers:{'X-PH-Origin':location.origin,'X-PH-Show':'${nonce}'},body:cancel?'cancel':code})
+   if(done)return
+   if(response.status===422){lock(false);out.textContent='Неверный код';input.focus();return}
+   finish(response.ok?'Подтверждено. Вернитесь в bridge.':'Привязка остановлена')
+  }catch{finish('Проверьте остановку у оператора')}
  }
+ for(const b of buttons)b.onclick=submit
+ addEventListener('pagehide',()=>finish('Закрыто'))
+ setTimeout(()=>finish('Время истекло'),Math.max(0,${ttl}-performance.now()))
  </script></html>`
 }
 
@@ -74,10 +59,10 @@ export async function privatePage(deadline,readPorts=ports){
  }
  try{await verify()}catch{throw refused()}
  let used=false
- return async ({access,bearer})=>{
-  if(used||typeof access!=='string'||!access||typeof bearer!=='string'||!bearer)throw refused()
+ return async ({approve,bridge,stand})=>{
+  if(used||typeof approve!=='function'||!/^[a-zA-Z0-9._-]{1,80}$/.test(bridge)||!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/.test(stand))throw refused()
   used=true
-  const expires=Math.min(deadline,Date.now()+120000)
+  const expires=Math.min(deadline,Date.now()+300000)
   if(expires<=Date.now())throw refused()
   const nonce=randomBytes(24).toString('hex')
   return new Promise((resolve,reject)=>{
@@ -85,7 +70,7 @@ export async function privatePage(deadline,readPorts=ports){
    function finish(ok){
     if(closed)return
     closed=true
-    access=bearer=null
+
     clearTimeout(timer)
     server.close()
     server.closeAllConnections()
@@ -101,7 +86,7 @@ export async function privatePage(deadline,readPorts=ports){
     res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`)
     if(!claimed&&req.method==='GET'&&req.url==='/'){
      res.setHeader('Content-Type','text/html; charset=utf-8')
-     return res.end(page(nonce,Math.max(0,expires-Date.now()),origin))
+     return res.end(page(nonce,Math.max(0,expires-Date.now()),origin,bridge,stand))
     }
     // Fixed codes only. The operator can distinguish a lost proxy header
     // from a request that never reached this listener.
@@ -118,16 +103,27 @@ export async function privatePage(deadline,readPorts=ports){
     if(req.headers['x-ph-origin']!==origin||(!rewritten&&req.headers.origin!==origin))return deny('ORIGIN')
     if(req.headers['sec-fetch-site']!=='same-origin')return deny('SITE')
     if(req.headers['x-ph-show']!==nonce)return deny('CSRF')
-    console.error('SHOW_VERIFY')
     claimed=true
-    res.once('close',()=>finish(res.writableFinished&&res.statusCode===200))
     try{
      await verify()
-     if(closed||Date.now()>=expires)throw refused()
-     res.setHeader('Content-Type','application/json')
-     console.error('SHOW_SEND')
-     res.end(JSON.stringify({access,bearer}))
-    }catch{deny(Date.now()>=expires?'EXPIRED':'PRIVATE')}
+     let code=''
+     for await(const chunk of req){
+      if(code.length+chunk.length>16)throw refused()
+      code+=chunk.toString()
+     }
+     if(closed||Date.now()>=expires||code==='cancel')throw refused()
+     if(!await approve(code)){
+      claimed=false
+      res.writeHead(422).end()
+      return
+     }
+     res.once('close',()=>finish(res.writableFinished))
+     res.writeHead(204).end()
+    }catch{
+     res.once('close',()=>finish(false))
+     res.writeHead(409).end()
+     if(res.destroyed)finish(false)
+    }
    })
    const timer=setTimeout(()=>finish(false),expires-Date.now())
    server.once('error',()=>finish(false))
@@ -137,9 +133,11 @@ export async function privatePage(deadline,readPorts=ports){
 }
 
 // No retry after an uncertain response. Both controls work without a grant ID.
-export async function issueForOwner(s,control,deadline,readPorts=ports){
- const display=await privatePage(deadline,readPorts)
- try{return await s.issue(display)}
+export async function pairForOwner(s,control,deadline,bridge,readPorts=ports){
+ try{
+  const display=await privatePage(deadline,readPorts)
+  await display({approve:s.approve,bridge,stand:s.origin})
+ }
  catch{
   const results=await Promise.allSettled([control.disable(),s.stop()])
   if(results.some(r=>r.status==='rejected'))throw Error('Shutdown unverified')

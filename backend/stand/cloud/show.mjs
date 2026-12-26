@@ -11,29 +11,49 @@ async function ports(name){
  return JSON.parse(stdout)
 }
 
-function page(nonce){
+function page(nonce,ttl){
  return `<!doctype html><html lang="ru"><meta charset="utf-8"><title>PersonalHub</title>
- <button>Показать один раз</button><pre></pre>
+ <button>Показать один раз</button> <output role="status">READY</output><pre></pre>
  <style nonce="${nonce}">pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:none;font-size:18px}</style>
  <script nonce="${nonce}">
  const button=document.querySelector('button'),out=document.querySelector('pre')
+ const statusNode=document.querySelector('output')
+ // Navigation starts before the server computes this budget. Never extend it
+ // based on the browser wall clock or a proxy-provided response header.
+ const budget=${ttl}
  let gone=false
- function clearPair(){gone=true;out.textContent='';button.disabled=true}
- addEventListener('pagehide',clearPair)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPair()})
- addEventListener('copy',e=>e.preventDefault())
- button.onclick=async event=>{
-  if(!event.isTrusted||gone||document.hidden)return
+ function clearPair(code){
+  if(gone)return
+  gone=true
+  out.textContent=''
   button.disabled=true
+  statusNode.textContent=code
+ }
+ const hide=()=>clearPair('HIDDEN')
+ addEventListener('pagehide',hide)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()})
+ addEventListener('copy',e=>e.preventDefault())
+ setTimeout(()=>clearPair('EXPIRED'),Math.max(0,budget-performance.now()))
+ button.onclick=async event=>{
+  if(!event.isTrusted||gone||button.disabled||document.hidden)return
+  button.disabled=true
+  statusNode.textContent='PENDING'
+  let stage='TRANSPORT'
   try{
    const r=await fetch('/show',{method:'POST',headers:{'X-PH-Show':'${nonce}'},cache:'no-store',redirect:'error'})
-   if(!r.ok)throw Error()
+   if(!r.ok)return clearPair('POST_'+r.status)
    const value=await r.text()
-   const remaining=Number(r.headers.get('X-Expires'))-Date.now()
-   if(gone||document.hidden||!(remaining>0))return
+   if(gone)return
+   if(document.hidden)return hide()
+   if(performance.now()>=budget)return clearPair('EXPIRED')
+   stage='DISPLAY'
+   const pair=JSON.parse(value)
+   if(!pair.access||!pair.bearer||typeof pair.access!=='string'||typeof pair.bearer!=='string'||
+      Object.keys(pair).length!==2)return clearPair(stage)
    out.textContent=value
-   setTimeout(clearPair,Math.min(remaining,120000))
-  }catch{clearPair()}
+   if(!out.getClientRects().length||!out.offsetHeight)return clearPair(stage)
+   statusNode.textContent='SHOWN'
+  }catch{clearPair(stage)}
  }
  </script></html>`
 }
@@ -76,7 +96,7 @@ export async function privatePage(deadline,readPorts=ports){
     res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`)
     if(!claimed&&req.method==='GET'&&req.url==='/'){
      res.setHeader('Content-Type','text/html; charset=utf-8')
-     return res.end(page(nonce))
+     return res.end(page(nonce,Math.max(0,expires-Date.now())))
     }
     if(claimed||req.method!=='POST'||req.url!=='/show'||req.headers.origin!==origin||
        req.headers['sec-fetch-site']!=='same-origin'||req.headers['x-ph-show']!==nonce){
@@ -89,7 +109,6 @@ export async function privatePage(deadline,readPorts=ports){
      await verify()
      if(closed||Date.now()>=expires)throw refused()
      res.setHeader('Content-Type','application/json')
-     res.setHeader('X-Expires',String(expires))
      res.end(JSON.stringify({access,bearer}))
     }catch{res.writeHead(403).end()}
    })

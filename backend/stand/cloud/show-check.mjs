@@ -22,6 +22,8 @@ async function open(){
  assert.equal(r.headers.get('access-control-allow-origin'),null)
  assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/)
  const html=await r.text()
+ assert.doesNotMatch(html,/X-Expires|Date.now/)
+ assert.match(html,/const budget=[0-9]+/)
  assert.ok(!html.includes(pair.access)&&!html.includes(pair.bearer))
  return {display,done,nonce:html.match(/script nonce="([a-f0-9]+)"/)[1]}
 }

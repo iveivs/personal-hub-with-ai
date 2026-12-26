@@ -11,7 +11,7 @@ async function ports(name){
  return JSON.parse(stdout)
 }
 
-function page(nonce,ttl){
+function page(nonce,ttl,origin){
  return `<!doctype html><html lang="ru"><meta charset="utf-8"><title>PersonalHub</title>
  <button>Показать один раз</button> <output role="status">READY</output><pre></pre>
  <style nonce="${nonce}">pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:none;font-size:18px}</style>
@@ -37,10 +37,11 @@ function page(nonce,ttl){
  button.onclick=async event=>{
   if(!event.isTrusted||gone||button.disabled||document.hidden)return
   button.disabled=true
+  if(location.origin!=='${origin}')return clearPair('PAGE_ORIGIN')
   statusNode.textContent='PENDING'
   let stage='TRANSPORT'
   try{
-   const r=await fetch('/show',{method:'POST',headers:{'X-PH-Show':'${nonce}'},cache:'no-store',redirect:'error'})
+   const r=await fetch('/show',{method:'POST',headers:{'X-PH-Origin':location.origin,'X-PH-Show':'${nonce}'},cache:'no-store',redirect:'error'})
    if(!r.ok){
     const code=r.headers.get('X-PH-Stage')
     const known=['USED','ROUTE','ORIGIN','SITE','CSRF','PRIVATE','EXPIRED']
@@ -100,7 +101,7 @@ export async function privatePage(deadline,readPorts=ports){
     res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`)
     if(!claimed&&req.method==='GET'&&req.url==='/'){
      res.setHeader('Content-Type','text/html; charset=utf-8')
-     return res.end(page(nonce,Math.max(0,expires-Date.now())))
+     return res.end(page(nonce,Math.max(0,expires-Date.now()),origin))
     }
     // Fixed codes only. The operator can distinguish a lost proxy header
     // from a request that never reached this listener.
@@ -110,7 +111,11 @@ export async function privatePage(deadline,readPorts=ports){
     }
     if(claimed)return deny('USED')
     if(req.method!=='POST'||req.url!=='/show')return deny('ROUTE')
-    if(req.headers.origin!==origin)return deny('ORIGIN')
+    // A private tunnel can rewrite both Host and Origin to its loopback target.
+    // Never derive the external origin from request headers.
+    const target='localhost:'+port
+    const rewritten=req.headers.host===target&&req.headers.origin==='http://'+target
+    if(req.headers['x-ph-origin']!==origin||(!rewritten&&req.headers.origin!==origin))return deny('ORIGIN')
     if(req.headers['sec-fetch-site']!=='same-origin')return deny('SITE')
     if(req.headers['x-ph-show']!==nonce)return deny('CSRF')
     console.error('SHOW_VERIFY')

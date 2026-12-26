@@ -11,7 +11,7 @@ for(visibility of ['public','org',undefined])await assert.rejects(prepare())
 visibility='private'
 await assert.rejects(privatePage(Date.now()+5000,async()=>{throw Error()}))
 const post=(nonce,source=origin)=>fetch(local+'/show',{method:'POST',
- headers:{Origin:source,'Sec-Fetch-Site':'same-origin','X-PH-Show':nonce}})
+ headers:{Origin:source,'X-PH-Origin':origin,'Sec-Fetch-Site':'same-origin','X-PH-Show':nonce}})
 async function open(){
  const display=await prepare()
  const done=display(pair)
@@ -32,7 +32,7 @@ async function open(){
  for(const [response,code] of [
   [await post(nonce,'https://foreign.invalid'),'ORIGIN'],
   [await post('bad'),'CSRF'],
-  [await fetch(local+'/show',{method:'POST',headers:{Origin:origin,'X-PH-Show':nonce}}),'SITE']
+  [await fetch(local+'/show',{method:'POST',headers:{Origin:origin,'X-PH-Origin':origin,'X-PH-Show':nonce}}),'SITE']
  ]){
   assert.equal(response.status,403)
   assert.equal(response.headers.get('x-ph-stage'),code)
@@ -66,4 +66,18 @@ assert.equal(issues,0)
 visibility='private'
 await assert.rejects(issueForOwner(s,control,Date.now()+5000,ports))
 assert.deepEqual([issues,stops,disables],[1,1,1])
-console.log('PASS private display and shutdown')
+
+{
+ const {nonce,done}=await open()
+ const headers={Host:'localhost:8371',Origin:'http://localhost:8371','X-PH-Origin':origin,
+  'Sec-Fetch-Site':'same-origin','X-PH-Show':nonce}
+ const viaTunnel=extra=>fetch('http://localhost:8371'+'/show',{method:'POST',headers:{...headers,...extra}})
+ for(const bad of [{Origin:'http://localhost:8372'},{Origin:'null'},{Origin:''},{Origin:'https://foreign.invalid'},
+  {'X-PH-Origin':''},{'X-PH-Origin':origin+'.invalid'},{'Sec-Fetch-Site':'cross-site'},
+  {'X-PH-Show':'bad'}])assert.equal((await viaTunnel(bad)).status,403)
+ assert.equal((await post(nonce,headers.Origin)).status,403)
+ assert.equal((await viaTunnel({})).status,200)
+ await done
+ await assert.rejects(viaTunnel({}))
+}
+console.log('PASS private display, tunnel origin and shutdown')

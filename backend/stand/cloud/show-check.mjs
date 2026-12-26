@@ -29,8 +29,14 @@ async function open(){
 }
 {
  const {display,done,nonce}=await open()
- assert.equal((await post(nonce,'https://foreign.invalid')).status,403)
- assert.equal((await post('bad')).status,403)
+ for(const [response,code] of [
+  [await post(nonce,'https://foreign.invalid'),'ORIGIN'],
+  [await post('bad'),'CSRF'],
+  [await fetch(local+'/show',{method:'POST',headers:{Origin:origin,'X-PH-Show':nonce}}),'SITE']
+ ]){
+  assert.equal(response.status,403)
+  assert.equal(response.headers.get('x-ph-stage'),code)
+ }
  const r=await post(nonce)
  assert.equal(r.headers.get('cache-control'),'no-store')
  assert.ok(await r.text()===JSON.stringify({access:pair.access,bearer:pair.bearer}))
@@ -41,7 +47,9 @@ async function open(){
 {
  const {nonce,done}=await open()
  visibility='public'
- assert.equal((await post(nonce)).status,403)
+ const denied=await post(nonce)
+ assert.equal(denied.status,403)
+ assert.equal(denied.headers.get('x-ph-stage'),'PRIVATE')
  await assert.rejects(done)
  visibility='private'
 }

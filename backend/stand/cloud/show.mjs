@@ -41,7 +41,11 @@ function page(nonce,ttl){
   let stage='TRANSPORT'
   try{
    const r=await fetch('/show',{method:'POST',headers:{'X-PH-Show':'${nonce}'},cache:'no-store',redirect:'error'})
-   if(!r.ok)return clearPair('POST_'+r.status)
+   if(!r.ok){
+    const code=r.headers.get('X-PH-Stage')
+    const known=['USED','ROUTE','ORIGIN','SITE','CSRF','PRIVATE','EXPIRED']
+    return clearPair('POST_'+r.status+'_'+(known.includes(code)?code:'UNMARKED'))
+   }
    const value=await r.text()
    if(gone)return
    if(document.hidden)return hide()
@@ -98,19 +102,27 @@ export async function privatePage(deadline,readPorts=ports){
      res.setHeader('Content-Type','text/html; charset=utf-8')
      return res.end(page(nonce,Math.max(0,expires-Date.now())))
     }
-    if(claimed||req.method!=='POST'||req.url!=='/show'||req.headers.origin!==origin||
-       req.headers['sec-fetch-site']!=='same-origin'||req.headers['x-ph-show']!==nonce){
-     res.writeHead(403).end()
-     return
+    // Fixed codes only. The operator can distinguish a lost proxy header
+    // from a request that never reached this listener.
+    function deny(code){
+     if(req.method==='POST')console.error('SHOW_403_'+code)
+     res.writeHead(403,{'X-PH-Stage':code}).end()
     }
+    if(claimed)return deny('USED')
+    if(req.method!=='POST'||req.url!=='/show')return deny('ROUTE')
+    if(req.headers.origin!==origin)return deny('ORIGIN')
+    if(req.headers['sec-fetch-site']!=='same-origin')return deny('SITE')
+    if(req.headers['x-ph-show']!==nonce)return deny('CSRF')
+    console.error('SHOW_VERIFY')
     claimed=true
     res.once('close',()=>finish(res.writableFinished&&res.statusCode===200))
     try{
      await verify()
      if(closed||Date.now()>=expires)throw refused()
      res.setHeader('Content-Type','application/json')
+     console.error('SHOW_SEND')
      res.end(JSON.stringify({access,bearer}))
-    }catch{res.writeHead(403).end()}
+    }catch{deny(Date.now()>=expires?'EXPIRED':'PRIVATE')}
    })
    const timer=setTimeout(()=>finish(false),expires-Date.now())
    server.once('error',()=>finish(false))

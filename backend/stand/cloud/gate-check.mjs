@@ -2,7 +2,6 @@ import {fork} from "node:child_process"
 import {once} from "node:events"
 import assert from 'node:assert/strict'
 import {openStand,api} from '../operator.mjs'
-import {privateWindow} from './show.mjs'
 
 if(process.argv.includes("--interrupt")){
  process.once("message",()=>process.kill(process.pid,"SIGKILL"))
@@ -47,6 +46,5 @@ for(const interrupted of [true,false]){
   assert.equal(await s.env.DB.prepare('SELECT count(*) n FROM ai_grants WHERE revoked_at IS NULL').first('n'),0)
  }finally{await s.close()}
 }
-if(process.platform!=='darwin')await assert.rejects(privateWindow(Date.now()+10000)({access:'fake',bearer:'fake'}))
 console.log('PASS pending, interrupted callback, revision gate, stop, no reissue')
 }

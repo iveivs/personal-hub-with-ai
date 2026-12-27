@@ -1,3 +1,4 @@
+import {useSession} from '../features/auth/model/useSession';
 import {useState} from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeading } from '../shared/ui/PageHeading';
@@ -16,6 +17,7 @@ const views = [{id:'day',label:'День'},{id:'week',label:'Неделя'},{id:
 const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const fmt = (date: string, options: Intl.DateTimeFormatOptions) => new Date(date+'T12:00:00').toLocaleDateString('ru-RU', options);
 export function CalendarPage() {
+  const bridge = useSession().data?.calendarBridge;
   const [params, setParams] = useSearchParams();
   const today = localDate();
   const rawDay = params.get('date');
@@ -76,6 +78,7 @@ export function CalendarPage() {
       </div>
     </> : agenda(day,view==='day')}
     <CalendarTrash/>
+    {bridge && <p><a href={`/api/v1/ph26/manage?day=${day}`}>Доступ ChatGPT и Dot</a></p>}
     <p><Link to="/tasks/calendar">Все календарные задачи, включая просроченные и без даты</Link></p>
     {editor&&<EventDialog day={day} target={editor==='new'?undefined:editor} close={()=>setEditor(null)}/>}
   </section>;

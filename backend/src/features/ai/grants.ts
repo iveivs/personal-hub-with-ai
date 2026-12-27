@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { FRESH_LOGIN_MS, grantIdSchema, makeIntegrationToken, matchesSecret, scopesSchema, type IntegrationPrincipal, type Scope } from './security';
 
 const stored=z.object({
-  id:grantIdSchema,user_id:z.string().min(1),environment:z.literal('test'),
+  id:grantIdSchema,user_id:z.string().min(1),environment:z.enum(['test','personal']),
   token_hash:z.string().regex(/^[a-f0-9]{64}$/),label:z.string(),
   scopes:z.string(),created_at:z.number().int(),expires_at:z.number().int(),
   revoked_at:z.number().int().nullable(),version:z.number().int().nonnegative(),
@@ -25,8 +25,8 @@ const freshSession=`EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=? AND use
 export class GrantRepository {
   constructor(private readonly db:D1Database){}
   // D1 uses the primary for these direct queries (no read-replica session or cache).
-  async authenticate(id:string,secret:string,now:number):Promise<IntegrationPrincipal|null> {
-    const raw=await this.db.prepare("SELECT * FROM ai_grants WHERE id=? AND environment='test'").bind(id).first<GrantRow>();
+  async authenticate(id:string,secret:string,now:number,environment:IntegrationPrincipal["environment"]="test"):Promise<IntegrationPrincipal|null> {
+    const raw=await this.db.prepare("SELECT * FROM ai_grants WHERE id=? AND environment=?").bind(id,environment).first<GrantRow>();
     if(!await matchesSecret(secret,raw?.token_hash))return null;
     const g=row(raw);
     if(g.created_at>now||g.revoked_at!==null||g.expires_at<=now){
@@ -80,8 +80,8 @@ export class GrantRepository {
     // Known credentials only. Deduplicate attempts into fixed buckets; no content or raw headers.
     await this.db.prepare(`INSERT INTO ai_audit(at,request_id,user_id,grant_id,action,scope,result,error_code,version)
       SELECT ?,?,user_id,id,'probe',?,'denied',?,version FROM ai_grants
-      WHERE id=? AND user_id=? AND environment='test' ON CONFLICT DO NOTHING`)
-      .bind(now,crypto.randomUUID(),scope,error,p.grantId,p.userId).run();
+      WHERE id=? AND user_id=? AND environment=? ON CONFLICT DO NOTHING`)
+      .bind(now,crypto.randomUUID(),scope,error,p.grantId,p.userId,p.environment).run();
   }
   async probe(p:IntegrationPrincipal,scope:Scope,now:number):Promise<'success'|'unauthorized'|'quota'>{
     // One conditional insert is the authorization linearization point. Revoke,

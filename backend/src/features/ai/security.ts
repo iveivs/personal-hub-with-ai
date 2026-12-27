@@ -11,7 +11,7 @@ export const FRESH_LOGIN_MS=5*60000;
 export interface IntegrationPrincipal {
   grantId:string;
   userId:string;
-  environment:'test';
+  environment:'test'|'personal';
   scopes:readonly Scope[];
   expiresAt:number;
   version:number;

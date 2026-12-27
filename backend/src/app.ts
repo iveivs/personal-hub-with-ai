@@ -1,3 +1,4 @@
+import { personalCalendar } from './features/ai/personal';
 import { Hono } from 'hono';
 import type { Env } from './types';
 import { authRoutes } from './routes/auth';
@@ -35,6 +36,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   app.route('/auth', authRoutes(options));
   app.route('/', staticApp);
   // Terminal routers: never fall through into the cookie-authenticated API.
+  app.route('/api/v1/ph26',personalCalendar(options.clock));
   app.route('/api/v1/ai',aiRoutes(options.clock));
   app.route('/api/v1/integrations',integrationManagementRoutes(options.verify,options.clock));
   // All personal API routes are registered inside this protected router.
@@ -46,7 +48,8 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
     await next();
   });
   api.use('*', requireSession(options.verify, options.clock));
-  api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt }));
+  api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt,
+    ...(c.env.PH26_ENABLED==='true' && c.env.PH26_OWNER===c.get('session').userId ? {calendarBridge:true} : {}) }));
   api.route('/calendar',calendarRoutes(options.clock));
   api.route('/tasks', taskRoutes(options.clock));
   api.route('/tags', catalogueRoutes('tags',options.clock));

@@ -1,9 +1,9 @@
 import {apiClient,objectValue,ApiError} from '../../../shared/api/client';
-export interface Session {authenticated:true;expiresAt:number}
+export interface Session {authenticated:true;expiresAt:number;calendarBridge?:true}
 export function decodeSession(value:unknown):Session{
  const r=objectValue(value);
  if(r.authenticated!==true||typeof r.expiresAt!=='number'||!Number.isSafeInteger(r.expiresAt)||r.expiresAt<=0)throw new ApiError(502,'invalid_response');
- return {authenticated:true,expiresAt:r.expiresAt};
+ return {authenticated:true,expiresAt:r.expiresAt,...(r.calendarBridge===true?{calendarBridge:true as const}:{})};
 }
 export function decodeLogout(value:unknown):void{
  if(objectValue(value).authenticated!==false)throw new ApiError(502,'invalid_response');

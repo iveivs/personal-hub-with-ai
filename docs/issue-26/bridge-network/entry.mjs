@@ -3,7 +3,7 @@ import {session} from './pairing.mjs'
 
 const cfg={pin:PH31_PIN,run:PH39_RUN,deadline:PH31_DEADLINE}
 const site='https://ph26-bridge.iveivs.chatgpt.site'
-const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+const headers={'Cache-Control':'private, no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff',
   'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"}
 const page=text=>new Response('<!doctype html><meta charset="utf-8"><h1>PH26</h1><p>'+text+'</p>'+
   '<form method="post" action="/link/start"><button>Начать</button></form>'+

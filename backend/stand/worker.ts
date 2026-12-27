@@ -1,3 +1,4 @@
+import {pair} from './pair';
 import {Hono} from 'hono';
 import type {Bindings,Env} from '../src/types';
 import {requireSession} from '../src/auth/requireSession';
@@ -24,17 +25,21 @@ export async function dispatch(req:Request,env:Stand,clock=Date.now){
      (h.has('Origin')&&h.get('Origin')!==origin))return deny();
   const post=req.method==='POST',get=req.method==='GET';
   const bridge=pathname==='/api/v1/ai/calendar/events'&&(post||get);
-  const issue=post&&pathname==='/api/v1/integrations/grants';
+  const pairing=post&&!search&&['/pair/start','/pair/claim','/pair/ack','/pair/cancel'].includes(pathname);
+  const issue=!pin&&post&&pathname==='/api/v1/integrations/grants';
   const revoke=post&&/^\/api\/v1\/integrations\/grants\/[0-9a-f-]{36}\/revoke$/.test(pathname);
   const inspect=get&&/^\/api\/v1\/calendar(?:\/[0-9a-f-]{36})?$/.test(pathname);
-  if(!bridge&&!issue&&!revoke&&!inspect)return deny(404);
-  if(bridge?h.has('Cookie'):h.has('Authorization')||h.get('Origin')!==origin||search)return deny();
+  if(!pairing&&!bridge&&!issue&&!revoke&&!inspect)return deny(404);
+  if(!pairing&&(bridge?h.has('Cookie'):h.has('Authorization')||h.get('Origin')!==origin||search))return deny();
   const access=h.get('X-PH31-Access');
-  if(!access||!await matchesSecret(access,bridge?env.bridgeHash:env.operatorHash))return deny();
+
   const run=await env.DB.prepare(`SELECT started,deadline FROM stand_run WHERE id=? AND (enabled=1 OR (enabled=2 AND ?=1))
-   AND owner=(SELECT id FROM users) AND (SELECT count(*) FROM users)=1`).bind(env.run,issue||revoke?1:0).first<{started:number;deadline:number}>();
+   AND owner=(SELECT id FROM users) AND (SELECT count(*) FROM users)=1`).bind(env.run,pairing||issue||revoke?1:0).first<{started:number;deadline:number}>();
   if(pin&&(!run||run.started!==pin.started||!await env.DB.prepare("SELECT 1 FROM stand_binding WHERE database_id=? AND run=?").bind(pin.database,pin.run).first()))return deny();
   if(!run||run.started>clock()||run.deadline!==run.started+ttl||clock()>=run.deadline)return deny();
+  if(pairing)return await pair(req,env,pathname,run.deadline,clock());
+  const activeHash=bridge?await env.DB.prepare("SELECT access_hash FROM stand_pair WHERE run=? AND state='acked'").bind(env.run).first<string>('access_hash'):null;
+  if(!access||!await matchesSecret(access,bridge?(activeHash??(pin?undefined:env.bridgeHash)):env.operatorHash))return deny();
   if(issue){
    const expected=new TextEncoder().encode(JSON.stringify(grantBody));
    if(h.get('Content-Type')!=='application/json'||!req.body)return deny();

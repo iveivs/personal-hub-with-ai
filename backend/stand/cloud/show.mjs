@@ -62,7 +62,8 @@ export async function privatePage(deadline,readPorts=ports){
  return async ({approve,bridge,stand})=>{
   if(used||typeof approve!=='function'||!/^[a-zA-Z0-9._-]{1,80}$/.test(bridge)||!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/.test(stand))throw refused()
   used=true
-  const expires=Math.min(deadline,Date.now()+300000)
+  // The form may open before issuance. Only the server knows the code deadline.
+  const expires=deadline
   if(expires<=Date.now())throw refused()
   const nonce=randomBytes(24).toString('hex')
   return new Promise((resolve,reject)=>{

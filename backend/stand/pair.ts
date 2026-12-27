@@ -42,9 +42,10 @@ export async function pair(req:Request,env:Stand,path:string,deadline:number,now
  if(path==='/pair/start'){
   const code=shortCode(),expiresAt=Math.min(now+300000,deadline);
   const created=await sql(`INSERT INTO stand_pair(run,request_hash,code_hash,expires)
-   SELECT id,?,?,? FROM stand_run WHERE id=? AND enabled=2 AND deadline>?
-   ON CONFLICT(run) DO NOTHING RETURNING run`,hash,await hashToken(run+code),expiresAt,run,now).first();
-  return created?reply(201,{code,expiresAt}):reply(409);
+   SELECT id,?,?,MIN(?,s.expires_at) FROM stand_run JOIN web_sessions s ON s.user_id=owner
+   WHERE id=? AND enabled=2 AND deadline>? AND s.revoked_at IS NULL AND s.expires_at>? AND s.created_at<=?
+   ON CONFLICT(run) DO NOTHING RETURNING expires`,hash,await hashToken(run+code),expiresAt,run,now,now,now).first<{expires:number}>();
+  return created?reply(201,{code,expiresAt:created.expires}):reply(409);
  }
  const p=await sql('SELECT * FROM stand_pair WHERE run=?',run).first<Pair>();
  if(!p||!await matchesSecret(key,p.request_hash))return reply(403);

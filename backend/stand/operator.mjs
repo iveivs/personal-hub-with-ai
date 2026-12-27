@@ -107,9 +107,9 @@ export async function provision(DB,{dispose,send=dispatch,origin=api.origin,run=
     state=CASE WHEN code_hash=? THEN 'approved' WHEN attempts>=4 THEN 'closed' ELSE 'pending' END,
     attempts=attempts+1,code_hash=CASE WHEN code_hash=? OR attempts>=4 THEN NULL ELSE code_hash END
     WHERE run=? AND state='pending' AND attempts<5 AND expires>unixepoch('subsec')*1000
-    AND EXISTS(SELECT 1 FROM stand_run WHERE id=? AND enabled=2)
+    AND EXISTS(SELECT 1 FROM stand_run WHERE id=? AND enabled=2 AND deadline>unixepoch('subsec')*1000)
     AND EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=? AND user_id=? AND revoked_at IS NULL
-      AND expires_at>unixepoch('subsec')*1000 AND created_at>=unixepoch('subsec')*1000-300000)
+      AND expires_at>unixepoch('subsec')*1000 AND created_at<=unixepoch('subsec')*1000)
     RETURNING state`,digest,digest,run,run,sessionHash,owner).first()
    if(!row||row.state==='closed'){await stop();throw Error('pair closed')}
    return row.state==='approved'

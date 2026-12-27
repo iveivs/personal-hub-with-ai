@@ -1,0 +1,1 @@
+CREATE TABLE ph26_session(run TEXT PRIMARY KEY,revision TEXT NOT NULL,box TEXT);

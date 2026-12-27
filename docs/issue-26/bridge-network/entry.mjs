@@ -1,33 +1,31 @@
-// Bundle only via build.mjs. The PH31 pin is a build constant, never an MCP field.
-import {localBridge} from '../bridge-local/bridge.mjs'
-import {slot,validPair} from './pair.mjs'
+import {bridge} from './transport.mjs'
+import {session} from './pairing.mjs'
 
-const pin=PH31_PIN
-const path='/api/v1/ai/calendar/events'
-async function send(target,options) {
-  const u=new URL(target)
-  const get=options.method==='GET'
-  if(Date.now()>=PH31_DEADLINE||u.origin!==pin||u.pathname!==path||u.username||u.password||u.hash||
-     (!get&&(options.method!=='POST'||u.search))||options.redirect!=='error')throw Error()
-  const headers=new Headers()
-  const allow=['Authorization','X-PH31-Access']
-  if(!get)allow.push('Content-Type','Idempotency-Key')
-  for(const name of allow)headers.set(name,options.headers[name])
-  const destination=pin+path+u.search
-  const response=await fetch(destination,{method:options.method,headers,body:options.body,
-    signal:options.signal,redirect:'error',credentials:'omit',cache:'no-store'})
-  if(response.redirected||response.url!==destination||response.status>=300&&response.status<400)throw Error()
-  return response
-}
-const bridge=localBridge(send)
+const cfg={pin:PH31_PIN,run:PH39_RUN,deadline:PH31_DEADLINE}
+const site='https://ph26-bridge.iveivs.chatgpt.site'
+const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+  'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"}
+const page=text=>new Response('<!doctype html><meta charset="utf-8"><h1>PH26</h1><p>'+text+'</p>'+
+  '<form method="post" action="/link/start"><button>Начать</button></form>'+
+  '<form method="post" action="/link/claim"><button>Получить после подтверждения</button></form>'+
+  '<form method="post" action="/link/cancel"><button>Отменить</button></form>',
+  {headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+const deny=()=>new Response(null,{status:403,headers})
 export default {
-  fetch(req,env){
-    let pair
-    try {
-      const raw=env[slot]
-      if(typeof raw==='string'&&raw.length<=256)pair=JSON.parse(raw)
-    }catch{}
-    return bridge.fetch(req,Date.now()<PH31_DEADLINE&&validPair(pair)?
-      {STAND_ORIGIN:pin,STAND_ACCESS:pair.access,GRANT:pair.bearer}:{})
+  async fetch(req,env){
+    const url=new URL(req.url)
+    const handle=session(env,cfg)
+    if(url.pathname==='/mcp'){
+      const {pair}=await handle('calendar')
+      return bridge.fetch(req,pair?{STAND_ORIGIN:cfg.pin,STAND_ACCESS:pair.access,GRANT:pair.bearer}:{})
+    }
+    // Owner-only Sites access is a precondition. Never trust a caller-provided name.
+    if(url.origin!==site||url.search||!req.headers.get('oai-authenticated-user-email'))return deny()
+    if(url.pathname==='/link'&&req.method==='GET')return page('Привязка тестового календаря')
+    const match=/^\/link\/(start|claim|cancel)$/.exec(url.pathname)
+    if(!match||req.method!=='POST'||req.headers.get('Origin')!==site||
+      req.headers.get('Sec-Fetch-Site')!=='same-origin'||req.headers.get('Sec-Fetch-Mode')!=='navigate')return deny()
+    const result=await handle(match[1])
+    return page(result.code??result.status)
   }
 }

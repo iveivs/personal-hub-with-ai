@@ -51,7 +51,7 @@ test('fixed build destination and closed surface',async()=>{
   assert.equal(o.method,'GET')
   assert.deepEqual([...o.headers.keys()],['authorization','x-ph31-access'])
   assert.ok(o.headers.get('authorization')==='Bearer '+pair.bearer&&o.headers.get('x-ph31-access')===pair.access)
-  assert.equal(o.redirect,'error')
+  assert.equal(o.redirect,'manual')
   assert.equal(o.credentials,'omit')
 })
 test('unreachable, redirect and unexpected final URL fail closed',async()=>{
@@ -60,7 +60,7 @@ test('unreachable, redirect and unexpected final URL fail closed',async()=>{
     calls=[];route=fn
     assert.deepEqual(await invoke(create),{status:503})
     assert.equal(calls.length,1)
-    assert.equal(calls[0].options.redirect,'error')
+    assert.equal(calls[0].options.redirect,'manual')
   }
 })
 test('lost response never triggers automatic POST; explicit retry retains UUID',async()=>{

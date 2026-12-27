@@ -8,17 +8,20 @@ export async function bundle(raw,approval){
   const {registry,live}=await import('../../../backend/stand/cloud/build.mjs')
   const r=registry(raw,approval)
   live(r)
-  return compile(r.origin,r.started+1800000)
+  return compile(r.origin,r.started+1800000,r.run)
 }
 export function simulation(){
   return compile('https://ph31-network.invalid',Date.now()+1800000)
 }
-async function compile(origin,deadline){
+export function pairingSimulation(run,deadline){
+  return compile('https://ph31-network.invalid',deadline,run)
+}
+async function compile(origin,deadline,run){
   const local=fileURLToPath(new URL('../bridge-local/bridge.mjs',import.meta.url))
   const marker="const origin = 'https://ph31.invalid'"
-  const r=await build({entryPoints:[fileURLToPath(new URL('./entry.mjs',import.meta.url))],
+  const r=await build({entryPoints:[fileURLToPath(new URL(run?'./entry.mjs':'./legacy-simulation.mjs',import.meta.url))],
     bundle:true,write:false,platform:'browser',format:'esm',target:'es2022',
-    define:{PH31_DEADLINE:JSON.stringify(deadline),PH31_PIN:JSON.stringify(origin)},plugins:[{
+    define:{PH39_RUN:JSON.stringify(run??null),PH31_DEADLINE:JSON.stringify(deadline),PH31_PIN:JSON.stringify(origin)},plugins:[{
       name:'fix-single-origin',
       setup(b){
         b.onLoad({filter:/bridge-local\/bridge\.mjs$/},({path})=>{

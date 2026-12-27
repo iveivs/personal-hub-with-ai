@@ -4,6 +4,8 @@ export interface Bindings {
   DB: D1Database;
   ASSETS?: Fetcher;
   APP_ORIGIN?: string;
+  PH26_OWNER?: string;
+  PH26_ENABLED?: string;
   AI_ENABLED?: string;
   AI_ENVIRONMENT?: string;
   GITHUB_CLIENT_ID?: string;

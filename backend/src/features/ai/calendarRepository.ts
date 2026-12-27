@@ -12,10 +12,10 @@ export class IntegrationCalendar {
  // receipt can unlock later statements. Successful audit rows double as counters.
  private gate(scope:'calendar.create'|'calendar.read',key='',digest=''){
   const p=this.p,now=this.clock(),request=crypto.randomUUID();
-  const active=`g.user_id=? AND g.id=? AND g.version=? AND g.environment='test'
+  const active=`g.user_id=? AND g.id=? AND g.version=? AND g.environment=?
     AND g.revoked_at IS NULL AND g.created_at<=? AND g.expires_at>?
     AND EXISTS(SELECT 1 FROM json_each(g.scopes) WHERE value=?)`;
-  const args=[p.userId,p.grantId,p.version,now,now,scope];
+  const args=[p.userId,p.grantId,p.version,p.environment,now,now,scope];
   const audit=this.db.prepare(`WITH decision AS (
     SELECT g.*,CASE WHEN ?='calendar.read' THEN 'calendar.read'
      WHEN o.digest IS NULL THEN 'calendar.create'

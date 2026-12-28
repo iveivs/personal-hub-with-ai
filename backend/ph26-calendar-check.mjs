@@ -91,9 +91,9 @@ try{
  assert.deepEqual(await (await change(edit,editKey)).json(),first)
  assert.equal((await change({...edit,draft:{...edit.draft,title:'different'}},editKey)).status,409)
  assert.equal((await change(edit)).status,409)
- const split=await change({kind:'edit',scope:'future',ordinal:3,version:first.version,draft:{...draft,start:'2027-01-04T18:00',end:'2027-01-04T19:00',recurrence:{frequency:'weekly',count:3,until:null}}})
- assert.equal(split.status,200)
- const second=await split.json()
+ const splitResult=await change({kind:'edit',scope:'future',ordinal:3,version:first.version,draft:{...draft,start:'2027-01-04T18:00',end:'2027-01-04T19:00',recurrence:{frequency:'weekly',count:3,until:null}}})
+ assert.equal(splitResult.status,200)
+ const second=await splitResult.json()
  assert.ok(second.nextId&&second.nextVersion)
  const trash={kind:'trash',scope:'series',ordinal:0,version:second.nextVersion,confirm:true}
  const newPath='/calendar/events/'+second.nextId+'/change'

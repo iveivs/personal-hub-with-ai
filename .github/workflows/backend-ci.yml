@@ -44,5 +44,7 @@ jobs:
         run: node scripts/local-session-smoke.mjs
       - name: Local AI security foundation (isolated synthetic D1)
         run: node scripts/local-ai-security-smoke.mjs
+      - name: Local PH26 availability (isolated synthetic D1)
+        run: node ph26-availability-check.mjs
       - name: Audit
         run: npm audit --audit-level=high

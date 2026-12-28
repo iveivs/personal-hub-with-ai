@@ -6,6 +6,8 @@ import { readSessionCookie, trustedOrigin } from '../../auth/browserSession';
 import { hashToken } from '../../auth/sessionRepository';
 import { readJson } from '../../shared/http';
 import { calendarRoutes } from './calendarRoutes';
+import { availabilityRoutes } from './availabilityRoutes';
+import { availabilityEnabled,setAvailability } from './availabilityRepository';
 import { GrantRepository } from './grants';
 import { PERSONAL_DAYS, active, startPair, claimOnce, disconnect, visibility } from './personalRepository';
 import { CalendarRepository } from '../calendar/calendarRepository';
@@ -45,6 +47,7 @@ export function personalCalendar(clock=Date.now){
   await next();
  });
  calendarRoutes(app,clock);
+ availabilityRoutes(app,clock);
  app.use('/manage/*',requireSession(undefined,clock));
  app.use('/manage/*',async(c,next)=>{
   if(owner(c)!==c.env.PH26_OWNER||c.req.header('Authorization')!==undefined)return c.body(null,403);
@@ -71,13 +74,16 @@ export function personalCalendar(clock=Date.now){
    const pending=await db.prepare('SELECT 1 FROM ph26_pending WHERE user_id=? AND expires>?').bind(user,now).first();
    return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На '+PERSONAL_DAYS+' суток без автопродления разрешить создание разовых событий и чтение только отмеченных экземпляров для ChatGPT и Dot.</p>'+form('start?days='+PERSONAL_DAYS,'Разрешить и выдать новый код')+stop);
   }
+  const enabled=await availabilityEnabled(db,g.id);
+  const availability='<h2>Проверка занятости</h2><p>ChatGPT и Dot смогут узнавать свободное время с учётом всех событий, включая скрытые. Названия, заметки и отдельные события не передаются. Срок текущего подключения не меняется.</p><p>Доступ: '+(enabled?'разрешён':'запрещён')+'</p>'+
+   form(enabled?'availability-disable':'availability-enable',enabled?'Запретить проверку занятости':'Разрешить проверку занятости','<input type="hidden" name="grant" value="'+esc(g.id)+'">');
   const day=c.req.query('day')??new Date(now).toISOString().slice(0,10);
   if(!validDay(day))return c.body(null,400);
   const after=c.req.query('after')??null;
   if(after&&!z.uuid().safeParse(after).success)return c.body(null,400);
   const {items,nextCursor}=await new CalendarRepository(db,user).list(after,30);
   const visible=await db.prepare('SELECT series_id,version,ordinal FROM ai_visibility WHERE user_id=?').bind(user).all();
-  let html='Подключено до '+new Date(g.expires_at).toISOString().slice(0,19).replace('T',' ')+' UTC. Без автопродления.'+stop+
+  let html='Подключено до '+new Date(g.expires_at).toISOString().slice(0,19).replace('T',' ')+' UTC. Без автопродления.'+stop+availability+
    '<p>Откройте только нужные события. Будут видны название, время и часовой пояс. После изменения события потребуется новое согласие.</p><form><input type="date" name="day" value="'+esc(day)+'"><button>Показать день</button></form>';
   for(const s of items)for(const o of occurrences(s,day,day,s.draft.timezone)){
    const shown=visible.results.some(v=>v.series_id===s.id&&v.version===s.version&&v.ordinal===o.ordinal);
@@ -90,6 +96,13 @@ export function personalCalendar(clock=Date.now){
  });
  app.post('/manage/:choice',async c=>{
   const choice=c.req.param('choice');
+  if(choice==='availability-enable'||choice==='availability-disable'){
+   if(new URL(c.req.url).search||c.req.header('Content-Type')?.split(';')[0]!=='application/x-www-form-urlencoded')return c.body(null,400);
+   const grant=(await c.req.parseBody()).grant;
+   if(typeof grant!=='string'||!z.uuid().safeParse(grant).success)return c.body(null,400);
+   const ok=await setAvailability(c.env.DB,grant,owner(c),await hashToken(readSessionCookie(c)!),choice==='availability-enable',clock());
+   return ok?c.redirect(home,303):c.body(null,409);
+  }
   if(choice!=='show'&&choice!=='hide')return c.body(null,404);
   if(c.req.header('Content-Type')?.split(';')[0]!=='application/x-www-form-urlencoded')return c.body(null,400);
   const raw=(await c.req.parseBody()).item;

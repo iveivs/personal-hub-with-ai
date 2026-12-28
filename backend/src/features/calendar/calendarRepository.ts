@@ -7,7 +7,7 @@ export function decode(row:Row):Series{
  if(!isSeries(value))throw new Error('invalid_calendar_row');
  return value;
 }
-function encode(row:Series){
+export function encode(row:Series){
  const payload=JSON.stringify({draft:row.draft,exceptions:row.exceptions,deletedTails:row.deletedTails});
  if(new TextEncoder().encode(payload).length>200000)throw new Error('series_limit');
  return payload;

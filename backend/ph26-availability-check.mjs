@@ -66,7 +66,7 @@ try{
  assert.equal((await manage('enable')).status,303)
  assert.deepEqual(await rows('SELECT * FROM ai_grants'),grantBefore)
  assert.equal((await read()).status,200)
- assert.equal((await (await read()).json()).items.length,1)
+ assert.equal((await (await read()).json()).items.length,3)
  const expected=({start,end})=>({start:start.replace('Z','.000Z'),end:end.replace('Z','.000Z')})
  assert.deepEqual(await (await check()).json(),{free:[
   expected({start:'2027-01-02T09:00:00Z',end:'2027-01-02T10:00:00Z'}),

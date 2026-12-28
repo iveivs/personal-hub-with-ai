@@ -51,6 +51,20 @@ export class IntegrationCalendar {
   return {id:out.results[0].event_id,status:action==='calendar.create'?201 as const:200 as const};
  }
 
+ async listFull(after:string,exclusive:boolean,low:string,high:string){
+  const {request,audit,check}=this.gate('calendar.read');
+  const select=this.db.prepare(`SELECT id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt
+    FROM calendar_series WHERE user_id=? AND deleted_at IS NULL AND (id>? OR (id=? AND ?=0))
+    AND EXISTS(SELECT 1 FROM ai_audit WHERE request_id=? AND action='calendar.read')
+    AND (json_extract(payload,'$.draft.recurrence.frequency') IS NOT 'none'
+      OR json_array_length(payload,'$.exceptions') IS NOT 0
+      OR json_extract(payload,'$.draft.start') IS NULL OR json_extract(payload,'$.draft.end') IS NULL
+      OR (substr(json_extract(payload,'$.draft.start'),1,10)<=? AND substr(json_extract(payload,'$.draft.end'),1,10)>=?))
+    ORDER BY id LIMIT 11`).bind(this.p.userId,after,after,Number(exclusive),request,high,low);
+  const [receipt,current,rows]=await this.db.batch<Parameters<typeof decode>[0]>([audit,check,select]);
+  if(!receipt.results.length)return current.results.length?429 as const:401 as const;
+  return rows.results.map(decode);
+ }
  async listVisible(){
   const {request,audit,check}=this.gate('calendar.read');
   const select=this.db.prepare(`SELECT s.id,s.payload,s.created_at AS createdAt,s.updated_at AS version,

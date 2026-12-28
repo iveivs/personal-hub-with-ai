@@ -5,26 +5,29 @@ const site='https://ph26-bridge.iveivs.chatgpt.site'
 const endpoint = origin + '/api/v1/ph26/calendar/events'
 const availabilityEndpoint = origin + '/api/v1/ph26/calendar/availability'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const cursor = /^[a-f0-9]{64}$/
+const cursor = /^[0-9a-f-]{36}\.\d{1,7}\.[a-f0-9]{64}$/
 const date = /^\d{4}-\d\d-\d\d$/
 const minute = /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d$/
 const stamp = /:00[+-](?:[01]\d|2[0-3]):[0-5]\d$/
 const string = {type:'string'}
+const recurrence={type:'object',properties:{frequency:{type:'string',enum:['none','daily','weekly','monthly','yearly']},count:{type:['integer','null']},until:{type:['string','null']}},required:['frequency','count','until'],additionalProperties:false}
+const draftProperties={title:{...string,minLength:1,maxLength:250},notes:{...string,maxLength:10000},allDay:{type:'boolean'},start:string,end:string,timezone:string,recurrence}
 const props = {
   ph26_availability:{from:{...string,description:'Local YYYY-MM-DDTHH:mm, optionally with explicit ±HH:mm offset for a confirmed fold'},to:{...string,description:'Exclusive local end, same format as from'},timezone:{...string,description:'Explicit IANA timezone or UTC'},mode:{type:'string',enum:['busy','free']}},
   ph26_read:{from:string,to:string,timezone:string,cursor:{...string,pattern:cursor.source}},
   ph26_create:{operationId:{...string,format:'uuid'},title:{...string,minLength:1,maxLength:250},
-    allDay:{type:'boolean'},start:string,end:string,timezone:string}
+    allDay:{type:'boolean'},start:string,end:string,timezone:string,notes:draftProperties.notes,recurrence},
+  ph26_change:{operationId:{...string,format:'uuid'},seriesId:{...string,format:'uuid'},version:{type:'integer',minimum:0},ordinal:{type:'integer',minimum:0,maximum:3660000},scope:{type:'string',enum:['one','future','series']},kind:{type:'string',enum:['edit','trash','restore']},draft:{type:'object',properties:draftProperties,required:Object.keys(draftProperties),additionalProperties:false},confirmationToken:{...string,format:'uuid'}}
 }
 const tools = Object.entries(props).map(([name,properties])=>({
   name, description:name==='ph26_read'
-    ? 'Only opt-in events. Always state that the schedule may be incomplete. Never infer free time. Read events [from,to) in an IANA zone. Continue partial pages with the same query and nextCursor as cursor.'
+    ? 'Read all active calendar occurrences [from,to) in an IANA zone, including notes, original and display times, recurrence, seriesDraft, seriesId/version/ordinal. Use seriesDraft when editing whole series. Continue every partial page (even empty) using same query and nextCursor. Unsorted across series; sort when presenting.'
     : name==='ph26_availability'
-    ? 'Read-only availability including hidden events, without event details. Ask for explicit IANA timezone and local from/to (YYYY-MM-DDTHH:mm). For ambiguous times ask which offset applies, then include ±HH:mm; for nonexistent times ask for a different time. Half-open range, max 168 hours. busy: boolean; free: maximal free intervals in requested timezone plus exact UTC boundaries. A snapshot, not a reservation. On errors never infer free time, retry automatically, split requests to evade quota, or fall back to ph26_read.'
-    : 'Create one calendar event. Reuse operationId on retry. Local YYYY-MM-DDTHH:mm or inclusive all-day dates, IANA timezone. Does not grant visibility.',
-  annotations:{readOnlyHint:name!=='ph26_create',destructiveHint:false,idempotentHint:true},
+    ? 'Read-only availability across all events, without event details. Ask for explicit IANA timezone and local from/to (YYYY-MM-DDTHH:mm). For ambiguous times ask which offset applies, then include ±HH:mm; for nonexistent times ask for a different time. Half-open range, max 168 hours. busy: boolean; free: maximal free intervals in requested timezone plus exact UTC boundaries. A snapshot, not a reservation. On errors never infer free time, retry automatically, split requests to evade quota, or fall back to ph26_read.'
+    : name==='ph26_change' ? 'Edit, move, soft-delete or restore one calendar occurrence, this and future occurrences, or the whole series. Use seriesId, version and ordinal from read; full draft for edit. For ANY trash/cancellation or change to date/time/timezone/all-day/recurrence, call WITHOUT confirmationToken first. A status 202 is a preview only, NOT a completed change. Show the owner the exact action, scope, event or series, old/new dates/times and recurrence from preview, then WAIT for explicit confirmation in a subsequent chat message. Only then call again with the identical operationId, seriesId, version, ordinal, scope, kind and draft plus the returned confirmationToken. Never auto-confirm, including when the initial command is explicit, never reuse another preview, do not show the token to the owner. If expired, declined or conflict, do not execute; prepare again only if requested. Ordinary edits execute immediately. Reuse the exact operationId and token on transport retry after confirmation; on conflict reload, never silently overwrite.' : 'Create a one-off or repeating calendar event. Reuse operationId on retry. Local YYYY-MM-DDTHH:mm or inclusive all-day dates, IANA timezone. Optional notes and recurrence (frequency, count or until).',
+  annotations:{readOnlyHint:name==='ph26_read'||name==='ph26_availability',destructiveHint:name==='ph26_change',idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
-    required:Object.keys(properties).filter(k=>k!=='cursor')}
+    required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirmationToken'].includes(k))}
 }))
 function exact(o,keys){
   return o!==null && typeof o==='object' && !Array.isArray(o) &&
@@ -49,13 +52,31 @@ function validEvent(e,output=false){
   // Wall time uniqueness (DST) and duration limits are authoritative on #30.
   return valid(start)&&valid(end)&&(output?Date.parse(start)<Date.parse(end):start<end)
 }
+function validRecurrence(r){
+ return exact(r,['frequency','count','until'])&&['none','daily','weekly','monthly','yearly'].includes(r.frequency)&&
+  (r.count===null||Number.isSafeInteger(r.count)&&r.count>=1&&r.count<=3660000)&&(r.until===null||day(r.until))&&
+  (r.count===null||r.until===null)&&(r.frequency!=='none'||r.count===null&&r.until===null)
+}
+function validDraft(d){
+ return exact(d,Object.keys(draftProperties))&&validEvent(d)&&typeof d.notes==='string'&&d.notes.length<=10000&&validRecurrence(d.recurrence)
+}
 function build(name,a){
   if(!Object.hasOwn(props,name))return null
   if(name==='ph26_availability'){
     const input=availabilityInput(a)
     return input?{url:availabilityEndpoint,method:'POST',body:JSON.stringify(input),headers:{'Content-Type':'application/json'}}:null
   }
-  const keys=Object.keys(props[name]).filter(k=>k!=='cursor'||a?.cursor!==undefined)
+  if(name==='ph26_change'){
+    const keys=['operationId','seriesId','version','ordinal','scope','kind'];
+    if(a?.kind==='edit')keys.push('draft')
+    if(a?.confirmationToken!==undefined&&['edit','trash'].includes(a?.kind))keys.push('confirmationToken')
+    if(!exact(a,keys)||typeof a.operationId!=='string'||typeof a.seriesId!=='string'||!uuid.test(a.operationId)||!uuid.test(a.seriesId)||!Number.isSafeInteger(a.version)||a.version<0||
+       !Number.isSafeInteger(a.ordinal)||a.ordinal<0||a.ordinal>3660000||!['one','future','series'].includes(a.scope)||
+       !['edit','trash','restore'].includes(a.kind)||a.kind==='edit'&&!validDraft(a.draft)||a.confirmationToken!==undefined&&(typeof a.confirmationToken!=='string'||!uuid.test(a.confirmationToken)))return null
+    const {operationId,seriesId,...body}=a
+    return {url:endpoint+'/'+seriesId+'/change',method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','Idempotency-Key':operationId.toLowerCase()}}
+  }
+  const keys=Object.keys(props[name]).filter(k=>!['cursor','notes','recurrence'].includes(k)||a?.[k]!==undefined)
   if(!exact(a,keys)||!zone(a.timezone))return null
   if(name==='ph26_read'){
     if(!day(a.from)||!day(a.to)||a.from>=a.to||Date.parse(a.to)-Date.parse(a.from)>31*86400000||
@@ -64,20 +85,33 @@ function build(name,a){
   }
   if(typeof a.operationId!=='string'||!uuid.test(a.operationId)||typeof a.title!=='string')return null
   const body={title:a.title.trim(),allDay:a.allDay,start:a.start,end:a.end,timezone:a.timezone}
+  if(a.notes!==undefined){if(typeof a.notes!=='string'||a.notes.length>10000)return null;body.notes=a.notes}
+  if(a.recurrence!==undefined){if(!validRecurrence(a.recurrence))return null;body.recurrence=a.recurrence}
   if(!validEvent(body))return null
   return {url:endpoint,method:'POST',body:JSON.stringify(body),
     headers:{'Content-Type':'application/json','Idempotency-Key':a.operationId.toLowerCase()}}
 }
+function validPreview(data,args){
+  if(!exact(data,['confirmationToken','expiresAt','preview'])||typeof data.confirmationToken!=='string'||!uuid.test(data.confirmationToken)||
+    !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=0||args.confirmationToken!==undefined)return false
+  const p=data.preview
+  const fields=['title','start','end','timezone','allDay']
+  const event=e=>exact(e,fields)&&validEvent(e)
+  const series=e=>exact(e,[...fields,'recurrence'])&&validEvent(e)&&validRecurrence(e.recurrence)
+  return exact(p,['kind','scope','seriesId','version','ordinal','before','after','seriesBefore','seriesAfter'])&&
+    p.kind===args.kind&&['edit','trash'].includes(p.kind)&&p.scope===args.scope&&p.seriesId===args.seriesId&&p.version===args.version&&p.ordinal===args.ordinal&&
+    event(p.before)&&series(p.seriesBefore)&&(p.kind==='trash'?p.after===null&&p.seriesAfter===null:(p.after===null||event(p.after))&&series(p.seriesAfter))
+}
 function validPage(data,args){
-  if(!exact(data,['items','visibility','partial','nextCursor'])||data.visibility!=='opt-in'||
-    !Array.isArray(data.items)||data.items.length>50||typeof data.partial!=='boolean')return false
+  if(!exact(data,['items','visibility','partial','nextCursor'])||data.visibility!=='all'||
+    !Array.isArray(data.items)||data.items.length>10||typeof data.partial!=='boolean')return false
   if(data.partial){
-    if(data.items.length!==50||typeof data.nextCursor!=='string'||!cursor.test(data.nextCursor)||
-      data.nextCursor===args.cursor)return false
+    if(typeof data.nextCursor!=='string'||!cursor.test(data.nextCursor)||data.nextCursor===args.cursor)return false
   }else if(data.nextCursor!==null)return false
-  return data.items.every(e=>exact(e,['instanceId','title','allDay','start','end','timezone'])&&
-    typeof e.instanceId==='string'&&/^[a-f0-9]{32}$/.test(e.instanceId)&&
-    e.timezone===args.timezone&&validEvent(e,true))
+  return data.items.every(e=>exact(e,['seriesId','version','ordinal','title','notes','allDay','start','end','timezone','recurrence','seriesDraft','displayTimezone','displayStart','displayEnd'])&&
+    typeof e.seriesId==='string'&&uuid.test(e.seriesId)&&Number.isSafeInteger(e.version)&&e.version>=0&&Number.isSafeInteger(e.ordinal)&&e.ordinal>=0&&
+    typeof e.notes==='string'&&e.notes.length<=10000&&validRecurrence(e.recurrence)&&validDraft(e.seriesDraft)&&validEvent(e)&&
+    e.displayTimezone===args.timezone&&validEvent({...e,timezone:e.displayTimezone,start:e.displayStart,end:e.displayEnd},true))
 }
 async function boundedJSON(message,limit){
   const reader=message.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true})
@@ -94,7 +128,7 @@ export function adapter(transport){
   return {async fetch(req,env={}){
     const url=new URL(req.url)
     if(url.pathname!=='/mcp'||url.search||req.method!=='POST')return new Response(null,{status:404})
-    const m=await boundedJSON(req,32768).catch(()=>null)
+    const m=await boundedJSON(req,65536).catch(()=>null)
     if(m?.jsonrpc!=='2.0')return new Response(null,{status:400})
     const reply=result=>Response.json({jsonrpc:'2.0',id:m.id,result},{headers:{'cache-control':'private, no-store'}})
     if(m.method==='server/discover')return reply({supportedVersions:['2026-07-28'],capabilities:{tools:{}}})
@@ -113,23 +147,29 @@ export function adapter(transport){
     try{
       const r=await transport(target,{...options,signal:ac.signal,redirect:'manual',credentials:'omit',cache:'no-store'})
       if(r.redirected||(r.url&&r.url!==target))return fail(503)
-      if([400,401,403,409,429,503].includes(r.status))return fail(r.status)
+      if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(m.params.name==='ph26_change'&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
-      const data=await boundedJSON(r,128*1024)
+      const data=await boundedJSON(r,1024*1024)
       const encoded=JSON.stringify(data)
       if(encoded.includes(env.GRANT))return fail(503)
       if(availability){
         const result=availabilityOutput(data,JSON.parse(options.body))
         return result?done(result):fail(503)
       }
+      if(m.params.name==='ph26_change'){
+        if(r.status===202)return validPreview(data,m.params.arguments)?done({status:202,confirmationRequired:true,...data,notice:'Изменение не выполнено. Покажите владельцу действие и дождитесь явного подтверждения в следующем сообщении.'}):fail(503)
+        if(r.status!==200||m.params.arguments.kind==='trash'&&!m.params.arguments.confirmationToken||!exact(data,['id','version','nextId','nextVersion'])||typeof data.id!=='string'||!uuid.test(data.id)||!Number.isSafeInteger(data.version)||data.version<0||
+          !(data.nextId===null&&data.nextVersion===null||typeof data.nextId==='string'&&uuid.test(data.nextId)&&Number.isSafeInteger(data.nextVersion)&&data.nextVersion>=0))return fail(503)
+        return done({status:200,...data})
+      }
       if(post){
         if(!exact(data,['id'])||typeof data.id!=='string'||!uuid.test(data.id))return fail(503)
         return done({status:r.status,id:data.id})
       }
-      return validPage(data,m.params.arguments)?done({...data,scheduleComplete:false,notice:"Видны только разрешённые события. Нельзя определить свободное время."}):fail(503)
+      return validPage(data,m.params.arguments)?done({...data,scheduleComplete:!data.partial}):fail(503)
     }catch{return fail(503)}finally{clearTimeout(timer)}
   }}
 }
@@ -179,7 +219,7 @@ export default {
    const token='phai_owner.'+id+'.'+secret
    const revision=await box.save({token,expires},state?.revision)
    if(!revision||(await box.load())?.token!==token)throw Error()
-   return page('Подключено. Видимость событий настраивается в PersonalHub.')
+   return page('Подключено. Полный доступ к календарю. Управление подключением в PersonalHub.')
   }catch{return mcp?unavailable():page('Не удалось завершить привязку. Отключите доступ в PersonalHub и получите новый код.')}
  }
 }

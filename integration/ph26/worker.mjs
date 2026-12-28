@@ -1,3 +1,4 @@
+import {gtdTools,gtdRequest,gtdOutput} from './gtd.mjs'
 import {vault,randomSecret} from './vault.mjs'
 import {availabilityInput,availabilityOutput} from './availability.mjs'
 const origin='https://personal-hub-api.iveivs.workers.dev'
@@ -19,7 +20,7 @@ const props = {
     allDay:{type:'boolean'},start:string,end:string,timezone:string,notes:draftProperties.notes,recurrence},
   ph26_change:{operationId:{...string,format:'uuid'},seriesId:{...string,format:'uuid'},version:{type:'integer',minimum:0},ordinal:{type:'integer',minimum:0,maximum:3660000},scope:{type:'string',enum:['one','future','series']},kind:{type:'string',enum:['edit','trash','restore']},draft:{type:'object',properties:draftProperties,required:Object.keys(draftProperties),additionalProperties:false},confirmationToken:{...string,format:'uuid'}}
 }
-const tools = Object.entries(props).map(([name,properties])=>({
+const tools = [...Object.entries(props).map(([name,properties])=>({
   name, description:name==='ph26_read'
     ? 'Read all active calendar occurrences [from,to) in an IANA zone, including notes, original and display times, recurrence, seriesDraft, seriesId/version/ordinal. Use seriesDraft when editing whole series. Continue every partial page (even empty) using same query and nextCursor. Unsorted across series; sort when presenting.'
     : name==='ph26_availability'
@@ -28,7 +29,7 @@ const tools = Object.entries(props).map(([name,properties])=>({
   annotations:{readOnlyHint:name==='ph26_read'||name==='ph26_availability',destructiveHint:name==='ph26_change',idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
     required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirmationToken'].includes(k))}
-}))
+})),...gtdTools]
 function exact(o,keys){
   return o!==null && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k))
@@ -61,6 +62,7 @@ function validDraft(d){
  return exact(d,Object.keys(draftProperties))&&validEvent(d)&&typeof d.notes==='string'&&d.notes.length<=10000&&validRecurrence(d.recurrence)
 }
 function build(name,a){
+  if(name==='ph26_gtd_read'||name==='ph26_gtd_change')return gtdRequest(name,a,origin)
   if(!Object.hasOwn(props,name))return null
   if(name==='ph26_availability'){
     const input=availabilityInput(a)
@@ -150,11 +152,15 @@ export function adapter(transport){
       if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201)&&!(m.params.name==='ph26_change'&&r.status===202))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_change','ph26_gtd_change'].includes(m.params.name)&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,1024*1024)
       const encoded=JSON.stringify(data)
       if(encoded.includes(env.GRANT))return fail(503)
+      if(m.params.name==='ph26_gtd_read'||m.params.name==='ph26_gtd_change'){
+        const result=gtdOutput(m.params.name,m.params.arguments,r.status,data)
+        return result?done(result):fail(503)
+      }
       if(availability){
         const result=availabilityOutput(data,JSON.parse(options.body))
         return result?done(result):fail(503)
@@ -176,7 +182,7 @@ export function adapter(transport){
 
 const form='<form method="post" action="/link"><label>Код из PersonalHub <input autocomplete="off" name="code" maxlength="12" required></label><button>Подключить</button></form>'
 function page(message,allow=false){
-  return new Response('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PH26</title><h1>Календарь</h1><p>'+message+'</p>'+(allow?form:'')+'<a href="'+origin+'/api/v1/ph26/manage">Управление в PersonalHub</a></html>',{headers:{
+  return new Response('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PH26</title><h1>PersonalHub</h1><p>'+message+'</p>'+(allow?form:'')+'<a href="'+origin+'/api/v1/ph26/manage">Управление в PersonalHub</a></html>',{headers:{
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin',
     'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
   }})
@@ -219,7 +225,7 @@ export default {
    const token='phai_owner.'+id+'.'+secret
    const revision=await box.save({token,expires},state?.revision)
    if(!revision||(await box.load())?.token!==token)throw Error()
-   return page('Подключено. Полный доступ к календарю. Управление подключением в PersonalHub.')
+   return page('Подключено. Полный доступ к календарю и GTD. Управление подключением в PersonalHub.')
   }catch{return mcp?unavailable():page('Не удалось завершить привязку. Отключите доступ в PersonalHub и получите новый код.')}
  }
 }

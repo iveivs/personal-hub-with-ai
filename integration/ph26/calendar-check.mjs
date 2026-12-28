@@ -27,9 +27,26 @@ const receipt={id,version:2,nextId:null,nextVersion:null}
 assert.deepEqual((await invoke('ph26_change',edit,receipt,(url,o)=>{assert.ok(url.endsWith('/'+id+'/change'));assert.equal(o.headers['Idempotency-Key'],operationId);assert.equal(JSON.parse(o.body).kind,'edit')})).value,{status:200,...receipt})
 const {draft:_,...base}=edit
 const trash={...base,kind:'trash'}
-assert.equal((await invoke('ph26_change',trash,receipt)).calls,0)
-assert.equal((await invoke('ph26_change',{...trash,confirm:true},receipt)).error,false)
+const confirmationToken=crypto.randomUUID()
+const {notes,recurrence,...fields}=draft
+const preview={kind:'trash',scope:trash.scope,seriesId:id,version:trash.version,ordinal:trash.ordinal,before:fields,after:null,seriesBefore:{...fields,recurrence},seriesAfter:null}
+const pending={confirmationToken,expiresAt:Date.now()+300000,preview}
+const proposal=await invoke('ph26_change',trash,pending,(_url,o)=>assert.ok(!('confirmationToken' in JSON.parse(o.body))),202)
+assert.equal(proposal.error,false)
+assert.equal(proposal.value.confirmationRequired,true)
+assert.equal(proposal.value.status,202)
+assert.equal(proposal.value.preview.before.start,draft.start)
+assert.equal((await invoke('ph26_change',trash,receipt)).error,true)
+assert.equal((await invoke('ph26_change',{...trash,confirm:true},receipt)).calls,0)
+assert.equal((await invoke('ph26_change',trash,{...pending,preview:{...preview,version:999}},undefined,202)).error,true)
+assert.equal((await invoke('ph26_change',{...trash,confirmationToken},receipt,(_url,o)=>assert.equal(JSON.parse(o.body).confirmationToken,confirmationToken))).error,false)
+const move={...edit,draft:{...draft,start:'2027-01-01T16:00',end:'2027-01-01T17:00'}}
+const movedFields={...fields,start:move.draft.start,end:move.draft.end}
+const movePreview={...pending,preview:{...preview,kind:'edit',after:movedFields,seriesAfter:{...fields,recurrence}}}
+assert.equal((await invoke('ph26_change',move,movePreview,undefined,202)).value.confirmationRequired,true)
+assert.equal((await invoke('ph26_change',{...move,confirmationToken},receipt)).error,false)
+assert.equal((await invoke('ph26_change',{...move,confirmationToken},movePreview,undefined,202)).error,true)
 assert.equal((await invoke('ph26_change',{...base,kind:'restore'},receipt)).error,false)
 assert.equal((await invoke('ph26_change',edit,{},undefined,409)).value.status,409)
 assert.equal((await invoke('ph26_change',edit,receipt,undefined,200,false)).calls,0)
-console.log('PASS #54 bridge read/create/change, strict result and explicit trash')
+console.log('PASS #54 bridge read/create/change, strict result, preview and confirmed move/trash')

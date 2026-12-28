@@ -84,35 +84,92 @@ try{
  const initial=all.find(x=>x.seriesId===series&&x.ordinal===1)
  const path='/calendar/events/'+series+'/change',change=(body,key,extra)=>post(path,body,key,extra)
  const edit={kind:'edit',scope:'one',ordinal:1,version:initial.version,draft:{...draft,start:'2027-01-02T16:00',end:'2027-01-02T17:00'}}
+ // A pending preview cannot change either calendar rows or successful receipts.
+ async function prepare(route,body,key){
+  const before=await rows('SELECT * FROM calendar_series'),receipts=await rows('SELECT * FROM ph26_calendar_changes')
+  const response=await post(route,body,key)
+  assert.equal(response.status,202)
+  const data=await response.json()
+  assert.equal(data.preview.kind,body.kind)
+  assert.equal(data.preview.ordinal,body.ordinal)
+  assert.equal(data.preview.scope,body.scope)
+  assert.equal(data.preview.version,body.version)
+  assert.equal(data.preview.seriesId,route.split('/')[3])
+  assert.equal(data.expiresAt,now+300000)
+  assert.deepEqual(await rows('SELECT * FROM calendar_series'),before)
+  assert.deepEqual(await rows('SELECT * FROM ph26_calendar_changes'),receipts)
+  return data
+ }
  const editKey=crypto.randomUUID()
- const edited=await change(edit,editKey)
+ const pending=await prepare(path,edit,editKey)
+ assert.equal(pending.preview.before.start,'2027-01-02T14:00')
+ assert.equal(pending.preview.after.start,'2027-01-02T16:00')
+ const snapshot=await rows('SELECT * FROM calendar_series')
+ assert.equal((await change({...edit,confirmationToken:crypto.randomUUID()},editKey)).status,409)
+ assert.equal((await change({...edit,confirmationToken:pending.confirmationToken})).status,409)
+ assert.equal((await change({...edit,draft:{...edit.draft,title:'different'},confirmationToken:pending.confirmationToken},editKey)).status,409)
+ assert.equal((await change({...edit,draft:{...draft,start:'2027-01-02T14:00',end:'2027-01-02T15:00'}},editKey)).status,409)
+ assert.deepEqual(await rows('SELECT * FROM calendar_series'),snapshot)
+ const accepted={...edit,confirmationToken:pending.confirmationToken}
+ const edited=await change(accepted,editKey)
  assert.equal(edited.status,200)
  const first=await edited.json()
- assert.deepEqual(await (await change(edit,editKey)).json(),first)
- assert.equal((await change({...edit,draft:{...edit.draft,title:'different'}},editKey)).status,409)
+ assert.deepEqual(await (await change(accepted,editKey)).json(),first)
+ assert.equal((await change({...accepted,draft:{...edit.draft,title:'different'}},editKey)).status,409)
  assert.equal((await change(edit)).status,409)
- const splitResult=await change({kind:'edit',scope:'future',ordinal:3,version:first.version,draft:{...draft,start:'2027-01-04T18:00',end:'2027-01-04T19:00',recurrence:{frequency:'weekly',count:3,until:null}}})
+ // A timezone-only change needs confirmation; ordinary title/notes edit does not.
+ const zoneEdit={...edit,version:first.version,draft:{...edit.draft,timezone:'Europe/Moscow'}}
+ const zoneKey=crypto.randomUUID()
+ const zonePending=await prepare(path,zoneEdit,zoneKey)
+ const ordinary={...edit,version:first.version,draft:{...edit.draft,title:'Renamed',notes:'Edited'}}
+ const ordinaryResponse=await change(ordinary)
+ assert.equal(ordinaryResponse.status,200)
+ const renamed=await ordinaryResponse.json()
+ assert.equal((await change({...zoneEdit,confirmationToken:zonePending.confirmationToken},zoneKey)).status,409)
+ // All-day conversion also needs confirmation; expiry cannot authorize it.
+ const allDayEdit={...ordinary,version:renamed.version,draft:{...ordinary.draft,allDay:true,start:'2027-01-02',end:'2027-01-02'}}
+ const allDayKey=crypto.randomUUID()
+ const allDayPending=await prepare(path,allDayEdit,allDayKey)
+ now=allDayPending.expiresAt
+ assert.equal((await change({...allDayEdit,confirmationToken:allDayPending.confirmationToken},allDayKey)).status,409)
+ const splitEdit={kind:'edit',scope:'future',ordinal:3,version:renamed.version,draft:{...draft,start:'2027-01-04T18:00',end:'2027-01-04T19:00',recurrence:{frequency:'weekly',count:3,until:null}}}
+ const splitKey=crypto.randomUUID(),splitPending=await prepare(path,splitEdit,splitKey)
+ const splitResult=await change({...splitEdit,confirmationToken:splitPending.confirmationToken},splitKey)
  assert.equal(splitResult.status,200)
  const second=await splitResult.json()
  assert.ok(second.nextId&&second.nextVersion)
- const trash={kind:'trash',scope:'series',ordinal:0,version:second.nextVersion,confirm:true}
  const newPath='/calendar/events/'+second.nextId+'/change'
- assert.equal((await post(newPath,{...trash,confirm:false})).status,400)
- const delKey=crypto.randomUUID()
- const deleted=await post(newPath,trash,delKey)
+ const seriesEdit={kind:'edit',scope:'series',ordinal:1,version:second.nextVersion,draft:{...splitEdit.draft,start:'2027-01-04T19:00',end:'2027-01-04T20:00'}}
+ const seriesKey=crypto.randomUUID(),seriesPending=await prepare(newPath,seriesEdit,seriesKey)
+ assert.equal(seriesPending.preview.seriesAfter.start,'2027-01-04T19:00')
+ const movedSeries=await post(newPath,{...seriesEdit,confirmationToken:seriesPending.confirmationToken},seriesKey)
+ assert.equal(movedSeries.status,200)
+ const moved=await movedSeries.json()
+ const trash={kind:'trash',scope:'series',ordinal:0,version:moved.version}
+ assert.equal((await post(newPath,{...trash,confirm:true})).status,400)
+ for(const scope of ['one','future'])await prepare(newPath,{...trash,scope},crypto.randomUUID())
+ const delKey=crypto.randomUUID(),delPending=await prepare(newPath,trash,delKey)
+ const confirmedTrash={...trash,confirmationToken:delPending.confirmationToken}
+ const deleted=await post(newPath,confirmedTrash,delKey)
  assert.equal(deleted.status,200)
  const removed=await deleted.json()
- assert.deepEqual(await (await post(newPath,trash,delKey)).json(),removed)
+ assert.deepEqual(await (await post(newPath,confirmedTrash,delKey)).json(),removed)
  const restored=await post(newPath,{kind:'restore',scope:'series',ordinal:0,version:removed.version})
  assert.equal(restored.status,200)
+ const restoredReceipt=await restored.json()
  assert.equal((await post('/calendar/events/'+other+'/change',edit)).status,404)
  assert.equal((await change({...edit,version:second.version},undefined,{authorization:'invalid'})).status,401)
  assert.deepEqual(await rows('SELECT * FROM ai_grants'),grantBefore)
- assert.equal((await rows('SELECT * FROM ph26_calendar_changes')).length,4)
+ assert.equal((await rows('SELECT * FROM ph26_calendar_changes')).length,6)
  assert.ok(!JSON.stringify(await rows('SELECT * FROM ph26_calendar_changes')).includes(draft.notes))
  assert.deepEqual(await rows('PRAGMA foreign_key_check'),[])
+ const revokeKey=crypto.randomUUID(),revokeTrash={...trash,version:restoredReceipt.version}
+ const revokePending=await prepare(newPath,revokeTrash,revokeKey)
+ await run('UPDATE ai_grants SET revoked_at=?,version=version+1 WHERE id=?',now,id)
+ assert.equal((await post(newPath,{...revokeTrash,confirmationToken:revokePending.confirmationToken},revokeKey)).status,401)
+ assert.equal((await rows('SELECT * FROM ph26_calendar_changes')).length,6)
  now=expires
  assert.equal((await call(q,{authorization})).status,401)
  assert.equal((await change(edit,editKey)).status,401)
- console.log('PASS #54 full read pagination, create/replay, edit/split/trash/restore, CAS, owner isolation, expiry and unchanged grant')
+ console.log('PASS #54 full read pagination, create/replay, edit/split/trash/restore, CAS, owner isolation, unchanged grant, confirmed moves/trash, token/scope/version/expiry/revocation')
 }finally{await app.dispose()}

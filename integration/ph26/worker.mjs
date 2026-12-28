@@ -17,17 +17,17 @@ const props = {
   ph26_read:{from:string,to:string,timezone:string,cursor:{...string,pattern:cursor.source}},
   ph26_create:{operationId:{...string,format:'uuid'},title:{...string,minLength:1,maxLength:250},
     allDay:{type:'boolean'},start:string,end:string,timezone:string,notes:draftProperties.notes,recurrence},
-  ph26_change:{operationId:{...string,format:'uuid'},seriesId:{...string,format:'uuid'},version:{type:'integer',minimum:0},ordinal:{type:'integer',minimum:0,maximum:3660000},scope:{type:'string',enum:['one','future','series']},kind:{type:'string',enum:['edit','trash','restore']},draft:{type:'object',properties:draftProperties,required:Object.keys(draftProperties),additionalProperties:false},confirm:{type:'boolean'}}
+  ph26_change:{operationId:{...string,format:'uuid'},seriesId:{...string,format:'uuid'},version:{type:'integer',minimum:0},ordinal:{type:'integer',minimum:0,maximum:3660000},scope:{type:'string',enum:['one','future','series']},kind:{type:'string',enum:['edit','trash','restore']},draft:{type:'object',properties:draftProperties,required:Object.keys(draftProperties),additionalProperties:false},confirmationToken:{...string,format:'uuid'}}
 }
 const tools = Object.entries(props).map(([name,properties])=>({
   name, description:name==='ph26_read'
     ? 'Read all active calendar occurrences [from,to) in an IANA zone, including notes, original and display times, recurrence, seriesDraft, seriesId/version/ordinal. Use seriesDraft when editing whole series. Continue every partial page (even empty) using same query and nextCursor. Unsorted across series; sort when presenting.'
     : name==='ph26_availability'
     ? 'Read-only availability across all events, without event details. Ask for explicit IANA timezone and local from/to (YYYY-MM-DDTHH:mm). For ambiguous times ask which offset applies, then include ±HH:mm; for nonexistent times ask for a different time. Half-open range, max 168 hours. busy: boolean; free: maximal free intervals in requested timezone plus exact UTC boundaries. A snapshot, not a reservation. On errors never infer free time, retry automatically, split requests to evade quota, or fall back to ph26_read.'
-    : name==='ph26_change' ? 'Edit, move, soft-delete or restore one calendar occurrence, this and future occurrences, or the whole series. Use seriesId, version and ordinal from read; full draft for edit. For trash require explicit owner instruction and confirm=true. Reuse operationId on retry; on conflict reload, never silently overwrite.' : 'Create a one-off or repeating calendar event. Reuse operationId on retry. Local YYYY-MM-DDTHH:mm or inclusive all-day dates, IANA timezone. Optional notes and recurrence (frequency, count or until).',
+    : name==='ph26_change' ? 'Edit, move, soft-delete or restore one calendar occurrence, this and future occurrences, or the whole series. Use seriesId, version and ordinal from read; full draft for edit. For ANY trash/cancellation or change to date/time/timezone/all-day/recurrence, call WITHOUT confirmationToken first. A status 202 is a preview only, NOT a completed change. Show the owner the exact action, scope, event or series, old/new dates/times and recurrence from preview, then WAIT for explicit confirmation in a subsequent chat message. Only then call again with the identical operationId, seriesId, version, ordinal, scope, kind and draft plus the returned confirmationToken. Never auto-confirm, including when the initial command is explicit, never reuse another preview, do not show the token to the owner. If expired, declined or conflict, do not execute; prepare again only if requested. Ordinary edits execute immediately. Reuse the exact operationId and token on transport retry after confirmation; on conflict reload, never silently overwrite.' : 'Create a one-off or repeating calendar event. Reuse operationId on retry. Local YYYY-MM-DDTHH:mm or inclusive all-day dates, IANA timezone. Optional notes and recurrence (frequency, count or until).',
   annotations:{readOnlyHint:name==='ph26_read'||name==='ph26_availability',destructiveHint:name==='ph26_change',idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
-    required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirm'].includes(k))}
+    required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirmationToken'].includes(k))}
 }))
 function exact(o,keys){
   return o!==null && typeof o==='object' && !Array.isArray(o) &&
@@ -69,10 +69,10 @@ function build(name,a){
   if(name==='ph26_change'){
     const keys=['operationId','seriesId','version','ordinal','scope','kind'];
     if(a?.kind==='edit')keys.push('draft')
-    if(a?.kind==='trash')keys.push('confirm')
+    if(a?.confirmationToken!==undefined&&['edit','trash'].includes(a?.kind))keys.push('confirmationToken')
     if(!exact(a,keys)||typeof a.operationId!=='string'||typeof a.seriesId!=='string'||!uuid.test(a.operationId)||!uuid.test(a.seriesId)||!Number.isSafeInteger(a.version)||a.version<0||
        !Number.isSafeInteger(a.ordinal)||a.ordinal<0||a.ordinal>3660000||!['one','future','series'].includes(a.scope)||
-       !['edit','trash','restore'].includes(a.kind)||a.kind==='edit'&&!validDraft(a.draft)||a.kind==='trash'&&a.confirm!==true)return null
+       !['edit','trash','restore'].includes(a.kind)||a.kind==='edit'&&!validDraft(a.draft)||a.confirmationToken!==undefined&&(typeof a.confirmationToken!=='string'||!uuid.test(a.confirmationToken)))return null
     const {operationId,seriesId,...body}=a
     return {url:endpoint+'/'+seriesId+'/change',method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','Idempotency-Key':operationId.toLowerCase()}}
   }
@@ -90,6 +90,17 @@ function build(name,a){
   if(!validEvent(body))return null
   return {url:endpoint,method:'POST',body:JSON.stringify(body),
     headers:{'Content-Type':'application/json','Idempotency-Key':a.operationId.toLowerCase()}}
+}
+function validPreview(data,args){
+  if(!exact(data,['confirmationToken','expiresAt','preview'])||typeof data.confirmationToken!=='string'||!uuid.test(data.confirmationToken)||
+    !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=0||args.confirmationToken!==undefined)return false
+  const p=data.preview
+  const fields=['title','start','end','timezone','allDay']
+  const event=e=>exact(e,fields)&&validEvent(e)
+  const series=e=>exact(e,[...fields,'recurrence'])&&validEvent(e)&&validRecurrence(e.recurrence)
+  return exact(p,['kind','scope','seriesId','version','ordinal','before','after','seriesBefore','seriesAfter'])&&
+    p.kind===args.kind&&['edit','trash'].includes(p.kind)&&p.scope===args.scope&&p.seriesId===args.seriesId&&p.version===args.version&&p.ordinal===args.ordinal&&
+    event(p.before)&&series(p.seriesBefore)&&(p.kind==='trash'?p.after===null&&p.seriesAfter===null:(p.after===null||event(p.after))&&series(p.seriesAfter))
 }
 function validPage(data,args){
   if(!exact(data,['items','visibility','partial','nextCursor'])||data.visibility!=='all'||
@@ -139,7 +150,7 @@ export function adapter(transport){
       if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(m.params.name==='ph26_change'&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,1024*1024)
       const encoded=JSON.stringify(data)
@@ -149,7 +160,8 @@ export function adapter(transport){
         return result?done(result):fail(503)
       }
       if(m.params.name==='ph26_change'){
-        if(r.status!==200||!exact(data,['id','version','nextId','nextVersion'])||typeof data.id!=='string'||!uuid.test(data.id)||!Number.isSafeInteger(data.version)||data.version<0||
+        if(r.status===202)return validPreview(data,m.params.arguments)?done({status:202,confirmationRequired:true,...data,notice:'Изменение не выполнено. Покажите владельцу действие и дождитесь явного подтверждения в следующем сообщении.'}):fail(503)
+        if(r.status!==200||m.params.arguments.kind==='trash'&&!m.params.arguments.confirmationToken||!exact(data,['id','version','nextId','nextVersion'])||typeof data.id!=='string'||!uuid.test(data.id)||!Number.isSafeInteger(data.version)||data.version<0||
           !(data.nextId===null&&data.nextVersion===null||typeof data.nextId==='string'&&uuid.test(data.nextId)&&Number.isSafeInteger(data.nextVersion)&&data.nextVersion>=0))return fail(503)
         return done({status:200,...data})
       }

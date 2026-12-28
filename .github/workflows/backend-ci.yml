@@ -2,7 +2,7 @@ name: Backend CI
 on:
   pull_request:
     branches: [main]
-    paths: ['backend/**', 'frontend/**', 'shared/**', '.github/workflows/backend-ci.yml']
+    paths: ['backend/**', 'frontend/**', 'shared/**', 'integration/ph26/**', '.github/workflows/backend-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,5 +46,12 @@ jobs:
         run: node scripts/local-ai-security-smoke.mjs
       - name: Local PH26 availability (isolated synthetic D1)
         run: node ph26-availability-check.mjs
+      - name: PH26 availability bridge (synthetic transport)
+        run: node ../integration/ph26/availability-check.mjs
+      - name: Build PH26 Site bundle (no upload)
+        run: |
+          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.3.0.mjs"
+          test -s "$RUNNER_TEMP/ph26-bridge-0.3.0.mjs"
+          node --check "$RUNNER_TEMP/ph26-bridge-0.3.0.mjs"
       - name: Audit
         run: npm audit --audit-level=high

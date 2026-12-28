@@ -1,7 +1,9 @@
 import {vault,randomSecret} from './vault.mjs'
+import {availabilityInput,availabilityOutput} from './availability.mjs'
 const origin='https://personal-hub-api.iveivs.workers.dev'
 const site='https://ph26-bridge.iveivs.chatgpt.site'
 const endpoint = origin + '/api/v1/ph26/calendar/events'
+const availabilityEndpoint = origin + '/api/v1/ph26/calendar/availability'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const cursor = /^[a-f0-9]{64}$/
 const date = /^\d{4}-\d\d-\d\d$/
@@ -9,6 +11,7 @@ const minute = /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d$/
 const stamp = /:00[+-](?:[01]\d|2[0-3]):[0-5]\d$/
 const string = {type:'string'}
 const props = {
+  ph26_availability:{from:{...string,description:'Local YYYY-MM-DDTHH:mm, optionally with explicit ±HH:mm offset for a confirmed fold'},to:{...string,description:'Exclusive local end, same format as from'},timezone:{...string,description:'Explicit IANA timezone or UTC'},mode:{type:'string',enum:['busy','free']}},
   ph26_read:{from:string,to:string,timezone:string,cursor:{...string,pattern:cursor.source}},
   ph26_create:{operationId:{...string,format:'uuid'},title:{...string,minLength:1,maxLength:250},
     allDay:{type:'boolean'},start:string,end:string,timezone:string}
@@ -16,8 +19,10 @@ const props = {
 const tools = Object.entries(props).map(([name,properties])=>({
   name, description:name==='ph26_read'
     ? 'Only opt-in events. Always state that the schedule may be incomplete. Never infer free time. Read events [from,to) in an IANA zone. Continue partial pages with the same query and nextCursor as cursor.'
+    : name==='ph26_availability'
+    ? 'Read-only availability including hidden events, without event details. Ask for explicit IANA timezone and local from/to (YYYY-MM-DDTHH:mm). For ambiguous times ask which offset applies, then include ±HH:mm; for nonexistent times ask for a different time. Half-open range, max 168 hours. busy: boolean; free: maximal free intervals in requested timezone plus exact UTC boundaries. A snapshot, not a reservation. On errors never infer free time, retry automatically, split requests to evade quota, or fall back to ph26_read.'
     : 'Create one calendar event. Reuse operationId on retry. Local YYYY-MM-DDTHH:mm or inclusive all-day dates, IANA timezone. Does not grant visibility.',
-  annotations:{readOnlyHint:name==='ph26_read',destructiveHint:false,idempotentHint:true},
+  annotations:{readOnlyHint:name!=='ph26_create',destructiveHint:false,idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
     required:Object.keys(properties).filter(k=>k!=='cursor')}
 }))
@@ -46,6 +51,10 @@ function validEvent(e,output=false){
 }
 function build(name,a){
   if(!Object.hasOwn(props,name))return null
+  if(name==='ph26_availability'){
+    const input=availabilityInput(a)
+    return input?{url:availabilityEndpoint,method:'POST',body:JSON.stringify(input),headers:{'Content-Type':'application/json'}}:null
+  }
   const keys=Object.keys(props[name]).filter(k=>k!=='cursor'||a?.cursor!==undefined)
   if(!exact(a,keys)||!zone(a.timezone))return null
   if(name==='ph26_read'){
@@ -81,7 +90,7 @@ async function boundedJSON(message,limit){
     text+=decoder.decode(value,{stream:true})
   }
 }
-function adapter(transport){
+export function adapter(transport){
   return {async fetch(req,env={}){
     const url=new URL(req.url)
     if(url.pathname!=='/mcp'||url.search||req.method!=='POST')return new Response(null,{status:404})
@@ -95,7 +104,8 @@ function adapter(transport){
     const uid=req.headers.get('oai-authenticated-user-id')?.trim()
     if(!uid||uid.includes(','))return fail(401)
     const request=m.method==='tools/call'&&build(m.params?.name,m.params?.arguments)
-    if(!request)return fail(400)
+    if(!request)return m.method==='tools/call'&&m.params?.name==='ph26_availability'
+      ?done({status:400,error:'invalid_request',notice:'Уточните зону, даты, границы или смещение неоднозначного времени. Несуществующее время нужно заменить.'},true):fail(400)
     if(!env.GRANT||!transport)return fail(503)
     const {url:target,...options}=request
     options.headers.Authorization='Bearer '+env.GRANT
@@ -104,12 +114,17 @@ function adapter(transport){
       const r=await transport(target,{...options,signal:ac.signal,redirect:'manual',credentials:'omit',cache:'no-store'})
       if(r.redirected||(r.url&&r.url!==target))return fail(503)
       if([400,401,403,409,429,503].includes(r.status))return fail(r.status)
-      const post=options.method==='POST'
+      const availability=target===availabilityEndpoint
+      const post=options.method==='POST'&&!availability
       if((r.status!==200&&!(post&&r.status===201))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,128*1024)
       const encoded=JSON.stringify(data)
       if(encoded.includes(env.GRANT))return fail(503)
+      if(availability){
+        const result=availabilityOutput(data,JSON.parse(options.body))
+        return result?done(result):fail(503)
+      }
       if(post){
         if(!exact(data,['id'])||typeof data.id!=='string'||!uuid.test(data.id))return fail(503)
         return done({status:r.status,id:data.id})

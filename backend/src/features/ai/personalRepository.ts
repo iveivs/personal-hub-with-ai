@@ -1,12 +1,17 @@
 import { hashToken } from '../../auth/sessionRepository';
-import { FRESH_LOGIN_MS, MAX_TTL_MS } from './security';
+import { FRESH_LOGIN_MS } from './security';
+
+export const PERSONAL_DAYS=365;
+const lifetime=PERSONAL_DAYS*86400000;
+// A code granted under the seven-day prompt must never issue an annual grant.
+const codeHash=(code:string)=>hashToken('ph26:'+PERSONAL_DAYS+':'+code);
 
 export const active="user_id=? AND environment='personal' AND revoked_at IS NULL AND expires_at>?";
 const session="EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=? AND user_id=? AND revoked_at IS NULL AND expires_at>?)";
 
 export async function claimOnce(db:D1Database,user:string,body:{code:string;hash:string},now:number){
-  const id=crypto.randomUUID(),expires=now+MAX_TTL_MS;
-  const digest=await hashToken(body.code);
+  const id=crypto.randomUUID(),expires=now+lifetime;
+  const digest=await codeHash(body.code);
   const [issued]=await db.batch([
    db.prepare(`INSERT INTO ai_grants(id,user_id,environment,token_hash,label,scopes,created_at,expires_at,updated_at,request_id)
     SELECT ?,p.user_id,'personal',?,'PH26','["calendar.read","calendar.create"]',?,?,?,?
@@ -26,7 +31,7 @@ export async function startPair(db:D1Database,user:string,h:string,code:string,n
    db.prepare(`INSERT OR REPLACE INTO ph26_pending(user_id,session_hash,code_hash,expires)
     SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM ai_grants WHERE ${active})
     AND EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=? AND user_id=? AND revoked_at IS NULL AND expires_at>? AND created_at BETWEEN ? AND ?) RETURNING expires`)
-    .bind(user,h,await hashToken(code),now+300000,user,now,h,user,now,now-FRESH_LOGIN_MS,now)
+    .bind(user,h,await codeHash(code),now+300000,user,now,h,user,now,now-FRESH_LOGIN_MS,now)
   ]);
   return pending.results.length>0;
 }

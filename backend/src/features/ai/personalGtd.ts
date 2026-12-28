@@ -57,7 +57,7 @@ export function gtdRoutes(app:Hono<Env>,clock:()=>number){
   ]);
   if(!audit.results.length)return c.body(null,auth.results.length?429:401);
   const raw=rows.results.slice(0,q.limit),items=q.entity==='tasks'?raw.map(r=>mapTask(r as unknown as TaskRow)):raw;
-  const nextCursor=rows.results.length>q.limit?String(raw.at(-1)?.id):null;
+  const nextCursor=rows.results.length>q.limit?(raw.at(-1) as {id:string}).id:null;
   return c.json({entity:q.entity,items,nextCursor});
  });
  app.post('/gtd/change',async c=>{

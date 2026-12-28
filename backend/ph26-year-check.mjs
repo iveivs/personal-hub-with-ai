@@ -62,6 +62,8 @@ try{
  await migrate('migrations-ph26/0013_year.sql')
  assert.deepEqual(await snapshot(),before)
  assert.deepEqual(await objects(),schema)
+ // Current application management requires the additive #49 tables.
+ await migrate('migrations-ph26/0014_availability.sql')
  assert.deepEqual(await rows('PRAGMA foreign_key_check'),[])
  for(const name of ['ai_operations','ai_audit'])assert.ok((await rows('PRAGMA foreign_key_list('+name+')')).some(f=>f.table==='ai_grants'))
  const get=authorization=>call(read,{authorization})

@@ -10,6 +10,7 @@ import { availabilityRoutes } from './availabilityRoutes';
 import { availabilityEnabled,setAvailability } from './availabilityRepository';
 import { GrantRepository } from './grants';
 import { PERSONAL_DAYS, active, startPair, claimOnce, disconnect } from './personalRepository';
+import { gtdRoutes } from './personalGtd';
 import { changeRoutes } from './personalChanges';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -37,14 +38,17 @@ export function personalCalendar(clock=Date.now){
   const issued=await claimOnce(c.env.DB,c.env.PH26_OWNER!,body.data,clock());
   return issued?c.json(issued,201):c.body(null,401);
  });
- app.use('/calendar/*',async(c,next)=>{
+ const authenticate=async(c:Context<Env>,next:()=>Promise<void>)=>{
   const m=/^Bearer phai_owner\.([a-f0-9-]{36})\.([A-Za-z0-9_-]{43})$/.exec(c.req.header('Authorization')??'');
   if(!m||c.req.header('Cookie')!==undefined)return c.body(null,401);
   const p=await new GrantRepository(c.env.DB).authenticate(m[1],m[2],clock(),'personal');
   if(!p||p.userId!==c.env.PH26_OWNER)return c.body(null,401);
   c.set('integration',p);
   await next();
- });
+ };
+ app.use('/calendar/*',authenticate);
+ app.use('/gtd/*',authenticate);
+ gtdRoutes(app,clock);
  calendarRoutes(app,clock,true);
  changeRoutes(app,clock);
  availabilityRoutes(app,clock);
@@ -72,13 +76,13 @@ export function personalCalendar(clock=Date.now){
   const stop=form('stop','Отключить и отменить коды');
   if(!g){
    const pending=await db.prepare('SELECT 1 FROM ph26_pending WHERE user_id=? AND expires>?').bind(user,now).first();
-   return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На '+PERSONAL_DAYS+' суток без автопродления разрешить полное чтение, создание, изменение и удаление событий календаря для ChatGPT и Dot.</p>'+form('start?days='+PERSONAL_DAYS,'Разрешить и выдать новый код')+stop);
+   return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На '+PERSONAL_DAYS+' суток без автопродления разрешить полное чтение, создание, изменение и удаление событий календаря, задач, проектов и связанных GTD-записей для ChatGPT и Dot.</p>'+form('start?days='+PERSONAL_DAYS,'Разрешить и выдать новый код')+stop);
   }
   const enabled=await availabilityEnabled(db,g.id);
   const availability='<h2>Проверка занятости</h2><p>ChatGPT и Dot смогут узнавать свободное время с учётом всех событий, без передачи деталей в этой операции. Полное чтение доступно отдельно. Срок текущего подключения не меняется.</p><p>Доступ: '+(enabled?'разрешён':'запрещён')+'</p>'+
    form(enabled?'availability-disable':'availability-enable',enabled?'Запретить проверку занятости':'Разрешить проверку занятости','<input type="hidden" name="grant" value="'+esc(g.id)+'">');
   return page(c,'Подключено до '+new Date(g.expires_at).toISOString().slice(0,19).replace('T',' ')+' UTC. Без автопродления.'+stop+
-   '<p>ChatGPT и Dot имеют полный доступ к календарю. Ручная видимость отдельных событий больше не требуется.</p>'+availability);
+   '<p>ChatGPT и Dot имеют полный доступ к календарю и GTD (задачи, проекты, контексты, теги и заметки задач). Ручная видимость отдельных записей больше не требуется.</p>'+availability);
  });
  app.post('/manage/:choice',async c=>{
   const choice=c.req.param('choice');

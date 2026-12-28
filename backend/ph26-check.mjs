@@ -35,9 +35,9 @@ try{
  await db.prepare('INSERT INTO web_sessions VALUES(?,?,?,?,NULL)').bind(hash,'synthetic',now,now+600000).run()
  const owner=(path,body,origin=api)=>app.dispatchFetch(api+path,{method:body===undefined?'GET':'POST',redirect:'manual',
   headers:{cookie:'__Host-ph_session='+token,origin,'content-type':'application/x-www-form-urlencoded'},body})
- assert.equal((await owner(manage+'/start','','https://bad.invalid')).status,403)
+ assert.equal((await owner(manage+'/start?days=365','','https://bad.invalid')).status,403)
  assert.equal((await app.dispatchFetch(api+manage)).status,401)
- const code=(await (await owner(manage+'/start','')).text()).match(/<strong>([A-Z2-9]{12})<\/strong>/)?.[1]
+ const code=(await (await owner(manage+'/start?days=365','')).text()).match(/<strong>([A-Z2-9]{12})<\/strong>/)?.[1]
  assert.ok(code)
  const missing=runtime({script,bindings:{PH26_ENABLED:'true'},d1Databases:['PH26_SESSIONS']})
  try{

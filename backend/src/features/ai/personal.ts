@@ -7,7 +7,7 @@ import { hashToken } from '../../auth/sessionRepository';
 import { readJson } from '../../shared/http';
 import { calendarRoutes } from './calendarRoutes';
 import { GrantRepository } from './grants';
-import { active, startPair, claimOnce, disconnect, visibility } from './personalRepository';
+import { PERSONAL_DAYS, active, startPair, claimOnce, disconnect, visibility } from './personalRepository';
 import { CalendarRepository } from '../calendar/calendarRepository';
 import { occurrences, validDay } from '../../../../shared/calendar/model';
 
@@ -51,6 +51,8 @@ export function personalCalendar(clock=Date.now){
   await next();
  });
  app.post('/manage/start',async c=>{
+  // A stale 0.2.0 form offered only seven days.
+  if(new URL(c.req.url).search!=='?days='+PERSONAL_DAYS)return c.body(null,409);
   const user=owner(c),now=clock(),h=await hashToken(readSessionCookie(c)!);
   const code=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>alphabet[n%32]).join('');
   const issued=await startPair(c.env.DB,user,h,code,now);
@@ -67,7 +69,7 @@ export function personalCalendar(clock=Date.now){
   const stop=form('stop','Отключить и отменить коды');
   if(!g){
    const pending=await db.prepare('SELECT 1 FROM ph26_pending WHERE user_id=? AND expires>?').bind(user,now).first();
-   return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На 7 дней разрешить создание разовых событий и чтение только отмеченных экземпляров для ChatGPT и Dot.</p>'+form('start','Разрешить и выдать новый код')+stop);
+   return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На '+PERSONAL_DAYS+' суток без автопродления разрешить создание разовых событий и чтение только отмеченных экземпляров для ChatGPT и Dot.</p>'+form('start?days='+PERSONAL_DAYS,'Разрешить и выдать новый код')+stop);
   }
   const day=c.req.query('day')??new Date(now).toISOString().slice(0,10);
   if(!validDay(day))return c.body(null,400);
@@ -75,7 +77,7 @@ export function personalCalendar(clock=Date.now){
   if(after&&!z.uuid().safeParse(after).success)return c.body(null,400);
   const {items,nextCursor}=await new CalendarRepository(db,user).list(after,30);
   const visible=await db.prepare('SELECT series_id,version,ordinal FROM ai_visibility WHERE user_id=?').bind(user).all();
-  let html='Подключено до '+new Date(g.expires_at).toISOString()+stop+
+  let html='Подключено до '+new Date(g.expires_at).toISOString().slice(0,19).replace('T',' ')+' UTC. Без автопродления.'+stop+
    '<p>Откройте только нужные события. Будут видны название, время и часовой пояс. После изменения события потребуется новое согласие.</p><form><input type="date" name="day" value="'+esc(day)+'"><button>Показать день</button></form>';
   for(const s of items)for(const o of occurrences(s,day,day,s.draft.timezone)){
    const shown=visible.results.some(v=>v.series_id===s.id&&v.version===s.version&&v.ordinal===o.ordinal);

@@ -16,7 +16,13 @@ export function fixture(){
  const prepare=(query:string)=>({bind:(...args:SQLInputValue[])=>({
   first:async()=>sql.prepare(query).get(...args)??null,
   all:async()=>({results:sql.prepare(query).all(...args)}),
-  run:async()=>({meta:{changes:Number(sql.prepare(query).run(...args).changes)}}),
+  run:async()=>{
+   if(/^\s*SELECT\b/i.test(query)||/\bRETURNING\b/i.test(query)){
+    const results=sql.prepare(query).all(...args);
+    return {results,meta:{changes:/^\s*SELECT\b/i.test(query)?0:results.length}};
+   }
+   return {results:[],meta:{changes:Number(sql.prepare(query).run(...args).changes)}};
+  },
  })});
  const db={prepare,batch:async(statements:{run:()=>Promise<unknown>}[])=>{
   sql.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sql.exec('COMMIT');return results;}catch(error){sql.exec('ROLLBACK');throw error;}

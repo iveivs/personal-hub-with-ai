@@ -52,10 +52,14 @@ jobs:
         run: node ph26-calendar-check.mjs
       - name: PH26 full calendar bridge (synthetic transport)
         run: node ../integration/ph26/calendar-check.mjs
+      - name: Personal GTD (isolated synthetic D1)
+        run: node ph26-gtd-check.mjs
+      - name: PH26 GTD bridge (synthetic transport)
+        run: node ../integration/ph26/gtd-check.mjs
       - name: Build PH26 Site bundle (no upload)
         run: |
-          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.3.1.mjs"
-          test -s "$RUNNER_TEMP/ph26-bridge-0.3.1.mjs"
-          node --check "$RUNNER_TEMP/ph26-bridge-0.3.1.mjs"
+          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.4.0.mjs"
+          test -s "$RUNNER_TEMP/ph26-bridge-0.4.0.mjs"
+          node --check "$RUNNER_TEMP/ph26-bridge-0.4.0.mjs"
       - name: Audit
         run: npm audit --audit-level=high

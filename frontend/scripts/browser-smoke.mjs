@@ -317,6 +317,17 @@ async function remoteSmoke(){
   await waitFor(()=>evaluate('!!document.querySelector("main table")'),'finance trend table');
   await click('График');
   await waitFor(()=>evaluate('!document.querySelector("main table")'),'finance trend graph');
+  await evaluate('document.querySelector("#finance-advanced summary").click()');
+  await evaluate('(()=>{const el=document.querySelector("#finance-advanced select");el.value="correction";el.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await fill('#finance-advanced input[required]:not([type="date"])','Сверка');
+  await fill('#finance-advanced input[inputmode="decimal"]','-5,00');
+  await evaluate('document.querySelector("#finance-advanced button[type=submit]").click()');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main div[class*=record]")).some(e=>e.textContent.includes("Сверка"))'),'finance correction saved');
+  await evaluate('Array.from(document.querySelectorAll("main div[class*=record]")).find(e=>e.textContent.includes("Сверка")).querySelector("button").click()');
+  await waitFor(()=>evaluate('document.querySelector("#finance-advanced input[inputmode=decimal]")?.value==="-5"'),'finance correction edit');
+  await fill('#finance-advanced input[inputmode="decimal"]','-6,00');
+  await evaluate('document.querySelector("#finance-advanced button[type=submit]").click()');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main div[class*=record]")).some(e=>e.textContent.includes("Сверка")&&e.textContent.includes("6"))'),'finance correction edited');
   await calendarSmoke(true);
   await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes("Ещё")).click()');
   await click('Выйти');

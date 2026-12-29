@@ -277,6 +277,7 @@ async function remoteSmoke(){
   await waitFor(()=>evaluate('!!document.querySelector(\'input[aria-label="Название тренировки"]\')'),'remote sport ready');
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent==="Новая тренировка").click()');
   await fill('input[aria-label="Название тренировки"]','Серверная тренировка');
+  await fill('input[aria-label="Группы мышц"]','Спина');
   await fill('input[aria-label="Продолжительность, мин"]','60');
   await click('Добавить упражнение');
   await fill('input[aria-label="Упражнение 1"]','Жим');
@@ -525,6 +526,7 @@ try {
   await waitFor(() => evaluate('document.querySelector("main h1")?.textContent.includes("Спорт")'), 'sport page');
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent==="Новая тренировка").click()');
   await fill('input[aria-label="Название тренировки"]', 'Тестовая тренировка');
+  await fill('input[aria-label="Группы мышц"]','Спина');
   await fill('input[aria-label="Продолжительность, мин"]', '60');
   await clickText('Добавить упражнение');
   await fill('input[aria-label="Упражнение 1"]', 'Жим');

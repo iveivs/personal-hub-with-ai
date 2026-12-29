@@ -9,6 +9,8 @@ const calendar=[];
 let failCalendarCreate=true;
 const diaries={sleep:[],meals:[],workouts:[],finance:[]};
 const metrics=new Map();
+const sleepRatings=new Map();
+let sleepGoal={minutes:null,version:null};
 const contexts=[{id:'context-1',name:'@везде',version:1}];
 const dist=resolve('dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
@@ -61,12 +63,24 @@ const server=createServer(async(req,res)=>{
     return json(res,calendar[index]);
    }
 
+   if(kind==='sleep'&&id==='ratings'){
+    if(!action&&method==='GET')return json(res,{items:[...sleepRatings.values()],nextCursor:null});
+    if(action&&method==='PUT'){
+     const draft=await body(req),previous=sleepRatings.get(action);
+     if(draft.version!==(previous?.version??null))return json(res,{error:'conflict'},409);
+     const row={day:action,rating:draft.rating,version:++version};sleepRatings.set(action,row);return json(res,row);
+    }
+   }
+   if(kind==='sleep'&&id==='goal'){
+    if(method==='GET')return json(res,sleepGoal);
+    if(method==='PUT'){const draft=await body(req);if(draft.version!==sleepGoal.version)return json(res,{error:'conflict'},409);sleepGoal={minutes:draft.minutes,version:++version};return json(res,sleepGoal);}
+   }
    if(Object.hasOwn(diaries,kind)){
     const list=diaries[kind];
     const convert=draft=>{
      if(kind==='sleep'){
       const wall=ms=>{const d=new Date(ms),parts=new Intl.DateTimeFormat('en-CA',{timeZone:draft.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const get=t=>parts.find(p=>p.type===t)?.value;return get('year')+'-'+get('month')+'-'+get('day')+'T'+get('hour')+':'+get('minute');};
-      return {...draft,start:wall(draft.startMs),end:wall(draft.endMs),day:wall(draft.endMs).slice(0,10)};
+      return draft.startMs===null?{...draft,start:null,end:null}:{...draft,start:wall(draft.startMs),end:wall(draft.endMs),day:wall(draft.endMs).slice(0,10)};
      }
      return kind==='workouts'?{...draft,source:'manual',externalId:null}:draft;
     };

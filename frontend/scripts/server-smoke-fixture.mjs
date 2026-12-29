@@ -48,7 +48,7 @@ const server=createServer(async(req,res)=>{
    const [kind,id,action]=path.slice('/api/v1/'.length).split('/');
    if(kind==='finance'){
     if(id==='status')return json(res,{status:'active',generation:financeGeneration,operation:null,retentionUntil:null});
-    if(id==='ledger')return json(res,{generation:financeGeneration,revision:financeRevision,ledger});
+    if(id==='ledger'||id==='read')return json(res,{generation:financeGeneration,revision:financeRevision,ledger,nextCursor:null});
     if(id==='change'&&method==='POST'){const v=await body(req);if(v.revision!==financeRevision)return json(res,{error:'conflict'},409);for(const a of v.actions){if(a.kind==='trash'||a.kind==='restore'){const e=ledger.entries.find(e=>e.id===a.id);e.deleted=a.kind==='trash';}else {const xs=ledger[a.kind==='category'?'categories':a.kind==='entry'?'entries':'accounts'];const i=xs.findIndex(e=>e.id===a.data.id);if(i<0)xs.push(a.data);else xs[i]=a.data;}}return json(res,{revision:++financeRevision,replayed:false});}
    }
    if(kind==='calendar'){

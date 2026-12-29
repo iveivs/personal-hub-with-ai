@@ -70,6 +70,8 @@ jobs:
         run: node ph26-activity-check.mjs
       - name: PH26 activity bridge (synthetic transport)
         run: node ../integration/ph26/activity-check.mjs
+      - name: Finance local Workerd and two D1 bindings
+        run: node ph26-finance-check.mjs
       - name: PH26 finance bridge (synthetic transport)
         run: node ../integration/ph26/finance-check.mjs
       - name: Build PH26 Site bundle (no upload)

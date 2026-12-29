@@ -1,4 +1,5 @@
 import { afterEach } from 'vitest';
+import {createHash} from 'node:crypto';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { readFileSync,readdirSync } from 'node:fs';
 import { URL } from 'node:url';
@@ -32,12 +33,12 @@ export function fixture(){
  const fs=new DatabaseSync(':memory:');financeDatabase=fs;
  fs.exec(readFileSync(new URL('../../migrations-finance/0001_finance.sql',import.meta.url),'utf8'));
  const generation='11111111-1111-4111-8111-111111111111';
- const payload=JSON.stringify({accounts:[],categories:[],entries:[],obligations:[],estimates:[],defaultAccountId:null,receipts:{}});
- for(const user of ['a','b']){sql.prepare("INSERT INTO finance_control(user_id,generation,status) VALUES (?, ?, 'active')").run(user,generation);fs.prepare("INSERT INTO finance_state(user_id,generation,revision,payload) VALUES (?,?,0,?)").run(user,generation,payload);}
+ for(const [u,t] of [['a',a],['b',b]])sql.prepare('INSERT INTO web_sessions(token_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)').run(createHash('sha256').update(t).digest('hex'),u,1,2000);
+ for(const user of ['a','b']){sql.prepare("INSERT INTO finance_control(user_id,generation,status) VALUES (?, ?, 'active')").run(user,generation);fs.prepare("INSERT INTO finance_state(user_id,generation,revision) VALUES (?,?,0)").run(user,generation);}
  const financeDb=adapter(fs);
  const app=createApp({clock:()=>1000,verify:async(_db,token)=>token===a?{userId:'a',expiresAt:2000}:token===b?{userId:'b',expiresAt:2000}:null});
  const request=(path:string,method='GET',body?:unknown,token:string|null=a,source=origin)=>app.request(origin+'/api/v1'+path,{
   method,headers:{...(token?{Cookie:'__Host-ph_session='+token}:{}),Origin:source,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})
  },{DB:db,FINANCE_DB:financeDb,APP_ORIGIN:origin});
- return {request,sql,fs,generation};
+ return {request,sql,fs,generation,db,financeDb};
 }

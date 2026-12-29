@@ -157,10 +157,11 @@ export function adapter(transport){
     try{
       const r=await transport(target,{...options,signal:ac.signal,redirect:'manual',credentials:'omit',cache:'no-store'})
       if(r.redirected||(r.url&&r.url!==target))return fail(503)
+      if(r.status===409&&m.params.name==='ph26_finance_change'){const e=await boundedJSON(r,1024);return done({status:409,error:['possible_duplicate','invalid_reference','finance_locked','conflict'].includes(e?.error)?e.error:'conflict'},true)}
       if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_change','ph26_gtd_change','ph26_sleep_change','ph26_nutrition_change','ph26_activity_change','ph26_finance_purge'].includes(m.params.name)&&r.status===202))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_change','ph26_gtd_change','ph26_sleep_change','ph26_nutrition_change','ph26_activity_change','ph26_finance_purge','ph26_finance_change'].includes(m.params.name)&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,m.params.name.startsWith("ph26_finance_")?2*1024*1024:1024*1024)
       const encoded=JSON.stringify(data)

@@ -19,8 +19,7 @@ const statements=owners.map(id=>"INSERT INTO users(id,timezone,created_at,update
 for(const id of owners)statements.push("INSERT INTO finance_control(user_id,generation,status) VALUES ('"+id+"','"+generation+"','active');");
 for(let i=0;i<tokens.length;i++)statements.push("INSERT INTO web_sessions(token_hash,user_id,created_at,expires_at) VALUES ('"+hash(tokens[i])+"','"+owners[i===1?1:0]+"',"+(now-10000)+","+(i===2?now-1000:now+3600000)+");");
 execFileSync(process.execPath,[wrangler,'d1','execute','DB','--local','--config',config,'--persist-to',persist,'--command',statements.join(' ')],{env,stdio:'ignore'});
-const emptyFinance=JSON.stringify({accounts:[],categories:[],entries:[],obligations:[],estimates:[],defaultAccountId:null,receipts:{}});
-execFileSync(process.execPath,[wrangler,'d1','execute','FINANCE_DB','--local','--config',config,'--persist-to',persist,'--command',owners.map(id=>"INSERT INTO finance_state(user_id,generation,revision,payload) VALUES ('"+id+"','"+generation+"',0,'"+emptyFinance+"');").join(' ')],{env,stdio:'ignore'});
+execFileSync(process.execPath,[wrangler,'d1','execute','FINANCE_DB','--local','--config',config,'--persist-to',persist,'--command',owners.map(id=>"INSERT INTO finance_state(user_id,generation,revision) VALUES ('"+id+"','"+generation+"',0);").join(' ')],{env,stdio:'ignore'});
 const worker=spawn(process.execPath,[wrangler,'dev','--local','--config',config,'--local-protocol','https','--port','8790','--ip','127.0.0.1','--persist-to',persist,'--var','APP_ORIGIN:'+origin],{stdio:'inherit',env});
 let exited=false;worker.once('exit',()=>{exited=true;});
 function req(path,{token,method='GET',body,source}={}){
@@ -120,7 +119,9 @@ try{
  assert.equal((await call('/finance/ledger','GET',undefined,b)).ledger.entries.length,0);
  await change(1,[{kind:'entry',data:{...entry,amountMinor:12450}}],secondDevice);
  assert.equal((await call('/finance/ledger')).ledger.entries[0].amountMinor,12450);
- await change(2,[{kind:'trash',id:entry.id}]);
+ const trash={generation,revision:2,key:randomUUID(),actions:[{kind:'trash',id:entry.id}]};
+ const preview=await call('/finance/change','POST',trash,a,202);
+ await call('/finance/change','POST',{...trash,confirmationToken:preview.confirmationToken},a);
  assert.equal((await call('/finance/ledger')).ledger.entries[0].deleted,true);
  await change(3,[{kind:'restore',id:entry.id}]);
  assert.equal((await call('/finance/ledger')).ledger.entries[0].deleted,false);

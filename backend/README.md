@@ -93,3 +93,6 @@ POST на тот же путь принимает UUID Idempotency-Key и JSON t
 
 ### Сон 0.5.0 (#64)
 [Контракт сна, daily rating, цель, PH26 и миграции 0017/0018](../docs/release-0.5.0.md). Старые интервалы и quality сохраняются; duration-only и оценки отдельно.
+
+### PersonalHub 0.6.0 — nutrition
+See [release/API contract](../docs/release-0.6.0.md): meals positions, product snapshots, optional goals, completeness, REST and owner-only PH26. Migrations 0019/0020; workout schema unchanged.

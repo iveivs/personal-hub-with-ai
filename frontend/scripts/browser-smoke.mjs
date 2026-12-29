@@ -329,8 +329,10 @@ try {
     socket.addEventListener('open', resolve, { once: true });
     socket.addEventListener('error', reject, { once: true });
   });
+  let nutritionDialog=false;
   socket.addEventListener('message', event => {
     const message = JSON.parse(event.data);
+    if(message.method==='Page.javascriptDialogOpening'&&nutritionDialog){nutritionDialog=false;void command('Page.handleJavaScriptDialog',{accept:true});return;}
     const task = pending.get(message.id);
     if (!task) return;
     clearTimeout(task.timeout);
@@ -512,7 +514,9 @@ try {
   await waitFor(() => evaluate('document.querySelector("main").textContent.includes("350 ккал")'), 'meal updated');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
   await screenshot('mobile-nutrition');
+  nutritionDialog=true;
   await clickText('В корзину');
+  assert.equal(nutritionDialog,false);
   await waitFor(() => evaluate('document.querySelector("main").textContent.includes("За этот день записей нет")'), 'meal deleted');
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent.includes("Корзина")).click()');
   await clickText('Восстановить приём пищи');

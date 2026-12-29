@@ -30,7 +30,7 @@ export const gtdTools=[
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 const exact=(x,keys)=>isObj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k))
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-function matches(schema,x){
+export function matches(schema,x){
  if(schema.oneOf)return schema.oneOf.filter(s=>matches(s,x)).length===1
  const type=x===null?'null':Array.isArray(x)?'array':Number.isInteger(x)?'integer':typeof x
  if(!(Array.isArray(schema.type)?schema.type:[schema.type]).includes(type))return false

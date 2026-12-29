@@ -89,3 +89,7 @@ POST на тот же путь принимает UUID Idempotency-Key и JSON t
 
 ### PH26 GTD (кандидат #58, 0.4.0)
 Персональные POST /api/v1/ph26/gtd/read и /gtd/change: [схемы, доменные операции, подтверждения и выпуск](../docs/release-0.4.0.md). Не изменяет browser API и тестовые AI grants.
+
+
+### Сон 0.5.0 (#64)
+[Контракт сна, daily rating, цель, PH26 и миграции 0017/0018](../docs/release-0.5.0.md). Старые интервалы и quality сохраняются; duration-only и оценки отдельно.

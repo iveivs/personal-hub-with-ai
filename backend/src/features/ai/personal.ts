@@ -10,6 +10,7 @@ import { availabilityRoutes } from './availabilityRoutes';
 import { availabilityEnabled,setAvailability } from './availabilityRepository';
 import { GrantRepository } from './grants';
 import { PERSONAL_DAYS, active, startPair, claimOnce, disconnect } from './personalRepository';
+import {personalSleepRoutes} from './personalSleep';
 import { gtdRoutes } from './personalGtd';
 import { changeRoutes } from './personalChanges';
 
@@ -48,6 +49,8 @@ export function personalCalendar(clock=Date.now){
  };
  app.use('/calendar/*',authenticate);
  app.use('/gtd/*',authenticate);
+ app.use('/sleep/*',authenticate);
+ personalSleepRoutes(app,clock);
  gtdRoutes(app,clock);
  calendarRoutes(app,clock,true);
  changeRoutes(app,clock);
@@ -76,13 +79,13 @@ export function personalCalendar(clock=Date.now){
   const stop=form('stop','Отключить и отменить коды');
   if(!g){
    const pending=await db.prepare('SELECT 1 FROM ph26_pending WHERE user_id=? AND expires>?').bind(user,now).first();
-   return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На '+PERSONAL_DAYS+' суток без автопродления разрешить полное чтение, создание, изменение и удаление событий календаря, задач, проектов и связанных GTD-записей для ChatGPT и Dot.</p>'+form('start?days='+PERSONAL_DAYS,'Разрешить и выдать новый код')+stop);
+   return page(c,(pending?'Код выдан. Доступ пока закрыт.':'Отключено.')+'<p>На '+PERSONAL_DAYS+' суток без автопродления разрешить полное чтение, создание, изменение и удаление событий календаря, задач, проектов и связанных GTD-записей и сна для ChatGPT и Dot.</p>'+form('start?days='+PERSONAL_DAYS,'Разрешить и выдать новый код')+stop);
   }
   const enabled=await availabilityEnabled(db,g.id);
   const availability='<h2>Проверка занятости</h2><p>ChatGPT и Dot смогут узнавать свободное время с учётом всех событий, без передачи деталей в этой операции. Полное чтение доступно отдельно. Срок текущего подключения не меняется.</p><p>Доступ: '+(enabled?'разрешён':'запрещён')+'</p>'+
    form(enabled?'availability-disable':'availability-enable',enabled?'Запретить проверку занятости':'Разрешить проверку занятости','<input type="hidden" name="grant" value="'+esc(g.id)+'">');
   return page(c,'Подключено до '+new Date(g.expires_at).toISOString().slice(0,19).replace('T',' ')+' UTC. Без автопродления.'+stop+
-   '<p>ChatGPT и Dot имеют полный доступ к календарю и GTD (задачи, проекты, контексты, теги и заметки задач). Ручная видимость отдельных записей больше не требуется.</p>'+availability);
+   '<p>ChatGPT и Dot имеют полный доступ к календарю и GTD (задачи, проекты, контексты, теги и заметки задач), а также дневнику сна. Ручная видимость отдельных записей больше не требуется.</p>'+availability);
  });
  app.post('/manage/:choice',async c=>{
   const choice=c.req.param('choice');

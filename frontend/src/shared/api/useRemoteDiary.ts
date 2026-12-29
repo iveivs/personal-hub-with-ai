@@ -11,6 +11,7 @@ export interface DiaryActions<E extends Identified,D>{
 }
 export function diaryError(e:unknown){
  if(e instanceof ApiError){
+  if(e.code==='sleep_duplicate')return 'Совпадающая запись уже есть. Проверь историю сна.';
   if(e.code==='sleep_overlap')return 'Этот отрезок пересекается с другой записью сна.';
   if(e.code==='timezone_changed')return 'Время этой записи относится к другому часовому поясу. Можно изменить заметку и оценку; для изменения времени вернись к исходному часовому поясу.';
   if(e.status===401)return 'Сессия истекла. Войди снова.';

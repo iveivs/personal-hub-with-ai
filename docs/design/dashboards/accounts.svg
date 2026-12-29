@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="name"><title id="name">Финансы. Продолжение при прокрутке</title><g font-family="Arial, sans-serif">
+<rect x="0" y="0" width="390" height="844" rx="0" fill="#f6f5f2" stroke="none"/>
+<text x="16" y="35" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Счета и платежи</text>
+<rect x="16" y="52" width="358" height="242" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="81" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Счета на 20 апреля</text>
+<text x="358" y="80" font-size="13" fill="#2f63d6" font-weight="600" text-anchor="end">История  ›</text>
+<rect x="32" y="94" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="124" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Карта</text>
+<text x="358" y="124" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">9 300 ₽</text>
+<rect x="32" y="142" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="172" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Наличные</text>
+<text x="358" y="172" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">1 700 ₽</text>
+<rect x="32" y="190" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="220" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Итого</text>
+<text x="358" y="220" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">11 000 ₽</text>
+<rect x="32" y="238" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="268" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Корректировка в остатке</text>
+<text x="358" y="268" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">+200 ₽</text>
+<rect x="16" y="310" width="358" height="290" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="339" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Обязательства апреля</text>
+<text x="358" y="338" font-size="13" fill="#2f63d6" font-weight="600" text-anchor="end"></text>
+<rect x="32" y="352" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="382" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">05 апр. · Связь · Оплачено</text>
+<text x="358" y="382" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">700 ₽</text>
+<rect x="32" y="400" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="430" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">23 апр. · Аренда · План</text>
+<text x="358" y="430" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">8 500 ₽</text>
+<rect x="32" y="448" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="478" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">26 апр. · Подписка · План</text>
+<text x="358" y="478" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">800 ₽</text>
+<rect x="32" y="496" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="526" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Всего по плану</text>
+<text x="358" y="526" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">10 000 ₽</text>
+<rect x="32" y="544" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="574" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Из них подписки</text>
+<text x="358" y="574" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">800 ₽</text>
+<text x="16" y="636" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Плановые платежи</text>
+<text x="16" y="665" font-size="15" fill="#1d1c1a" font-weight="400" text-anchor="start">Ещё 9 300 ₽ по графику в апреле.</text>
+<text x="16" y="695" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">В расходах учтена только оплата связи.</text>
+<text x="16" y="738" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Категории расходов</text>
+<rect x="0" y="760" width="390" height="84" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="760" width="390" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="39" y="795" font-size="24" fill="#6b6862" font-weight="600" text-anchor="middle">⌂</text>
+<text x="39" y="824" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">Сегодня</text>
+<text x="117" y="795" font-size="24" fill="#6b6862" font-weight="600" text-anchor="middle">▦</text>
+<text x="117" y="824" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">Календарь</text>
+<rect x="173" y="765" width="44" height="44" rx="12" fill="#2f63d6" stroke="none"/>
+<text x="195" y="795" font-size="24" fill="#ffffff" font-weight="600" text-anchor="middle">+</text>
+<text x="195" y="824" font-size="12" fill="#2f63d6" font-weight="600" text-anchor="middle">Добавить</text>
+<text x="273" y="795" font-size="24" fill="#6b6862" font-weight="600" text-anchor="middle">☑</text>
+<text x="273" y="824" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">Задачи</text>
+<rect x="328" y="772" width="46" height="30" rx="10" fill="#e5ecfb" stroke="none"/>
+<text x="351" y="795" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="middle">•••</text>
+<text x="351" y="824" font-size="12" fill="#2f63d6" font-weight="600" text-anchor="middle">Ещё</text>
+</g></svg>

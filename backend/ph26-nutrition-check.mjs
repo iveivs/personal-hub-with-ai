@@ -79,7 +79,8 @@ try{
  assert.equal(daily.summary.days,1);assert.equal(daily.days[0].positions,2);assert.equal(daily.days[0].totals.kcal.value,150);assert.equal(daily.days[0].totals.kcal.known,1);assert.equal(daily.summary.nutrients.kcal.averageComplete,null)
  await saved({kind:'goalSet',version:null,data:{kcal:200,protein:null,fat:null,carbs:null,mode:'maintain'}})
  await saved({kind:'daySet',day:data.date,version:null,complete:true})
- assert.equal((await result(await stats({period:'rolling7',anchor:'2027-01-05'}))).summary.days,1)
+ assert.equal((await result(await stats({period:'rolling7',anchor:'2027-01-05'}))).summary.days,2) // includes preserved 30 Dec record
+ assert.equal((await result(await stats({period:'rolling7',anchor:'2027-01-08'}))).summary.days,1) // excludes December, missing dates are not zero
  const edit={kind:'positionEdit',id:first.id,version:first.version,data:{...data,date:'2027-01-03',mealNo:2}},moveKey=crypto.randomUUID()
  const before=await rows('SELECT * FROM meals')
  const pending=await result(await mutate(edit,moveKey),202)

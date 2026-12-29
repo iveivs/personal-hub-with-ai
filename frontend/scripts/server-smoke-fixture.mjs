@@ -10,6 +10,8 @@ let failCalendarCreate=true;
 const diaries={sleep:[],meals:[],workouts:[],finance:[]};
 const metrics=new Map();
 const sleepRatings=new Map();
+const nutritionDays=new Map();
+let nutritionGoal={mode:'maintain',kcal:null,protein:null,fat:null,carbs:null,version:null};
 let sleepGoal={minutes:null,version:null};
 const contexts=[{id:'context-1',name:'@везде',version:1}];
 const dist=resolve('dist');
@@ -74,6 +76,16 @@ const server=createServer(async(req,res)=>{
    if(kind==='sleep'&&id==='goal'){
     if(method==='GET')return json(res,sleepGoal);
     if(method==='PUT'){const draft=await body(req);if(draft.version!==sleepGoal.version)return json(res,{error:'conflict'},409);sleepGoal={minutes:draft.minutes,version:++version};return json(res,sleepGoal);}
+   }
+   if(kind==='meals'&&id==='read'&&method==='POST'){
+    const q=await body(req);
+    if(q.kind==='goal')return json(res,{kind:q.kind,goal:nutritionGoal});
+    return json(res,{kind:q.kind,items:q.kind==='days'?[...nutritionDays.values()]:[],nextCursor:null});
+   }
+   if(kind==='meals'&&id==='change'&&method==='POST'){
+    const a=await body(req);
+    if(a.kind==='daySet'){const old=nutritionDays.get(a.day);if(a.version!==(old?.version??null))return json(res,{error:'conflict'},409);const row={day:a.day,complete:a.complete,version:++version};nutritionDays.set(a.day,row);return json(res,{action:a.kind,id:a.day,version:row.version});}
+    if(a.kind==='goalSet'){if(a.version!==nutritionGoal.version)return json(res,{error:'conflict'},409);nutritionGoal={...a.data,version:++version};return json(res,{action:a.kind,id:'goal',version:nutritionGoal.version});}
    }
    if(Object.hasOwn(diaries,kind)){
     const list=diaries[kind];

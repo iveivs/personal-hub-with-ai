@@ -1,35 +1,56 @@
-import {useState} from 'react';
+import {useState,type FormEvent} from 'react';
 import {PageHeading} from '../shared/ui/PageHeading';
 import {Button} from '../shared/ui/Button';
-import {MonthNavigator} from '../shared/ui/MonthNavigator';
-import {localDate} from '../shared/lib/dates';
 import {useFinance} from '../features/finance/model/FinanceProvider';
 import {FinanceForm} from '../features/finance/components/FinanceForm';
-import {FinanceSummary,FinanceCategories} from '../features/finance/components/FinanceSummary';
-import {financeMonth,formatMoney,categoryKey,type Direction} from '../features/finance/model/finance';
+import {formatMoney,parseMoney} from '../features/finance/model/finance';
+import {stats,cashflow,minimum,type FinancePeriod,type Ledger} from '../../../shared/finance/model';
+import {FinancePreviewPage} from './FinancePreviewPage';
 import styles from '../shared/ui/Diary.module.css';
+const periods:[FinancePeriod,string][]=[['week','Неделя'],['month','Месяц'],['quarter','Квартал'],['halfyear','Полугодие'],['year','Год'],['rolling7','7 дней'],['rolling30','30 дней'],['rolling90','90 дней'],['rolling180','180 дней'],['rolling365','365 дней'],['all','Всё']];
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export function FinancePage(){
- const state=useFinance(),today=localDate(),current=today.slice(0,7);
- const [month,setMonth]=useState(current),[direction,setDirection]=useState<Direction|'all'>('all'),[category,setCategory]=useState(''),[editing,setEditing]=useState<string|null>(null),[limit,setLimit]=useState(40);
- const entries=financeMonth(state.data.entries,month);
- const categories=[...new Map(entries.map(e=>[categoryKey(e.category),e.category])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
- const filtered=entries.filter(e=>(direction==='all'||e.direction===direction)&&(!category||categoryKey(e.category)===category));
- function changeMonth(value:string){setMonth(value);setCategory('');setEditing(null);setLimit(40);}
- return <section><PageHeading title="Финансы" icon="💰" description="Доходы, расходы и месячный баланс."/>
- <MonthNavigator month={month} current={current} available={state.data.entries.map(e=>e.date.slice(0,7))} onChange={changeMonth}/>
- <FinanceSummary entries={entries}/><p className={styles.muted}>Баланс — доходы минус расходы за выбранный месяц. Не остаток на счетах.</p>
- <details className={styles.panel} open><summary>Новая операция</summary><FinanceForm day={today} onSaved={day=>changeMonth(day.slice(0,7))}/></details>
- {state.error&&<p role="alert" className={styles.error}>{state.error}</p>}
- <FinanceCategories entries={entries}/>
- <div className={styles.panel}><h3>Операции за месяц</h3><div className={styles.fields}>
- <label className={styles.field}>Тип<select value={direction} onChange={e=>{setDirection(e.target.value as Direction|'all');setLimit(40);}}><option value="all">Все операции</option><option value="income">Доходы</option><option value="expense">Расходы</option></select></label>
- <label className={styles.field}>Категория<select value={category} onChange={e=>{setCategory(e.target.value);setLimit(40);}}><option value="">Все категории</option>{categories.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label></div>
- <p className={styles.muted}>Показано {Math.min(limit,filtered.length)} из {filtered.length}</p>
- {!filtered.length&&<p>Нет операций по выбранным фильтрам.</p>}
- {filtered.slice(0,limit).map(e=><div className={styles.record} key={e.id}>{editing===e.id?<FinanceForm entry={e} day={e.date} onDone={()=>setEditing(null)} onSaved={day=>changeMonth(day.slice(0,7))}/>:<>
- <strong>{e.title} · {e.direction==='expense'?'−':'+'}{formatMoney(e.amountMinor)}</strong><p>{e.date} · {e.category}</p>{e.notes&&<p>{e.notes}</p>}
- <div className={styles.actions}><Button size="sm" onClick={()=>setEditing(e.id)}>Изменить операцию</Button><Button size="sm" variant="danger" onClick={()=>state.remove(e.id)}>В корзину</Button></div></>}</div>)}
- {filtered.length>limit&&<Button onClick={()=>setLimit(n=>n+40)}>Показать ещё</Button>}</div>
- {!!state.data.trash.length&&<details className={styles.panel}><summary>Корзина ({state.data.trash.length})</summary>{state.data.trash.map(e=><div className={styles.record} key={e.id}>{e.date} · {e.title} · {formatMoney(e.amountMinor)} <Button size="sm" onClick={()=>state.restore(e.id)}>Восстановить операцию</Button></div>)}</details>}
- </section>;
+ const state=useFinance();
+ if(!state.change)return <FinancePreviewPage/>;
+ return <Dashboard/>;
+}
+function Dashboard(){
+ const state=useFinance(),l=state.ledger;
+ const [period,setPeriod]=useState<FinancePeriod>('month'),[anchor,setAnchor]=useState(today),[account,setAccount]=useState(''),[category,setCategory]=useState(''),[pupil,setPupil]=useState(''),[day,setDay]=useState(''),[error,setError]=useState(''),[confirmation,setConfirmation]=useState<{operation:string;token:string}|null>(null),[operation,setOperation]=useState(state.operation??''),[editing,setEditing]=useState<string|null>(null);
+ const [accountName,setAccountName]=useState(''),[opening,setOpening]=useState(''),[accountKind,setAccountKind]=useState<'card'|'cash'|'other'>('card');
+ async function purge(phase:string){
+  setError('');
+  try{
+   if(phase==='prepare'){const out=await state.purge!({phase});setConfirmation({operation:String(out.operation),token:String(out.token)});setOperation(String(out.operation));}
+   else if(phase==='confirm'&&confirmation){await state.purge!({phase,...confirmation});setConfirmation(null);}
+   else await state.purge!({phase,operation});
+  }catch{setError('Сервер не подтвердил действие. Проверь статус; не начинай новую операцию удаления.');}
+ }
+ if(!l)return <section><PageHeading title="Финансы" icon="💰"/><p>{state.status==='purged'?'Финансовые записи удалены. Восстановление средствами приложения невозможно.':'Финансовый модуль заблокирован.'}</p>{state.retentionUntil&&<p>История восстановления D1 может сохраняться до {new Date(state.retentionUntil).toLocaleString('ru-RU')}.</p>}<label>Идентификатор операции<input value={operation} onChange={e=>setOperation(e.target.value)}/></label>{state.status==='purged'?<Button onClick={()=>void purge('startNew')} disabled={!operation}>Начать новый финансовый учёт</Button>:<Button onClick={()=>void purge('retry')} disabled={!operation}>Повторить завершение удаления</Button>}{error&&<p role="alert">{error}</p>}</section>;
+ const ledger:Ledger={...l,receipts:{}},s=stats(ledger,period,anchor,account||undefined),baseline=minimum(ledger,today());
+ const rows=l.entries.filter(e=>!e.deleted&&(!s.range.from||e.day>=s.range.from)&&(!s.range.to||e.day<=s.range.to)&&(!account||e.accountId===account||e.toAccountId===account)&&(!category||e.categoryId===category)&&(!pupil||e.pupil===pupil)&&(!day||e.day===day)).sort((a,b)=>b.day.localeCompare(a.day));
+ const groups=new Map<string,number>();for(const e of rows){const f=cashflow(e,l.entries,account||undefined),label=l.categories.find(c=>c.id===e.categoryId)?.name??'Прочее';groups.set(label,(groups.get(label)??0)+f.expense);}
+ const max=Math.max(1,...s.trend.map(d=>Math.max(Math.abs(d.income),Math.abs(d.expense))));
+ async function addAccount(e:FormEvent){e.preventDefault();try{const id=crypto.randomUUID(),amount=opening?Math.round(Number(opening.replace(',','.'))*100):null;if(amount!==null&&!Number.isSafeInteger(amount))throw Error();if(await state.change!([{kind:'account',data:{id,name:accountName,kind:accountKind,openingMinor:amount,openingDay:today()}},...(!l?.defaultAccountId?[{kind:'defaultAccount',id}]:[])])){setAccountName('');setOpening('');}}catch{setError('Проверь начальный баланс.');}}
+ return <section><PageHeading title="Финансы" icon="💰"/>
+ <div className={styles.panel}><div className={styles.fields}><label className={styles.field}>Период<select value={period} onChange={e=>{setPeriod(e.target.value as FinancePeriod);setDay('');}}>{periods.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label><label className={styles.field}>Дата<input type="date" value={anchor} onChange={e=>{if(e.target.value)setAnchor(e.target.value);}}/></label><label className={styles.field}>Счёт<select value={account} onChange={e=>setAccount(e.target.value)}><option value="">Все счета</option>{l.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label></div>
+ <div className={styles.fields}><div>Доходы <strong>{formatMoney(s.income)}</strong></div><div>Расходы <strong>{formatMoney(s.expense)}</strong></div><div>Денежный поток <strong>{formatMoney(s.net)}</strong></div></div>
+ <h3>Динамика</h3>{s.trend.length?s.trend.map(d=><button key={d.day} type="button" aria-pressed={day===d.day} onClick={()=>setDay(day===d.day?'':d.day)} style={{display:'block',width:'100%',textAlign:'left',marginBlock:8}}>{d.day} · {formatMoney(d.income)} / {formatMoney(d.expense)}<span style={{display:'block',width:Math.abs(d.income)/max*100+'%',height:6,background:'#27805b'}}/><span style={{display:'block',width:Math.abs(d.expense)/max*100+'%',height:6,background:'#c45c49'}}/></button>):<p>Нет операций.</p>}
+ <h3>Финансовый минимум текущего месяца</h3><p>{baseline.required===null?'Пока неизвестен':formatMoney(baseline.required)}</p><p>Доходы: {formatMoney(baseline.received)} · Не хватает: {baseline.shortfall===null?'Неизвестно':formatMoney(baseline.shortfall)}</p><h3>Остатки на счетах</h3>{s.balances.map(a=><p key={a.id}>{l.accounts.find(x=>x.id===a.id)?.name}: {a.balanceMinor===null?'Неизвестен':formatMoney(a.balanceMinor)}</p>)}</div>
+ <details className={styles.panel} open={!l.accounts.length}><summary>Счета</summary><form onSubmit={addAccount} className={styles.form}><label className={styles.field}>Название<input required value={accountName} onChange={e=>setAccountName(e.target.value)}/></label><label className={styles.field}>Тип<select value={accountKind} onChange={e=>setAccountKind(e.target.value as typeof accountKind)}><option value="card">Карта</option><option value="cash">Наличные</option><option value="other">Другой</option></select></label><label className={styles.field}>Начальный остаток (необязательно), ₽<input inputMode="decimal" value={opening} onChange={e=>setOpening(e.target.value)}/></label><Button type="submit">Добавить счёт</Button></form><label className={styles.field}>Счёт по умолчанию<select value={l.defaultAccountId??''} onChange={e=>void state.change!([{kind:'defaultAccount',id:e.target.value||null}])}><option value="">Не выбран</option>{l.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label></details>
+ <details className={styles.panel} open><summary>Новая операция</summary><FinanceForm day={today()}/></details>
+ <Advanced/>
+ <div className={styles.panel}><h3>Операции</h3><label className={styles.field}>Категория<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Все</option>{l.categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label><label className={styles.field}>Ученик<select value={pupil} onChange={e=>setPupil(e.target.value)}><option value="">Все</option>{[...new Set(l.entries.map(e=>e.pupil).filter(Boolean))].map(p=><option key={p}>{p}</option>)}</select></label>{day&&<Button onClick={()=>setDay('')}>Все даты</Button>}{[...groups].map(([n,v])=><p key={n}>{n}: {formatMoney(v)}</p>)}{rows.map(e=><div className={styles.record} key={e.id}>{editing===e.id&&state.data.entries.some(x=>x.id===e.id)?<FinanceForm day={e.day} entry={state.data.entries.find(x=>x.id===e.id)} onDone={()=>setEditing(null)}/>:<><strong>{e.title} · {formatMoney(e.amountMinor)}</strong><p>{e.day} {e.time??''} · {e.kind} · {l.accounts.find(a=>a.id===e.accountId)?.name}</p>{(e.kind==='income'||e.kind==='expense')&&<Button size="sm" onClick={()=>setEditing(e.id)}>Изменить операцию</Button>}<Button variant="danger" size="sm" onClick={()=>void state.remove(e.id)}>В корзину</Button></>}</div>)}</div>
+ <details className={styles.panel}><summary>Корзина{l.entries.some(e=>e.deleted)?' ('+l.entries.filter(e=>e.deleted).length+')':''}</summary>{l.entries.filter(e=>e.deleted).map(e=><p key={e.id}>{e.title} · {formatMoney(e.amountMinor)} <Button onClick={()=>void state.restore(e.id)}>Восстановить операцию</Button></p>)}</details>
+ <details className={styles.panel}><summary>Настройки · Экстренное удаление</summary><p>Удаляет все финансовые данные, включая корзину. Облачная история D1 может сохраняться до 7 дней. Остальные модули не затрагиваются.</p>{confirmation?<><p>Подтверди окончательно: удалить все финансовые данные?</p><Button variant="danger" onClick={()=>void purge('confirm')}>Да, удалить всё без восстановления</Button><Button onClick={()=>setConfirmation(null)}>Отмена</Button></>:<Button variant="danger" onClick={()=>void purge('prepare')}>Подготовить экстренное удаление</Button>}</details>
+ {(state.error||error)&&<p role="alert">{state.error||error}</p>}</section>;
+}
+function Advanced(){
+ const state=useFinance(),l=state.ledger!;
+ const [kind,setKind]=useState('transfer'),[name,setName]=useState(''),[amount,setAmount]=useState(''),[account,setAccount]=useState(''),[target,setTarget]=useState(''),[related,setRelated]=useState(''),[day,setDay]=useState(today),[error,setError]=useState('');
+ async function submit(e:FormEvent){e.preventDefault();try{const n=parseMoney(amount),id=crypto.randomUUID(),base={id,title:name,day,time:null,timezone:'Europe/Moscow',amountMinor:n,accountId:account||l.defaultAccountId,source:'manual',notes:'',deleted:false};
+ const action=kind==='obligation'?{kind,data:{id,name,amountMinor:n,nextDay:day,endDay:null,interval:'month',mandatory:true,active:true}}:kind==='estimate'?{kind,data:{id,name,month:day.slice(0,7),amountMinor:n}}:{kind:'entry',data:{...base,kind,...(kind==='transfer'?{toAccountId:target}:kind==='refund'?{relatedId:related}:{})}};
+ if(await state.change!([action])){setName('');setAmount('');}
+ }catch{setError('Проверь данные.');}}
+ return <details className={styles.panel}><summary>Переводы, возвраты, обязательства</summary><form onSubmit={submit} className={styles.form}><label className={styles.field}>Тип<select value={kind} onChange={e=>setKind(e.target.value)}><option value="transfer">Перевод</option><option value="refund">Возврат</option><option value="correction">Корректировка</option><option value="obligation">Регулярный платёж</option><option value="estimate">Оценка необходимых расходов</option></select></label><label className={styles.field}>Название<input required value={name} onChange={e=>setName(e.target.value)}/></label><label className={styles.field}>Сумма, ₽<input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></label><label className={styles.field}>Дата<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>{!['obligation','estimate'].includes(kind)&&<label className={styles.field}>Счёт<select value={account} onChange={e=>setAccount(e.target.value)}><option value="">По умолчанию</option>{l.accounts.map(a=><option value={a.id} key={a.id}>{a.name}</option>)}</select></label>}{kind==='transfer'&&<label className={styles.field}>На счёт<select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Выбери</option>{l.accounts.map(a=><option value={a.id} key={a.id}>{a.name}</option>)}</select></label>}{kind==='refund'&&<label className={styles.field}>Исходная операция<select value={related} onChange={e=>setRelated(e.target.value)}><option value="">Выбери</option>{l.entries.filter(e=>!e.deleted&&(e.kind==='income'||e.kind==='expense')).map(e=><option key={e.id} value={e.id}>{e.title} · {formatMoney(e.amountMinor)}</option>)}</select></label>}<Button type="submit">Сохранить</Button>{error&&<p role="alert">{error}</p>}</form>{l.obligations.map(o=><p key={o.id}>{o.name} · {formatMoney(o.amountMinor)} · {o.nextDay}</p>)}{l.estimates.map(o=><p key={o.id}>{o.name} · {formatMoney(o.amountMinor)} · {o.month}</p>)}</details>;
 }

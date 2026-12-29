@@ -9,6 +9,8 @@ const calendar=[];
 let failCalendarCreate=true;
 const diaries={sleep:[],meals:[],workouts:[],finance:[]};
 const metrics=new Map();
+const financeGeneration=crypto.randomUUID();let financeRevision=0;
+const ledger={accounts:[{id:"synthetic-card",name:"Тестовый счёт",kind:"card",openingMinor:null,openingDay:"2026-01-01"}],categories:[],entries:[],obligations:[],estimates:[],defaultAccountId:"synthetic-card"};
 const sleepRatings=new Map();
 const nutritionDays=new Map();
 let nutritionGoal={mode:'maintain',kcal:null,protein:null,fat:null,carbs:null,version:null};
@@ -44,6 +46,11 @@ const server=createServer(async(req,res)=>{
     Object.assign(task,draft,{version:++version});return json(res,task);
    }
    const [kind,id,action]=path.slice('/api/v1/'.length).split('/');
+   if(kind==='finance'){
+    if(id==='status')return json(res,{status:'active',generation:financeGeneration,operation:null,retentionUntil:null});
+    if(id==='ledger')return json(res,{generation:financeGeneration,revision:financeRevision,ledger});
+    if(id==='change'&&method==='POST'){const v=await body(req);if(v.revision!==financeRevision)return json(res,{error:'conflict'},409);for(const a of v.actions){if(a.kind==='trash'||a.kind==='restore'){const e=ledger.entries.find(e=>e.id===a.id);e.deleted=a.kind==='trash';}else {const xs=ledger[a.kind==='category'?'categories':a.kind==='entry'?'entries':'accounts'];const i=xs.findIndex(e=>e.id===a.data.id);if(i<0)xs.push(a.data);else xs[i]=a.data;}}return json(res,{revision:++financeRevision,replayed:false});}
+   }
    if(kind==='calendar'){
     if(!id&&method==='GET')return json(res,{items:calendar,nextCursor:null});
     if(!id&&method==='POST'){

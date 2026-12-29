@@ -11,6 +11,7 @@ import { availabilityEnabled,setAvailability } from './availabilityRepository';
 import { GrantRepository } from './grants';
 import { PERSONAL_DAYS, active, startPair, claimOnce, disconnect } from './personalRepository';
 import {personalActivityRoutes} from './personalActivity';
+import {ledgerRoutes} from '../finance/ledgerRoutes';
 import {personalNutritionRoutes} from './personalNutrition';
 import {personalSleepRoutes} from './personalSleep';
 import { gtdRoutes } from './personalGtd';
@@ -54,6 +55,8 @@ export function personalCalendar(clock=Date.now){
  app.use('/sleep/*',authenticate);
  app.use('/nutrition/*',authenticate);
  app.use('/activity/*',authenticate);
+ app.use('/finance/*',authenticate);
+ app.route('/finance',ledgerRoutes(clock,true));
  personalSleepRoutes(app,clock);
  personalNutritionRoutes(app,clock);
  personalActivityRoutes(app,clock);

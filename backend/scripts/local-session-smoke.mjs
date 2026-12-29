@@ -14,9 +14,13 @@ const owners=[randomUUID(),randomUUID()],tokens=Array.from({length:4},()=>random
 const hash=token=>createHash('sha256').update(token).digest('hex');
 // All interpolated values here are generated UUIDs, hex hashes or integers.
 // Only the local DB is seeded; no plaintext session token enters SQL.
+const generation=randomUUID();
 const statements=owners.map(id=>"INSERT INTO users(id,timezone,created_at,updated_at) VALUES ('"+id+"','UTC',"+now+","+now+");");
+for(const id of owners)statements.push("INSERT INTO finance_control(user_id,generation,status) VALUES ('"+id+"','"+generation+"','active');");
 for(let i=0;i<tokens.length;i++)statements.push("INSERT INTO web_sessions(token_hash,user_id,created_at,expires_at) VALUES ('"+hash(tokens[i])+"','"+owners[i===1?1:0]+"',"+(now-10000)+","+(i===2?now-1000:now+3600000)+");");
 execFileSync(process.execPath,[wrangler,'d1','execute','DB','--local','--config',config,'--persist-to',persist,'--command',statements.join(' ')],{env,stdio:'ignore'});
+const emptyFinance=JSON.stringify({accounts:[],categories:[],entries:[],obligations:[],estimates:[],defaultAccountId:null,receipts:{}});
+execFileSync(process.execPath,[wrangler,'d1','execute','FINANCE_DB','--local','--config',config,'--persist-to',persist,'--command',owners.map(id=>"INSERT INTO finance_state(user_id,generation,revision,payload) VALUES ('"+id+"','"+generation+"',0,'"+emptyFinance+"');").join(' ')],{env,stdio:'ignore'});
 const worker=spawn(process.execPath,[wrangler,'dev','--local','--config',config,'--local-protocol','https','--port','8790','--ip','127.0.0.1','--persist-to',persist,'--var','APP_ORIGIN:'+origin],{stdio:'inherit',env});
 let exited=false;worker.once('exit',()=>{exited=true;});
 function req(path,{token,method='GET',body,source}={}){
@@ -82,9 +86,8 @@ try{
  const meal={title:'Synthetic meal',date:day,time:'13:00',meal:'lunch',grams:200,kcal:300,protein:null,fat:0,carbs:null,source:'manual',notes:''};
  const sleep={type:'night',startMs:Date.parse('2026-01-10T20:00:00Z'),endMs:Date.parse('2026-01-11T04:00:00Z'),timezone:'Europe/Moscow',quality:4,notes:''};
  const workout={date:day,title:'Synthetic workout',type:'strength',minutes:60,kcal:null,bpm:null,notes:'',sets:[{id:'one',name:'Synthetic exercise',kg:60,reps:10,minutes:null},{id:'two',name:'Synthetic exercise',kg:65,reps:8,minutes:null}]};
- const finance={date:day,direction:'expense',amountMinor:12345,category:'Synthetic',title:'Synthetic expense',notes:''};
- const changes={meals:{...meal,kcal:350},sleep:{...sleep,notes:'Edited'},workouts:{...workout,sets:[workout.sets[1]]},finance:{...finance,amountMinor:12450}};
- const drafts={meals:meal,sleep,workouts:workout,finance};
+ const changes={meals:{...meal,kcal:350},sleep:{...sleep,notes:'Edited'},workouts:{...workout,sets:[workout.sets[1]]}};
+ const drafts={meals:meal,sleep,workouts:workout};
  const savedRows=[];
  for(const [kind,draft] of Object.entries(drafts)){
   const path='/'+kind;
@@ -102,7 +105,6 @@ try{
   if(kind==='meals'){assert.equal(read.kcal,350);assert.equal(read.protein,null);assert.equal(read.fat,0);}
   if(kind==='sleep'){assert.equal(read.day,day);assert.equal(read.start,'2026-01-10T23:00');assert.equal(read.notes,'Edited');}
   if(kind==='workouts')assert.deepEqual(read.sets,[workout.sets[1]]);
-  if(kind==='finance')assert.equal(read.amountMinor,12450);
   const trashed=await call(own+'/trash','POST',{version:updated.version});
   assert.deepEqual(await call(path),{items:[],nextCursor:null});
   assert.equal((await call(path+'?view=trash')).items[0].id,row.id);
@@ -110,6 +112,18 @@ try{
   assert.equal(restored.deletedAt,null);
   savedRows.push([own,restored]);
  }
+ const account={id:'synthetic-card',name:'Synthetic card',kind:'card',openingMinor:null,openingDay:day};
+ const category={id:'synthetic-cat',name:'Synthetic',direction:'expense'};
+ const entry={id:'synthetic-entry',kind:'expense',day,time:null,timezone:'Europe/Moscow',amountMinor:12345,accountId:account.id,categoryId:category.id,title:'Synthetic expense',notes:'',source:'manual',deleted:false};
+ const change=(revision,actions,token=a)=>call('/finance/change','POST',{generation,revision,key:randomUUID(),actions},token);
+ await change(0,[{kind:'account',data:account},{kind:'category',data:category},{kind:'entry',data:entry}]);
+ assert.equal((await call('/finance/ledger','GET',undefined,b)).ledger.entries.length,0);
+ await change(1,[{kind:'entry',data:{...entry,amountMinor:12450}}],secondDevice);
+ assert.equal((await call('/finance/ledger')).ledger.entries[0].amountMinor,12450);
+ await change(2,[{kind:'trash',id:entry.id}]);
+ assert.equal((await call('/finance/ledger')).ledger.entries[0].deleted,true);
+ await change(3,[{kind:'restore',id:entry.id}]);
+ assert.equal((await call('/finance/ledger')).ledger.entries[0].deleted,false);
  const calendarDraft={title:'Synthetic calendar',notes:'',allDay:false,start:'2026-01-11T09:00',end:'2026-01-11T10:00',timezone:'Europe/Moscow',recurrence:{frequency:'weekly',until:null,count:4}};
  const calendarId=crypto.randomUUID();
  const calendarRow=await call('/calendar','POST',{id:calendarId,data:calendarDraft},a,201);

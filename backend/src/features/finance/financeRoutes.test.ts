@@ -1,34 +1,41 @@
 import {describe,it,expect} from 'vitest';
 import {fixture,b} from '../../test/fixture';
-const draft={date:'2026-01-11',direction:'expense',amountMinor:12345,category:'  Test   category ',title:'Test entry',notes:''};
-type Entry={id:string;version:number;amountMinor:number};
-describe('finance API',()=>{
- it('stores exact minor units, validates input and isolates owner records',async()=>{
-  const {request}=fixture();
-  expect((await request('/finance','GET',undefined,null)).status).toBe(401);
-  for(const amountMinor of [0,-1,1.25,10000000001])expect((await request('/finance','POST',{...draft,amountMinor})).status).toBe(400);
-  expect((await request('/finance','POST',{...draft,userId:'b'})).status).toBe(400);
-  const created=await request('/finance','POST',draft);expect(created.status).toBe(201);
-  const row=await created.json() as Entry;
-  expect(row).toMatchObject({amountMinor:12345,category:'Test category',direction:'expense'});
-  expect((await request('/finance/'+row.id,'GET',undefined,b)).status).toBe(404);
-  expect(await (await request('/finance','GET',undefined,b)).json()).toEqual({items:[],nextCursor:null});
-  expect(await (await request('/finance?from=2026-02-01')).json()).toEqual({items:[],nextCursor:null});
-  const edit=await request('/finance/'+row.id,'PUT',{version:row.version,data:{...draft,amountMinor:12346}});
-  expect(edit.status).toBe(200);
-  expect(await edit.json()).toMatchObject({amountMinor:12346});
-  expect((await request('/finance/'+row.id,'PUT',{version:row.version,data:draft})).status).toBe(409);
+const entry={id:'entry',kind:'expense',day:'2026-01-11',time:null,timezone:'Europe/Moscow',amountMinor:12345,accountId:'card',categoryId:'food',title:'Synthetic expense',notes:'',source:'manual',deleted:false};
+const actions=[{kind:'account',data:{id:'card',name:'Synthetic card',kind:'card',openingMinor:null,openingDay:'2026-01-01'}},{kind:'category',data:{id:'food',name:'Synthetic food',direction:'expense'}},{kind:'entry',data:entry}];
+describe('isolated finance ledger',()=>{
+ it('isolates owners, atomically writes, rejects stale revision and replays keys',async()=>{
+  const {request,generation,sql}=fixture();
+  const change={generation,revision:0,key:crypto.randomUUID(),actions};
+  expect((await request('/finance/ledger','GET',undefined,null)).status).toBe(401);
+  expect((await request('/finance/change','POST',change)).status).toBe(200);
+  expect(await (await request('/finance/change','POST',change)).json()).toMatchObject({replayed:true});
+  expect((await request('/finance/change','POST',{...change,key:crypto.randomUUID()})).status).toBe(409);
+  expect(await (await request('/finance/ledger','GET',undefined,b)).json()).toMatchObject({ledger:{entries:[]}});
+  expect(await (await request('/finance/stats','POST',{period:'month',anchor:'2026-01-11'})).json()).toMatchObject({income:0,expense:12345,net:-12345,balances:[{balanceMinor:null}]});
+  expect(sql.prepare('SELECT count(*) AS n FROM finance_entries').get()).toMatchObject({n:0});
  });
- it('supports reversible trash and does not include trash in active records',async()=>{
-  const {request}=fixture();
-  const row=await (await request('/finance','POST',draft)).json() as Entry;
-  const path='/finance/'+row.id;
-  const trashed=await request(path+'/trash','POST',{version:row.version});expect(trashed.status).toBe(200);
-  const deleted=await trashed.json() as Entry;
-  expect(await (await request('/finance')).json()).toEqual({items:[],nextCursor:null});
-  expect(await (await request('/finance?view=trash')).json()).toMatchObject({items:[{id:row.id,amountMinor:12345}]});
-  expect((await request(path+'/restore','POST',{version:deleted.version},b)).status).toBe(404);
-  expect((await request(path+'/restore','POST',{version:deleted.version})).status).toBe(200);
-  expect(await (await request('/finance')).json()).toMatchObject({items:[{id:row.id,amountMinor:12345}]});
+ it('requires separate challenge, clears trash and receipts, rejects replay and old generation',async()=>{
+  const {request,generation,fs}=fixture();
+  expect((await request('/finance/change','POST',{generation,revision:0,key:crypto.randomUUID(),actions})).status).toBe(200);
+  expect((await request('/finance/change','POST',{generation,revision:1,key:crypto.randomUUID(),actions:[{kind:'trash',id:'entry'}]})).status).toBe(200);
+  const prepared=await request('/finance/purge','POST',{phase:'prepare'});expect(prepared.status).toBe(202);
+  const {operation,token}=await prepared.json() as {operation:string;token:string};
+  expect((await request('/finance/purge','POST',{phase:'confirm',operation,token},b)).status).toBe(409);
+  expect((await request('/finance/purge','POST',{phase:'confirm',operation,token:crypto.randomUUID()})).status).toBe(409);
+  expect((await request('/finance/purge','POST',{phase:'confirm',operation,token})).status).toBe(200);
+  expect((await request('/finance/ledger')).status).toBe(409);
+  expect((await request('/finance/purge','POST',{phase:'confirm',operation,token})).status).toBe(409);
+  expect(JSON.parse((fs.prepare("SELECT payload FROM finance_state WHERE user_id='a'").get() as {payload:string}).payload)).toEqual({accounts:[],categories:[],entries:[],obligations:[],estimates:[],defaultAccountId:null,receipts:{}});
+  expect((await request('/finance/purge','POST',{phase:'startNew',operation})).status).toBe(200);
+  expect((await request('/finance/change','POST',{generation,revision:0,key:crypto.randomUUID(),actions})).status).toBe(409);
  });
+});
+import {convertLegacy} from './legacyMigration';
+import {stats,minimum} from '../../../../shared/finance/model';
+it('converts live and trash without inventing account balances or time',()=>{
+ const legacy={id:'legacy-a',direction:'income' as const,date:'2026-01-11',amount_minor:321,category:'Synthetic',title:'Synthetic',notes:'',created_at:1,updated_at:2,deleted_at:null};
+ const l=convertLegacy([legacy,{...legacy,id:'legacy-b',deleted_at:3}]);
+ expect(l.entries.map(e=>[e.id,e.deleted,e.time,e.legacyDeletedAt])).toEqual([['legacy-a',false,null,null],['legacy-b',true,null,3]]);
+ expect(stats(l,'month','2026-01-11')).toMatchObject({income:321,balances:[{balanceMinor:null}]});
+ expect(minimum(l,'2026-01-11')).toMatchObject({required:null,shortfall:null});
 });

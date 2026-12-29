@@ -1,4 +1,5 @@
 import {isDate} from '../../../shared/lib/dates';
+export const financeMoscowDay=(now:Date=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 export type Direction='income'|'expense';
 export interface FinanceDraft{date:string;direction:Direction;amountMinor:number;category:string;title:string;notes:string;accountId?:string;time?:string|null;timezone?:string;pupil?:string;obligationId?:string;obligationDay?:string}
 export interface FinanceEntry extends FinanceDraft{id:string}

@@ -17,3 +17,6 @@
 .table button{min-height:44px;max-width:100%;white-space:normal}
 @media(min-width:1024px){.trend{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}}
 @media(max-width:360px){.trend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dashboardGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.dashboardGrid>div{margin:0;min-width:0}
+@media(min-width:1024px){.dashboardGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"overview minimum" "dynamics balances";align-items:start}.overview{grid-area:overview}.minimum{grid-area:minimum}.dynamics{grid-area:dynamics}.balances{grid-area:balances}}

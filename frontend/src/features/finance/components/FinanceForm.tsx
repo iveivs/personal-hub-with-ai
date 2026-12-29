@@ -1,8 +1,8 @@
 import {useId,useState,type FormEvent} from 'react';
 import {Button} from '../../../shared/ui/Button';
-import {localDate} from '../../../shared/lib/dates';
+
 import {useFinance} from '../model/FinanceProvider';
-import {parseMoney,cleanCategory,categoryKey,type FinanceEntry,type Direction} from '../model/finance';
+import {financeMoscowDay,parseMoney,cleanCategory,categoryKey,type FinanceEntry,type Direction} from '../model/finance';
 import styles from '../../../shared/ui/Diary.module.css';
 const defaults:Record<Direction,string[]>={income:['Работа','Подработка','Прочие доходы'],expense:['Продукты','Транспорт','Жильё','Связь','Здоровье','Досуг','Прочие расходы']};
 function initial(day:string,entry?:FinanceEntry){
@@ -25,7 +25,7 @@ export function FinanceForm({day,entry,onDone,onSaved}:{day:string;entry?:Financ
   <div className={styles.fields}>
    <label className={styles.field}>Тип операции<select aria-label="Тип операции" value={draft.direction} onChange={e=>setDraft({...draft,direction:e.target.value as Direction,category:''})}><option value="expense">Расход</option><option value="income">Доход</option></select></label>
    <label className={styles.field}>Сумма, ₽<input aria-label="Сумма, ₽" inputMode="decimal" required placeholder="0,00" value={draft.amount} onChange={e=>setDraft({...draft,amount:e.target.value})}/></label>
-   <label className={styles.field}>Дата<input aria-label="Дата операции" type="date" required max={localDate()} value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></label>
+   <label className={styles.field}>Дата<input aria-label="Дата операции" type="date" required max={financeMoscowDay()} value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></label>
    <label className={styles.field}>Категория<input aria-label="Категория операции" required maxLength={80} list={listId} value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}/><datalist id={listId}>{categories.map(c=><option key={c} value={c}/>)}</datalist></label>
    {state.ledger&&<><label className={styles.field}>Счёт<select value={draft.accountId} onChange={e=>setDraft({...draft,accountId:e.target.value})}><option value="">По умолчанию</option>{state.ledger.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
    <label className={styles.field}>Время (необязательно)<input type="time" value={draft.time} onChange={e=>setDraft({...draft,time:e.target.value})}/></label>

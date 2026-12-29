@@ -299,6 +299,7 @@ async function remoteSmoke(){
   await fill('input[aria-label="Сумма, ₽"]','123,45');
   await fill('input[aria-label="Категория операции"]','Тест');
   await fill('input[aria-label="Название операции"]','Серверный расход');
+  assert.equal(await evaluate('document.querySelector(\'input[aria-label="Дата операции"]\').validity.valid'),true,'finance date uses Moscow bounds');
   await click('Добавить операцию');
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Серверный расход")'),'remote expense saved');
   await command('Page.reload');
@@ -312,6 +313,10 @@ async function remoteSmoke(){
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent.includes("Корзина")).click()');
   await click('Восстановить операцию');
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Серверный расход") && !document.querySelector("main").textContent.includes("Корзина (1)")'),'remote expense restored');
+  await click('Таблица');
+  await waitFor(()=>evaluate('!!document.querySelector("main table")'),'finance trend table');
+  await click('График');
+  await waitFor(()=>evaluate('!document.querySelector("main table")'),'finance trend graph');
   await calendarSmoke(true);
   await evaluate('Array.from(document.querySelectorAll("nav button")).find(b=>b.offsetWidth>0&&b.textContent.includes("Ещё")).click()');
   await click('Выйти');

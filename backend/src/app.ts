@@ -9,7 +9,7 @@ import { contextDefaults } from './features/workspace/contextDefaults';
 import { projectRoutes } from './features/workspace/projectRoutes';
 import { financeSchema,financeDefinition } from './features/finance/financeSchema';
 import { diaryRoutes } from './features/diary/diaryRoutes';
-import { sleepSchema,sleepDefinition } from './features/sleep/sleepSchema';
+import { sleepRoutes } from './features/sleep/sleepRoutes';
 import { mealSchema,mealDefinition,normalizeMealUpdate } from './features/nutrition/mealSchema';
 import { metricsRoutes } from './features/metrics/metricsRoutes';
 import { workoutRoutes } from './features/sport/workoutRoutes';
@@ -57,7 +57,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.route('/projects', projectRoutes(options.clock));
   api.route('/projects', projectActions(options.clock));
   api.route('/contexts', contextDefaults(options.clock));
-  api.route('/sleep',diaryRoutes(sleepDefinition,sleepSchema,options.clock));
+  api.route('/sleep',sleepRoutes(options.clock));
   api.route('/meals',diaryRoutes(mealDefinition,mealSchema,options.clock,normalizeMealUpdate));
   api.route('/metrics',metricsRoutes(options.clock));
   api.route('/workouts',workoutRoutes(options.clock));

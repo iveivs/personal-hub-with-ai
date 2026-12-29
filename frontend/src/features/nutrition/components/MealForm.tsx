@@ -19,10 +19,13 @@ export function MealForm({day,entry,onDone}:{day:string;entry?:Meal;onDone?:()=>
    if(!draft.title.trim())throw new Error('Введи название блюда.');
    const amounts=Object.fromEntries(fields.map(f=>[f.key,parseAmount(draft.amounts[f.key])])) as Record<AmountKey,number|null>;
    const details=draft.details;
-   if(draft.source!=='manual'&&(details.approximate!==true||!details.reason.trim()))throw Error('Для оценки укажи основание и отметку приблизительности.');
+   const legacyEstimate=!!entry&&entry.details==null&&entry.source!=='manual'&&entry.source===draft.source&&JSON.stringify(details)===JSON.stringify(cleanDetails());
+   const changed=!!entry&&(entry.title!==draft.title.trim()||fields.some(field=>entry[field.key]!==amounts[field.key]));
+   const source=legacyEstimate&&changed?'manual':draft.source;
+   if(!legacyEstimate&&source!=='manual'&&(details.approximate!==true||!details.reason.trim()))throw Error('Для оценки укажи основание и отметку приблизительности.');
    if(details.quantity!==null&&!details.unit||details.unit!==null&&details.quantity===null)throw Error('Укажи меру и количество.');
    if((details.approximate||details.factor!==null||details.basis)&&!details.reason.trim())throw Error('Укажи основание расчёта или оценки.');
-   const value:MealDraft={...amounts,...(details.basis?calculated:{}),title:draft.title,meal:draft.meal,date:draft.date,time:draft.time||null,notes:draft.notes,source:draft.source,mealNo:draft.mealNo,timezone:draft.timezone,details};
+   const value:MealDraft={...amounts,...(details.basis?calculated:{}),title:draft.title,meal:draft.meal,date:draft.date,time:draft.time||null,notes:draft.notes,source,mealNo:draft.mealNo,timezone:draft.timezone,details:legacyEstimate?null:details};
    if(entry&&(entry.date!==value.date||entry.time!==value.time||entry.timezone!==value.timezone||entry.mealNo!==value.mealNo)&&!window.confirm('Перенести '+entry.title+' из '+entry.date+' №'+entry.mealNo+' в '+value.date+' №'+value.mealNo+'?'))return;
    if(await state.save(value,entry?.id,expectedVersion)){if(!entry)setDraft(initial(day,undefined,nextNo+1));onDone?.();}
   }catch(e){setError(e instanceof Error?e.message:'Проверь данные.');}

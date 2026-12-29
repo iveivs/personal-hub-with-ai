@@ -1,0 +1,22 @@
+.period {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:end}
+.period button,.trend button,.breakdown button {min-height:44px; min-width:44px}
+.trend {display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:4px;align-items:stretch}
+.trend button {border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:8px 3px;display:grid;gap:4px;justify-items:center;min-width:0;overflow-wrap:anywhere}
+.trend button[aria-pressed=true],.breakdown button[aria-pressed=true]{outline:2px solid var(--primary);outline-offset:-2px}
+.barChart{height:88px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;position:relative}
+.barChart::after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--muted)}
+.barTrack{position:relative;height:100%}
+.bar{position:absolute;width:72%;left:14%;background:var(--primary);min-height:2px}
+.income{background:var(--success);border-radius:4px 4px 0 0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.breakdown{display:grid;gap:6px}
+.breakdown button{display:grid;gap:4px;text-align:left;background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:8px;overflow-wrap:anywhere}
+.breakdownBar{height:5px;background:var(--primary);border-radius:4px}
+.table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+.table th,.table td{padding:8px 4px;border-bottom:1px solid var(--border);text-align:left;overflow-wrap:anywhere}
+.table button{min-height:44px;max-width:100%;white-space:normal}
+@media(min-width:1024px){.trend{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}}
+@media(max-width:360px){.trend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dashboardGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.dashboardGrid>div{margin:0;min-width:0}
+@media(min-width:1024px){.dashboardGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"overview minimum" "dynamics balances";align-items:start}.overview{grid-area:overview}.minimum{grid-area:minimum}.dynamics{grid-area:dynamics}.balances{grid-area:balances}}

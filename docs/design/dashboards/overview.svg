@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="name"><title id="name">Финансы. Апрель, с начала месяца по 20 число</title><g font-family="Arial, sans-serif">
+<rect x="0" y="0" width="390" height="844" rx="0" fill="#f6f5f2" stroke="none"/>
+<text x="16" y="40" font-size="24" fill="#1d1c1a" font-weight="700" text-anchor="start">Финансы</text>
+<text x="374" y="39" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="end">Все счета  ▾</text>
+<rect x="16" y="60" width="44" height="44" rx="10" fill="#ffffff" stroke="#827e76"/>
+<text x="38.0" y="88" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="middle">‹</text>
+<rect x="68" y="60" width="254" height="44" rx="10" fill="#ffffff" stroke="#827e76"/>
+<text x="195.0" y="88" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="middle">Апрель 2027  ▾</text>
+<rect x="330" y="60" width="44" height="44" rx="10" fill="#ffffff" stroke="#827e76"/>
+<text x="352.0" y="88" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="middle">›</text>
+<rect x="16" y="120" width="358" height="144" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="149" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Чистый поток</text>
+<text x="358" y="148" font-size="13" fill="#2f63d6" font-weight="600" text-anchor="end">1–20 апр.</text>
+<text x="32" y="184" font-size="24" fill="#1d1c1a" font-weight="700" text-anchor="start">+4 800 ₽</text>
+<rect x="32" y="198" width="326" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32.0" y="220" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">Доходы</text>
+<text x="32.0" y="247" font-size="18" fill="#216b43" font-weight="600" text-anchor="start">8 000 ₽</text>
+<text x="195.0" y="220" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">Расходы</text>
+<text x="195.0" y="247" font-size="18" fill="#2f63d6" font-weight="600" text-anchor="start">3 200 ₽</text>
+<rect x="16" y="276" width="358" height="154" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="305" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Минимум апреля</text>
+<text x="358" y="304" font-size="13" fill="#2f63d6" font-weight="600" text-anchor="end">Состав  ›</text>
+<text x="32" y="336" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">8 000 из 15 000 ₽</text>
+<text x="358" y="336" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="end">53 %</text>
+<rect x="32" y="351" width="326" height="8" rx="4" fill="#e2dfd8" stroke="none"/>
+<rect x="32" y="351" width="174" height="8" rx="4" fill="#2f63d6" stroke="none"/>
+<text x="32" y="386" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="start">До минимума ещё 7 000 ₽</text>
+<text x="32" y="410" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">До конца месяца 10 дней</text>
+<rect x="16" y="442" width="358" height="274" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="471" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Движение денег</text>
+<text x="358" y="470" font-size="13" fill="#2f63d6" font-weight="600" text-anchor="end">Таблица</text>
+<text x="32" y="495" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">По 5 дней · тыс. ₽</text>
+<rect x="32" y="512" width="11" height="11" rx="5" fill="#216b43" stroke="none"/>
+<text x="50" y="522" font-size="13" fill="#1d1c1a" font-weight="400" text-anchor="start">Доходы</text>
+<rect x="144" y="512" width="11" height="11" rx="2" fill="#2f63d6" stroke="none"/>
+<text x="162" y="522" font-size="13" fill="#1d1c1a" font-weight="400" text-anchor="start">Расходы</text>
+<text x="42" y="653" font-size="12" fill="#6b6862" font-weight="400" text-anchor="end">0</text>
+<rect x="52" y="649" width="306" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="42" y="617" font-size="12" fill="#6b6862" font-weight="400" text-anchor="end">1</text>
+<rect x="52" y="613" width="306" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="42" y="581" font-size="12" fill="#6b6862" font-weight="400" text-anchor="end">2</text>
+<rect x="52" y="577" width="306" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="42" y="545" font-size="12" fill="#6b6862" font-weight="400" text-anchor="end">3</text>
+<rect x="52" y="541" width="306" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<rect x="73.25" y="577" width="15" height="72" rx="6" fill="#216b43" stroke="none"/>
+<rect x="92.25" y="613" width="15" height="36" rx="2" fill="#2f63d6" stroke="none"/>
+<text x="90.25" y="670" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">1–5</text>
+<rect x="149.75" y="541" width="15" height="108" rx="6" fill="#216b43" stroke="none"/>
+<rect x="168.75" y="620.2" width="15" height="28.8" rx="2" fill="#2f63d6" stroke="none"/>
+<text x="166.75" y="670" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">6–10</text>
+<rect x="215.25" y="536" width="56" height="145" rx="8" fill="#e5ecfb" stroke="none"/>
+<rect x="226.25" y="613" width="15" height="36" rx="6" fill="#216b43" stroke="none"/>
+<rect x="245.25" y="623.8" width="15" height="25.2" rx="2" fill="#2f63d6" stroke="none"/>
+<text x="243.25" y="670" font-size="12" fill="#2f63d6" font-weight="600" text-anchor="middle">11–15</text>
+<rect x="302.75" y="577" width="15" height="72" rx="6" fill="#216b43" stroke="none"/>
+<rect x="321.75" y="623.8" width="15" height="25.2" rx="2" fill="#2f63d6" stroke="none"/>
+<text x="319.75" y="670" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">16–20</text>
+<text x="32" y="701" font-size="13" fill="#1d1c1a" font-weight="600" text-anchor="start">11–15 апр.   +1 000 ₽   −700 ₽</text>
+<text x="358" y="701" font-size="13" fill="#2f63d6" font-weight="600" text-anchor="end">Детали  ›</text>
+<text x="16" y="746" font-size="18" fill="#1d1c1a" font-weight="600" text-anchor="start">Счета и платежи</text>
+<rect x="0" y="760" width="390" height="84" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="760" width="390" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="39" y="795" font-size="24" fill="#6b6862" font-weight="600" text-anchor="middle">⌂</text>
+<text x="39" y="824" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">Сегодня</text>
+<text x="117" y="795" font-size="24" fill="#6b6862" font-weight="600" text-anchor="middle">▦</text>
+<text x="117" y="824" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">Календарь</text>
+<rect x="173" y="765" width="44" height="44" rx="12" fill="#2f63d6" stroke="none"/>
+<text x="195" y="795" font-size="24" fill="#ffffff" font-weight="600" text-anchor="middle">+</text>
+<text x="195" y="824" font-size="12" fill="#2f63d6" font-weight="600" text-anchor="middle">Добавить</text>
+<text x="273" y="795" font-size="24" fill="#6b6862" font-weight="600" text-anchor="middle">☑</text>
+<text x="273" y="824" font-size="12" fill="#6b6862" font-weight="600" text-anchor="middle">Задачи</text>
+<rect x="328" y="772" width="46" height="30" rx="10" fill="#e5ecfb" stroke="none"/>
+<text x="351" y="795" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="middle">•••</text>
+<text x="351" y="824" font-size="12" fill="#2f63d6" font-weight="600" text-anchor="middle">Ещё</text>
+</g></svg>

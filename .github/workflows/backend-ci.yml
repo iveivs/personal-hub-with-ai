@@ -32,6 +32,8 @@ jobs:
         run: python3 tests/schema_test.py
       - name: Apply migrations in local D1
         run: npm run db:local
+      - name: Apply isolated finance migrations in local D1
+        run: npx wrangler d1 migrations apply FINANCE_DB --local --config wrangler.local.jsonc --persist-to .wrangler/test-state
       - name: Build dry run (no upload)
         run: npm run build
       - name: Validate release candidate and build server app
@@ -68,10 +70,14 @@ jobs:
         run: node ph26-activity-check.mjs
       - name: PH26 activity bridge (synthetic transport)
         run: node ../integration/ph26/activity-check.mjs
+      - name: Finance local Workerd and two D1 bindings
+        run: node ph26-finance-check.mjs
+      - name: PH26 finance bridge (synthetic transport)
+        run: node ../integration/ph26/finance-check.mjs
       - name: Build PH26 Site bundle (no upload)
         run: |
-          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.6.1.mjs"
-          test -s "$RUNNER_TEMP/ph26-bridge-0.6.1.mjs"
-          node --check "$RUNNER_TEMP/ph26-bridge-0.6.1.mjs"
+          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.7.0.mjs"
+          test -s "$RUNNER_TEMP/ph26-bridge-0.7.0.mjs"
+          node --check "$RUNNER_TEMP/ph26-bridge-0.7.0.mjs"
       - name: Audit
         run: npm audit --audit-level=high

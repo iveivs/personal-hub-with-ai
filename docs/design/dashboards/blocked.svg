@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="name"><title id="name">Управление данными. Удаление недоступно</title><g font-family="Arial, sans-serif">
+<rect x="0" y="0" width="390" height="844" rx="0" fill="#161615" stroke="none"/>
+<text x="16" y="42" font-size="15" fill="#6d97f2" font-weight="600" text-anchor="start">‹  Управление данными</text>
+<text x="16" y="100" font-size="24" fill="#ecebe8" font-weight="700" text-anchor="start">Удалить все финансы</text>
+<text x="16" y="132" font-size="15" fill="#9c9992" font-weight="400" text-anchor="start">За всё время · Все счета</text>
+<rect x="16" y="164" width="358" height="236" rx="12" fill="#1f1f1d" stroke="#353431"/>
+<text x="32" y="193" font-size="18" fill="#ecebe8" font-weight="600" text-anchor="start">Что входит в удаление</text>
+<text x="358" y="192" font-size="13" fill="#6d97f2" font-weight="600" text-anchor="end"></text>
+<text x="32" y="228" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Счета, остатки и операции</text>
+<text x="32" y="265" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Переводы, возвраты и корректировки</text>
+<text x="32" y="302" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Планы, подписки и обязательства</text>
+<text x="32" y="339" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Категории, история и корзина</text>
+<text x="32" y="376" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Производные данные и копии</text>
+<text x="16" y="444" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Другие разделы и подключение сохранятся.</text>
+<text x="16" y="472" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">История банка и чатов останется у них.</text>
+<rect x="16" y="509" width="358" height="140" rx="10" fill="#3d2222" stroke="none"/>
+<text x="32" y="541" font-size="18" fill="#ec7373" font-weight="600" text-anchor="start">Удаление недоступно</text>
+<text x="32" y="572" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">Пока нельзя подтвердить, что данные</text>
+<text x="32" y="594" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">невозможно восстановить из резервных</text>
+<text x="32" y="616" font-size="15" fill="#ecebe8" font-weight="400" text-anchor="start">копий. Ничего не удалено.</text>
+<rect x="16" y="686" width="358" height="48" rx="10" fill="#1f1f1d" stroke="#827e76"/>
+<text x="195" y="716" font-size="15" fill="#ecebe8" font-weight="600" text-anchor="middle">Вернуться</text>
+</g></svg>

@@ -10,6 +10,12 @@
       "database_name": "personal-hub-local",
       "database_id": "00000000-0000-4000-8000-000000000001",
       "migrations_dir": "migrations"
+    },
+    {
+      "binding": "FINANCE_DB",
+      "database_name": "personal-hub-finance-local",
+      "database_id": "00000000-0000-4000-8000-000000000023",
+      "migrations_dir": "migrations-finance"
     }
   ],
   "assets": {

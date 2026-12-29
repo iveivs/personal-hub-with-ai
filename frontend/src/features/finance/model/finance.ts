@@ -1,6 +1,7 @@
 import {isDate} from '../../../shared/lib/dates';
+export const financeMoscowDay=(now:Date=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 export type Direction='income'|'expense';
-export interface FinanceDraft{date:string;direction:Direction;amountMinor:number;category:string;title:string;notes:string}
+export interface FinanceDraft{date:string;direction:Direction;amountMinor:number;category:string;title:string;notes:string;accountId?:string;time?:string|null;timezone?:string;pupil?:string;obligationId?:string;obligationDay?:string}
 export interface FinanceEntry extends FinanceDraft{id:string}
 export interface FinanceData{entries:FinanceEntry[];trash:FinanceEntry[]}
 export const emptyFinance=():FinanceData=>({entries:[],trash:[]});
@@ -26,6 +27,7 @@ export function parseMoney(value:string):number{
  if(minor<=0||minor>MAX_AMOUNT_MINOR)throw new Error('Сумма должна быть больше нуля и не превышать 100 млн ₽.');
  return minor;
 }
+export function parseSignedMoney(value:string){const s=value.trim();if(s==='0'||s==='0,00'||s==='0.00')return 0;return s.startsWith('-')?-parseMoney(s.slice(1)):parseMoney(s);}
 export function formatMoney(minor:number){
  return new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:minor%100===0?0:2,maximumFractionDigits:2}).format(minor/100);
 }

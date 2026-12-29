@@ -1,10 +1,14 @@
-import {createContext,useContext,type ReactNode} from 'react';
-import {usePreviewStorage} from '../../../shared/lib/previewStorage';
+import {createContext,useContext,useState,type ReactNode} from 'react';
 import type {DiaryActions} from '../../../shared/api/useRemoteDiary';
-import {emptyFinance,isFinanceData,saveEntry,trashEntry,restoreEntry,type FinanceEntry,type FinanceDraft} from './finance';
-export const FinanceContext=createContext<DiaryActions<FinanceEntry,FinanceDraft>|null>(null);
+import {emptyFinance,saveEntry,trashEntry,restoreEntry,type FinanceEntry,type FinanceDraft} from './finance';
+import type {Ledger} from '../../../../../shared/finance/model';
+export interface FinanceActions extends DiaryActions<FinanceEntry,FinanceDraft>{
+ ledger?:Omit<Ledger,'receipts'>;status?:string;operation?:string;retentionUntil?:number|null;change?:(actions:unknown[],allowPossibleDuplicate?:boolean)=>Promise<boolean>;purge?:(data:unknown)=>Promise<Record<string,unknown>>;
+}
+export const FinanceContext=createContext<FinanceActions|null>(null);
 export function FinanceProvider({children}:{children:ReactNode}){
- const {data,error,update}=usePreviewStorage('personalhub.react.preview.finance.v1',emptyFinance,isFinanceData);
- return <FinanceContext.Provider value={{data,error,getVersion:()=>undefined,save:(draft,id)=>update(d=>saveEntry(d,draft,id??crypto.randomUUID())),remove:id=>update(d=>trashEntry(d,id)),restore:id=>update(d=>restoreEntry(d,id))}}>{children}</FinanceContext.Provider>;
+ // Preview never persists financial payload.
+ const [data,setData]=useState(emptyFinance);
+ return <FinanceContext.Provider value={{data,error:'',getVersion:()=>undefined,save:(draft,id)=>{setData(d=>saveEntry(d,draft,id??crypto.randomUUID()));return true;},remove:id=>{setData(d=>trashEntry(d,id));return true;},restore:id=>{setData(d=>restoreEntry(d,id));return true;}}}>{children}</FinanceContext.Provider>;
 }
 export function useFinance(){const state=useContext(FinanceContext);if(!state)throw new Error('FinanceProvider required');return state;}

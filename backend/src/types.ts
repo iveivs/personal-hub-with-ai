@@ -2,6 +2,7 @@ import type { IntegrationPrincipal } from './features/ai/security';
 export interface Session { userId: string; expiresAt: number }
 export interface Bindings {
   DB: D1Database;
+  FINANCE_DB?: D1Database;
   ASSETS?: Fetcher;
   APP_ORIGIN?: string;
   PH26_OWNER?: string;

@@ -7,8 +7,7 @@ import { catalogueRoutes } from './features/workspace/catalogueRoutes';
 import { projectActions } from './features/workspace/projectActions';
 import { contextDefaults } from './features/workspace/contextDefaults';
 import { projectRoutes } from './features/workspace/projectRoutes';
-import { financeSchema,financeDefinition } from './features/finance/financeSchema';
-import { diaryRoutes } from './features/diary/diaryRoutes';
+import { ledgerRoutes } from './features/finance/ledgerRoutes';
 import { sleepRoutes } from './features/sleep/sleepRoutes';
 import {nutritionRoutes} from './features/nutrition/nutritionRoutes';
 import { metricsRoutes } from './features/metrics/metricsRoutes';
@@ -62,7 +61,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.route('/metrics',metricsRoutes(options.clock));
   api.route('/workouts',workoutRoutes(options.clock));
   api.route('/review',reviewRoutes(options.clock));
-  api.route('/finance',diaryRoutes(financeDefinition,financeSchema,options.clock));
+  api.route('/finance',ledgerRoutes(options.clock));
   app.route('/api/v1', api);
   app.notFound(c => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'unavailable' }, 500));

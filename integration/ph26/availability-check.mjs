@@ -80,7 +80,7 @@ const list=await adapter().fetch(new Request('https://ph26-bridge.iveivs.chatgpt
  method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})
 }))
 const tools=(await list.json()).result.tools
-assert.deepEqual(tools.map(t=>t.name).sort(),['ph26_availability','ph26_change','ph26_create','ph26_gtd_change','ph26_gtd_read','ph26_read','ph26_sleep_change','ph26_sleep_read','ph26_sleep_stats'])
+assert.deepEqual(tools.map(t=>t.name).sort(),['ph26_availability','ph26_change','ph26_create','ph26_gtd_change','ph26_gtd_read','ph26_nutrition_change','ph26_nutrition_read','ph26_nutrition_stats','ph26_read','ph26_sleep_change','ph26_sleep_read','ph26_sleep_stats'])
 const tool=tools.find(t=>t.name==='ph26_availability')
 assert.equal(tool.annotations.readOnlyHint,true)
 assert.equal(tool.inputSchema.additionalProperties,false)

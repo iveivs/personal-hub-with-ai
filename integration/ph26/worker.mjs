@@ -1,3 +1,4 @@
+import {nutritionTools,nutritionRequest,nutritionOutput} from './nutrition.mjs'
 import {sleepTools,sleepRequest,sleepOutput} from './sleep.mjs'
 import {gtdTools,gtdRequest,gtdOutput} from './gtd.mjs'
 import {vault,randomSecret} from './vault.mjs'
@@ -30,7 +31,7 @@ const tools = [...Object.entries(props).map(([name,properties])=>({
   annotations:{readOnlyHint:name==='ph26_read'||name==='ph26_availability',destructiveHint:name==='ph26_change',idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
     required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirmationToken'].includes(k))}
-})),...gtdTools,...sleepTools]
+})),...gtdTools,...sleepTools,...nutritionTools]
 function exact(o,keys){
   return o!==null && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k))
@@ -63,6 +64,7 @@ function validDraft(d){
  return exact(d,Object.keys(draftProperties))&&validEvent(d)&&typeof d.notes==='string'&&d.notes.length<=10000&&validRecurrence(d.recurrence)
 }
 function build(name,a){
+  if(['ph26_nutrition_read','ph26_nutrition_stats','ph26_nutrition_change'].includes(name))return nutritionRequest(name,a,origin)
   if(['ph26_sleep_read','ph26_sleep_stats','ph26_sleep_change'].includes(name))return sleepRequest(name,a,origin)
   if(name==='ph26_gtd_read'||name==='ph26_gtd_change')return gtdRequest(name,a,origin)
   if(!Object.hasOwn(props,name))return null
@@ -154,11 +156,15 @@ export function adapter(transport){
       if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_change','ph26_gtd_change','ph26_sleep_change'].includes(m.params.name)&&r.status===202))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_change','ph26_gtd_change','ph26_sleep_change','ph26_nutrition_change'].includes(m.params.name)&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,1024*1024)
       const encoded=JSON.stringify(data)
       if(encoded.includes(env.GRANT))return fail(503)
+      if(['ph26_nutrition_read','ph26_nutrition_stats','ph26_nutrition_change'].includes(m.params.name)){
+        const result=nutritionOutput(m.params.name,m.params.arguments,r.status,data)
+        return result?done(result):fail(503)
+      }
       if(['ph26_sleep_read','ph26_sleep_stats','ph26_sleep_change'].includes(m.params.name)){
         const result=sleepOutput(m.params.name,m.params.arguments,r.status,data)
         return result?done(result):fail(503)
@@ -231,7 +237,7 @@ export default {
    const token='phai_owner.'+id+'.'+secret
    const revision=await box.save({token,expires},state?.revision)
    if(!revision||(await box.load())?.token!==token)throw Error()
-   return page('Подключено. Полный доступ к календарю, GTD и сну. Управление подключением в PersonalHub.')
+   return page('Подключено. Полный доступ к календарю, GTD, сну и питанию. Управление подключением в PersonalHub.')
   }catch{return mcp?unavailable():page('Не удалось завершить привязку. Отключите доступ в PersonalHub и получите новый код.')}
  }
 }

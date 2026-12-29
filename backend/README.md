@@ -96,3 +96,6 @@ POST на тот же путь принимает UUID Idempotency-Key и JSON t
 
 ### PersonalHub 0.6.0 — nutrition
 See [release/API contract](../docs/release-0.6.0.md): meals positions, product snapshots, optional goals, completeness, REST and owner-only PH26. Migrations 0019/0020; workout schema unchanged.
+
+## 0.6.1 — Activity
+[API, migration and compatibility contract](../docs/release-0.6.1.md).

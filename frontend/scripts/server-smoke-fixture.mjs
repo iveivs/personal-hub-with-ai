@@ -77,6 +77,9 @@ const server=createServer(async(req,res)=>{
     if(method==='GET')return json(res,sleepGoal);
     if(method==='PUT'){const draft=await body(req);if(draft.version!==sleepGoal.version)return json(res,{error:'conflict'},409);sleepGoal={minutes:draft.minutes,version:++version};return json(res,sleepGoal);}
    }
+   if(kind==='workouts'&&id==='read'&&method==='POST'){
+    const q=await body(req);return json(res,{kind:q.kind,items:[],nextCursor:null});
+   }
    if(kind==='meals'&&id==='read'&&method==='POST'){
     const q=await body(req);
     if(q.kind==='goal')return json(res,{kind:q.kind,goal:nutritionGoal});

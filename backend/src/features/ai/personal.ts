@@ -10,6 +10,7 @@ import { availabilityRoutes } from './availabilityRoutes';
 import { availabilityEnabled,setAvailability } from './availabilityRepository';
 import { GrantRepository } from './grants';
 import { PERSONAL_DAYS, active, startPair, claimOnce, disconnect } from './personalRepository';
+import {personalActivityRoutes} from './personalActivity';
 import {personalNutritionRoutes} from './personalNutrition';
 import {personalSleepRoutes} from './personalSleep';
 import { gtdRoutes } from './personalGtd';
@@ -52,8 +53,10 @@ export function personalCalendar(clock=Date.now){
  app.use('/gtd/*',authenticate);
  app.use('/sleep/*',authenticate);
  app.use('/nutrition/*',authenticate);
+ app.use('/activity/*',authenticate);
  personalSleepRoutes(app,clock);
  personalNutritionRoutes(app,clock);
+ personalActivityRoutes(app,clock);
  gtdRoutes(app,clock);
  calendarRoutes(app,clock,true);
  changeRoutes(app,clock);

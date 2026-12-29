@@ -64,10 +64,14 @@ jobs:
         run: node ph26-nutrition-check.mjs
       - name: PH26 nutrition bridge (synthetic transport)
         run: node ../integration/ph26/nutrition-check.mjs
+      - name: Personal activity (isolated synthetic D1)
+        run: node ph26-activity-check.mjs
+      - name: PH26 activity bridge (synthetic transport)
+        run: node ../integration/ph26/activity-check.mjs
       - name: Build PH26 Site bundle (no upload)
         run: |
-          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.6.0.mjs"
-          test -s "$RUNNER_TEMP/ph26-bridge-0.6.0.mjs"
-          node --check "$RUNNER_TEMP/ph26-bridge-0.6.0.mjs"
+          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.6.1.mjs"
+          test -s "$RUNNER_TEMP/ph26-bridge-0.6.1.mjs"
+          node --check "$RUNNER_TEMP/ph26-bridge-0.6.1.mjs"
       - name: Audit
         run: npm audit --audit-level=high

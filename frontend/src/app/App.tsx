@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
 import { ModulePlaceholder } from '../pages/ModulePlaceholder';
 import { InboxPage } from '../pages/InboxPage';
@@ -28,14 +28,17 @@ import {RemoteFinanceProvider} from '../features/finance/model/RemoteFinanceProv
 import { PreviewCalendarProvider, RemoteCalendarProvider } from '../features/calendar/CalendarProvider';
 import { CalendarPage } from '../pages/CalendarPage';
 import { routes } from './routes';
+import { HealthPage } from '../pages/HealthPage';
+import { MorePage } from '../pages/MorePage';
 
 function AppRoutes({server=false}:{server?:boolean}) {
+  const {search}=useLocation();
   return <AppLayout server={server}>
       <Routes>
         {routes.map(({ path, label, icon }) => (
           <Route key={path} path={path} element={
-            path === '/' ? <TodayPage diaries={server?<ServerTodayDiaries/>:undefined}/> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
-              : path === '/finance' ? server ? <RemoteFinanceProvider><FinancePage/></RemoteFinanceProvider> : <FinancePage/>
+            path === '/today' ? <TodayPage diaries={server?<ServerTodayDiaries/>:undefined}/> : path === '/inbox' ? <InboxPage /> : path === '/done' ? <DonePage />
+              : path === '/health' ? <HealthPage server={server}/> : path === '/more' ? <MorePage server={server}/> : path === '/finance' ? server ? <RemoteFinanceProvider><FinancePage/></RemoteFinanceProvider> : <FinancePage/>
               : path === '/sport' ? server ? <RemoteSportProvider><SportPage/></RemoteSportProvider> : <SportPage />
               : path === '/nutrition' ? server ? <RemoteNutritionProvider><NutritionPage/></RemoteNutritionProvider> : <NutritionPage />
               : path === '/sleep' ? server ? <RemoteSleepProvider><SleepPage/></RemoteSleepProvider> : <SleepPage />
@@ -44,15 +47,16 @@ function AppRoutes({server=false}:{server?:boolean}) {
               : path === '/projects' ? <ProjectsPage />
               : path === '/next' ? <TaskStatusPage status="next" icon={icon} />
               : path === '/calendar' ? <CalendarPage />
+              : path === '/tasks/calendar' ? <TaskStatusPage status="calendar" icon={icon} />
               : path === '/waiting' ? <TaskStatusPage status="waiting" icon={icon} />
               : path === '/someday' ? <TaskStatusPage status="someday" icon={icon} />
               : path === '/reference' ? <TaskStatusPage status="reference" icon={icon} />
               : <ModulePlaceholder label={label} icon={icon} server={server}/>
           } />
         ))}
-        <Route path="/tasks/calendar" element={<TaskStatusPage status="calendar" icon="📅" />} />
+        <Route path="/" element={<Navigate to={{pathname:"/calendar",search}} replace />} />
         <Route path="/gtd" element={<Navigate to="/inbox" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/calendar" replace />} />
       </Routes>
     </AppLayout>;
 }

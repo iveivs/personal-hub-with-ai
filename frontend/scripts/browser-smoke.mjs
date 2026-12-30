@@ -203,6 +203,60 @@ async function monthNavigatorSmoke(){
   await waitFor(()=>evaluate('document.documentElement.dataset.theme==="dark"'),'restore dark theme');
   console.log('MonthNavigator: both routes, both themes, 320/390/440/1440px, enlarged text and keyboard passed.');
 }
+async function sportJournalSmoke(){
+ const selector='[data-workout-journal]';
+ const key='personalhub.react.preview.sport.v1';
+ await go('/sport');
+ await waitFor(()=>evaluate('!!document.querySelector("[data-workout-journal]")'),'existing sport journal');
+ await evaluate(`(()=>{
+  const envelope=JSON.parse(localStorage.getItem(${JSON.stringify(key)})),data=envelope.data;
+  const w=data.entries[0],set=(id,name,exerciseId,reps,kg)=>({id,name,exerciseId,reps,kg,minutes:null});
+  const name='Тяга длинное название упражнения для проверки переноса';
+  data.exercises=[{id:'a',name,groups:['Спина'],aliases:[],version:1,deletedAt:null},{id:'b',name:'Жим',groups:['Грудь'],aliases:[],version:1,deletedAt:null}];
+  w.sets=[set('a1',name,'a',8,7.5),set('b1','Жим','b',null,0),set('a2',name,'a',12,null),set('c1','Старая запись',null,null,null),set('a3',name,'a',null,10)];
+  data.entries.push({...w,id:'cardio-fixture',title:'Кардио без подходов',type:'Кардио',sets:[],minutes:null,muscleGroups:null,time:null});
+  localStorage.setItem(${JSON.stringify(key)},JSON.stringify(envelope));
+ })()`);
+ await command('Page.reload');
+ await waitFor(()=>evaluate('document.querySelectorAll("[data-workout-journal]").length===2'),'two journal cards');
+ assert.equal(await evaluate('document.querySelectorAll("[data-workout-journal] table").length'),0);
+ await evaluate('document.querySelector("[data-workout-journal] button").focus()');
+ await command('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32,text:' ',unmodifiedText:' '});
+ await command('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32});
+ await waitFor(()=>evaluate('document.querySelector("[data-workout-journal] button").getAttribute("aria-expanded")==="true"'),'journal keyboard expansion');
+ await waitFor(()=>evaluate('document.querySelectorAll("[data-workout-journal] tbody tr").length===3'),'group all sets');
+ assert.ok(await evaluate('document.querySelectorAll("[data-workout-journal] button[aria-expanded=false]").length===1'));
+ assert.ok(await evaluate('document.querySelector("[data-workout-journal] tbody").textContent.includes("3 × 8–12*")&&document.querySelector("[data-workout-journal] tbody").textContent.includes("7,5–10 кг*")&&document.querySelector("[data-workout-journal] tbody").textContent.includes("2 из 3")&&document.querySelector("[data-workout-journal] tbody").textContent.includes("0 кг")'));
+ const card='document.querySelector("[data-workout-journal]")';
+ const geometry=()=>evaluate(`(()=>{const c=${card};return c.scrollWidth<=c.clientWidth+1&&c.querySelector('table').scrollWidth<=c.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1})()`);
+ for(const theme of ['dark','light']){
+  if(theme==='light'){await evaluate(`document.querySelector('button[aria-label^="Тема:"]').click()`);await waitFor(()=>evaluate('!document.documentElement.dataset.theme'),'system theme');await evaluate(`document.querySelector('button[aria-label^="Тема:"]').click()`);}
+  await waitFor(()=>evaluate('document.documentElement.dataset.theme==='+JSON.stringify(theme)),'journal '+theme);
+  for(const width of [320,390,440,1440]){
+   await viewport(width,844,width<761);
+   await waitFor(()=>geometry(),'journal '+theme+' '+width);
+   if(theme==='dark'&&(width===390||width===1440)){
+    await evaluate(card+'.scrollIntoView({block:"start"})');
+    await screenshot(width===390?'sport-journal-iphone':'sport-journal-mac');
+   }
+  }
+  await viewport(390,844,true);
+  await evaluate('document.documentElement.style.fontSize="200%"');
+  try{await waitFor(()=>geometry(),'journal large text '+theme);}
+  finally{await evaluate('document.documentElement.style.removeProperty("font-size")');}
+ }
+ await evaluate(`document.querySelector('button[aria-label^="Тема:"]').click()`);
+ await waitFor(()=>evaluate('document.documentElement.dataset.theme==="dark"'),'restore dark');
+ await evaluate('Array.from('+card+'.querySelectorAll("button")).find(b=>b.textContent==="Изменить тренировку").click()');
+ await waitFor(()=>evaluate(card+`.querySelectorAll('input[aria-label^="Вес, кг"]').length===5`),'exact editor sets');
+ assert.equal(await evaluate(card+`.querySelector('input[aria-label="Вес, кг 1"]').value`),'7.5');
+ assert.equal(await evaluate(card+`.querySelector('input[aria-label="Вес, кг 3"]').value`),'');
+ await evaluate('Array.from('+card+'.querySelectorAll("button")).find(b=>b.textContent==="Отмена").click()');
+ await waitFor(()=>evaluate(card+'.querySelectorAll("tbody tr").length===3'),'cancel keeps expanded');
+ await evaluate('document.querySelectorAll("[data-workout-journal]")[1].querySelector("button").click()');
+ assert.ok(await evaluate('document.querySelectorAll("[data-workout-journal]")[1].textContent.includes("Длительность не указана")&&!document.querySelectorAll("[data-workout-journal]")[1].querySelector("table")'));
+ console.log('Sport journal: grouping, unknowns, exact edit/cancel, keyboard, 320/390/440/1440, both themes and 200% text passed.');
+}
 async function remoteSmoke(){
   const capture='input[aria-label="Быстрый ввод во Входящие"]';
   const edit='input[aria-label="Название задачи"]';
@@ -284,7 +338,9 @@ async function remoteSmoke(){
   await fill('input[aria-label="Вес, кг 1"]','60');
   await fill('input[aria-label="Повторения 1"]','10');
   await click('Добавить тренировку');
-  await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("учтённый объём 600 кг")'),'remote workout saved');
+  await waitFor(()=>evaluate('!!document.querySelector("[data-workout-journal] button[aria-expanded=false]")'),'workout saved collapsed');
+  await evaluate('document.querySelector("[data-workout-journal] button[aria-expanded=false]").click()');
+  await waitFor(()=>evaluate('document.querySelector("[data-workout-journal]").textContent.includes("Учтённый объём: 600 кг")'),'workout volume visible');
   assert.equal(await evaluate('document.querySelectorAll("main svg").length'),0);
   await go('/');
   await waitFor(()=>evaluate('!!document.querySelector(\'textarea[aria-label="Самочувствие"]\')'),'remote metrics ready');
@@ -552,7 +608,9 @@ try {
   await fill('input[aria-label="Вес, кг 2"]', '65');
   await fill('input[aria-label="Повторения 2"]', '8');
   await clickText('Добавить тренировку');
-  await waitFor(() => evaluate('document.querySelector("main").textContent.includes("учтённый объём 1120 кг")'), 'workout saved');
+  await waitFor(()=>evaluate('!!document.querySelector("[data-workout-journal] button[aria-expanded=false]")'),'workout saved collapsed');
+  await evaluate('document.querySelector("[data-workout-journal] button[aria-expanded=false]").click()');
+  await waitFor(()=>evaluate('document.querySelector("[data-workout-journal]").textContent.includes("Учтённый объём: 1120 кг")'),'workout volume visible');
   await command('Page.reload');
   await waitFor(() => evaluate('document.querySelector("main")?.textContent.includes("Тестовая тренировка")'), 'workout persists');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
@@ -562,6 +620,7 @@ try {
   await clickText('Текущий месяц');
   await waitFor(() => evaluate('document.querySelector("main").textContent.includes("Тестовая тренировка")'), 'sport current month');
   await screenshot('mobile-sport');
+  await sportJournalSmoke();
   await monthNavigatorSmoke();
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');

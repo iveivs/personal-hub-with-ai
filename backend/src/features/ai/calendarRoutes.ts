@@ -3,7 +3,8 @@ import {z} from 'zod';
 import type {Env} from '../../types';
 import {readJson} from '../../shared/http';
 import {hashToken} from '../../auth/sessionRepository';
-import {isDraft,validDay,validZone,wallAt,occurrences,addDays} from '../../../../shared/calendar/model';
+import {aiScheduleReady} from '../tyuttori/sync';
+import {isDraft,validDay,validZone,wallAt,occurrences,addDays,instant} from '../../../../shared/calendar/model';
 import {IntegrationCalendar} from './calendarRepository';
 import {GrantRepository} from './grants';
 import {hasScope} from './security';
@@ -59,6 +60,7 @@ export function calendarRoutes(app:Hono<Env>,clock:()=>number,personal=false){
   if(from>=to||Date.parse(to)-Date.parse(from)>31*86400000)return fail(c,400);
   const p=c.get('integration');
   if(personal){
+   if(!await aiScheduleReady(c.env,p.userId,{from:instant(from+'T00:00',timezone),to:instant(to+'T00:00',timezone)},clock))return fail(c,503);
    const scope=await hashToken(JSON.stringify([p.grantId,from,to,timezone]));
    let after='',ordinal=-1;
    if(cursor){
@@ -76,8 +78,8 @@ export function calendarRoutes(app:Hono<Env>,clock:()=>number,personal=false){
      if(s.id===after&&o.ordinal<=ordinal)continue;
      if(items.length===10)return c.json({items,visibility:'all',partial:true,nextCursor});
      items.push({seriesId:s.id,version:s.version,ordinal:o.ordinal,...o.fields,recurrence:s.draft.recurrence,seriesDraft:s.draft,
-      displayTimezone:timezone,displayStart:o.fields.allDay?o.fields.start:timestamp(o.startMs!,timezone),
-      displayEnd:o.fields.allDay?o.fields.end:timestamp(o.endMs!,timezone)});
+      displayTimezone:timezone,displayStart:o.fields.allDay?o.fields.start:timestamp(o.source?Math.floor(o.startMs!/60000)*60000:o.startMs!,timezone),
+      displayEnd:o.fields.allDay?o.fields.end:timestamp(o.source?Math.ceil(o.endMs!/60000)*60000:o.endMs!,timezone)});
      nextCursor=s.id+'.'+o.ordinal+'.'+scope;
     }
     nextCursor=s.id+'.3660001.'+scope;

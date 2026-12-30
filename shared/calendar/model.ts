@@ -5,8 +5,9 @@ export interface EventFields { title:string; notes:string; allDay:boolean; start
 export interface Rule { frequency:Frequency; until:string|null; count:number|null }
 export interface EventDraft extends EventFields { recurrence:Rule }
 export interface Exception { ordinal:number; fields:EventFields|null; deleted:boolean }
-export interface Series { id:string; createdAt:number; version:number; deletedAt:number|null; draft:EventDraft; exceptions:Exception[]; deletedTails:number[] }
-export interface Occurrence { seriesId:string; ordinal:number; fields:EventFields; recurring:boolean; startDay:string; endDay:string; startMs:number|null; endMs:number|null }
+export interface TyuttoriSource {kind:'tyuttori';workspaceId:string;id:string;sourceLessonId:string;studentId:string;studentName:string;startsAt:string;endsAt:string;updatedAt:string;timezone:string;lessonType:'regular'|'trial';status:'scheduled'|'completed'|'cancelled';location:string|null;seriesId:string|null;groupSessionId:string|null;doubleLessonId:string|null}
+export interface Series { source?:TyuttoriSource; id:string; createdAt:number; version:number; deletedAt:number|null; draft:EventDraft; exceptions:Exception[]; deletedTails:number[] }
+export interface Occurrence { source?:TyuttoriSource; seriesId:string; ordinal:number; fields:EventFields; recurring:boolean; startDay:string; endDay:string; startMs:number|null; endMs:number|null }
 export type Change = {kind:'edit';scope:Scope;ordinal:number;draft:EventDraft}|{kind:'trash'|'restore';scope:Scope;ordinal:number};
 const DAY=86400000;
 const frequencies=['none','daily','weekly','monthly','yearly'];
@@ -50,8 +51,16 @@ export function isDraft(v:unknown):v is EventDraft {
  return !(r.until!==null&&r.count!==null)&& (r.frequency!=='none'||(r.until===null&&r.count===null));
 }
 const natural=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+function isTyuttoriSource(v:unknown):v is TyuttoriSource{
+ if(!keys(v,['kind','workspaceId','id','sourceLessonId','studentId','studentName','startsAt','endsAt','updatedAt','timezone','lessonType','status','location','seriesId','groupSessionId','doubleLessonId'])||v.kind!=='tyuttori')return false;
+ const strings=['workspaceId','id','sourceLessonId','studentId','studentName'];
+ const times=['startsAt','endsAt','updatedAt'];
+ return strings.every(k=>typeof v[k]==='string'&&!!v[k])&&times.every(k=>typeof v[k]==='string'&&Number.isFinite(Date.parse(v[k])))&&Date.parse(v.startsAt as string)<Date.parse(v.endsAt as string)&&validZone(v.timezone)&&['regular','trial'].includes(v.lessonType as string)&&['scheduled','completed','cancelled'].includes(v.status as string)&&['location','seriesId','groupSessionId','doubleLessonId'].every(k=>v[k]===null||typeof v[k]==='string');
+}
 export function isSeries(v:unknown):v is Series {
- return keys(v,['id','createdAt','version','deletedAt','draft','exceptions','deletedTails'])&&typeof v.id==='string'&&v.id.length>0&&v.id.length<=100&&natural(v.createdAt)&&natural(v.version)&&(v.deletedAt===null||natural(v.deletedAt))&&isDraft(v.draft)&&Array.isArray(v.deletedTails)&&v.deletedTails.every(natural)&&new Set(v.deletedTails).size===v.deletedTails.length&&Array.isArray(v.exceptions)&&v.exceptions.every(e=>keys(e,['ordinal','fields','deleted'])&&natural(e.ordinal)&&(e.fields===null||isFields(e.fields))&&typeof e.deleted==='boolean')&&new Set(v.exceptions.map(e=>e.ordinal)).size===v.exceptions.length;
+ const source=v&&typeof v==='object'&&'source' in v?v.source:undefined;
+ if(source!==undefined&&!isTyuttoriSource(source))return false;
+ return keys(v,['id','createdAt','version','deletedAt','draft','exceptions','deletedTails',...(source===undefined?[]:['source'])])&&typeof v.id==='string'&&v.id.length>0&&v.id.length<=100&&natural(v.createdAt)&&natural(v.version)&&(v.deletedAt===null||natural(v.deletedAt))&&isDraft(v.draft)&&Array.isArray(v.deletedTails)&&v.deletedTails.every(natural)&&new Set(v.deletedTails).size===v.deletedTails.length&&Array.isArray(v.exceptions)&&v.exceptions.every(e=>keys(e,['ordinal','fields','deleted'])&&natural(e.ordinal)&&(e.fields===null||isFields(e.fields))&&typeof e.deleted==='boolean')&&new Set(v.exceptions.map(e=>e.ordinal)).size===v.exceptions.length;
 }
 export function isSeriesList(v:unknown):v is Series[]{return Array.isArray(v)&&v.every(isSeries)&&new Set(v.map(s=>s.id)).size===v.length;}
 const ordinalDate=(anchor:string,frequency:Frequency,slot:number):string|null=>{
@@ -108,6 +117,11 @@ function projected(s:Series,ordinal:number,fields:EventFields,zone:string):Occur
 }
 export function occurrences(s:Series,from:string,to:string,zone:string):Occurrence[]{
  if(s.deletedAt!==null)return [];
+ if(s.source){
+  const source=s.source;if(source.status==='cancelled')return [];
+  const startMs=Date.parse(source.startsAt),endMs=Date.parse(source.endsAt),startDay=dayOf(wallAt(startMs,zone)),endDay=dayOf(wallAt(endMs-1,zone));
+  return startDay<=to&&endDay>=from?[{seriesId:s.id,ordinal:0,fields:eventFields(s.draft),recurring:false,startDay,endDay,startMs,endMs,source}]:[];
+ }
  const d=s.draft,anchor=dayOf(d.start),f=d.recurrence.frequency;
  const duration=difference(dayOf(d.end),anchor);
  const min=difference(from,'0001-01-01')<duration+2?'0001-01-01':addDays(from,-duration-2),max=difference('9999-12-31',to)<2?'9999-12-31':addDays(to,2);
@@ -141,6 +155,7 @@ export function remainingDraft(s:Series,ordinal:number):EventDraft {
 }
 // Atomic mutation plan: split produces two rows, existing row checked by version.
 export function changeSeries(s:Series,change:Change,now:number,newId:string):{current:Series;next?:Series} {
+ if(s.source)throw new Error('read_only');
  const {scope,ordinal,kind}=change;
  if(!natural(ordinal)||!['one','future','series'].includes(scope))throw new Error('invalid_event');
  const current:Series={...s,version:Math.max(now,s.version+1),exceptions:[...s.exceptions]};

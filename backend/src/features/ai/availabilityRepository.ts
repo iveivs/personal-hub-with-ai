@@ -34,8 +34,8 @@ export async function availabilitySnapshot(db:D1Database,p:IntegrationPrincipal,
  // exceptions remain candidates. Never silently truncate a busy snapshot.
  const low=addDays(new Date(from).toISOString().slice(0,10),-2),high=addDays(new Date(to-1).toISOString().slice(0,10),2);
  const select=db.prepare(`WITH candidates AS (
-  SELECT id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt
-  FROM calendar_series WHERE user_id=? AND deleted_at IS NULL
+  SELECT id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt,source
+  FROM calendar_read_series WHERE user_id=? AND deleted_at IS NULL
   AND EXISTS(SELECT 1 FROM ph26_availability_audit WHERE request_id=? AND action='check')
   AND (json_extract(payload,'$.draft.recurrence.frequency') IS NOT 'none'
    OR json_array_length(payload,'$.exceptions') IS NOT 0
@@ -44,7 +44,7 @@ export async function availabilitySnapshot(db:D1Database,p:IntegrationPrincipal,
   LIMIT 501
  ) SELECT * FROM candidates WHERE (SELECT count(*) FROM candidates)<=500
  AND (SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) FROM candidates)<=1000000
- UNION ALL SELECT NULL,NULL,0,0,NULL WHERE (SELECT count(*) FROM candidates)>500
+ UNION ALL SELECT NULL,NULL,0,0,NULL,NULL WHERE (SELECT count(*) FROM candidates)>500
  OR (SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) FROM candidates)>1000000`)
   .bind(p.userId,request,high,low);
  const [receipt,state,rows]=await db.batch<Row & {allowed:number}>([audit,current,select]);

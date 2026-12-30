@@ -4,6 +4,8 @@ import type {Env} from '../../types';
 import {readJson} from '../../shared/http';
 import {validZone} from '../../../../shared/calendar/model';
 import {freeIntervals,minuteUtc,MAX_RANGE_MS} from './availabilityModel';
+import {aiScheduleReady} from '../tyuttori/sync';
+import {availabilityEnabled} from './availabilityRepository';
 import {availabilitySnapshot} from './availabilityRepository';
 
 const input=z.object({from:z.string().max(20),to:z.string().max(20),
@@ -18,6 +20,7 @@ export function availabilityRoutes(app:Hono<Env>,clock:()=>number){
   if(from===null||to===null||from>=to||to-from>MAX_RANGE_MS)return c.json({error:error[400]},400);
   const p=c.get('integration');
   if(p.environment!=='personal')return c.json({error:error[403]},403);
+  if(await availabilityEnabled(c.env.DB,p.grantId)&&!await aiScheduleReady(c.env,p.userId,{from,to},clock))return c.json({error:error[503]},503);
   const rows=await availabilitySnapshot(c.env.DB,p,from,to,clock());
   if(typeof rows==='number')return c.json({error:error[rows]},rows);
   const free=freeIntervals(rows,from,to,timezone);

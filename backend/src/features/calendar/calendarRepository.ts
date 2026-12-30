@@ -1,9 +1,9 @@
 import {isSeries,type Series} from '../../../../shared/calendar/model';
-type Row={id:string;payload:string;createdAt:number;version:number;deletedAt:number|null};
+type Row={source?:string|null;id:string;payload:string;createdAt:number;version:number;deletedAt:number|null};
 const selection='id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt';
 export function decode(row:Row):Series{
- const {payload,...identity}=row;
- const value={...JSON.parse(payload),...identity};
+ const {payload,source,...identity}=row;
+ const value={...JSON.parse(payload),...identity,...(source?{source:JSON.parse(source)}:{})};
  if(!isSeries(value))throw new Error('invalid_calendar_row');
  return value;
 }
@@ -15,11 +15,11 @@ export function encode(row:Series){
 export class CalendarRepository{
  constructor(private db:D1Database,private owner:string){}
  async list(after:string|null,limit:number){
-  const result=await this.db.prepare('SELECT '+selection+' FROM calendar_series WHERE user_id=? AND (? IS NULL OR id>?) ORDER BY id LIMIT ?').bind(this.owner,after,after,limit+1).all<Row>();
+  const result=await this.db.prepare('SELECT '+selection+',source FROM calendar_read_series WHERE user_id=? AND (? IS NULL OR id>?) ORDER BY id LIMIT ?').bind(this.owner,after,after,limit+1).all<Row>();
   const items=result.results.slice(0,limit).map(decode);
   return {items,nextCursor:result.results.length>limit?items.at(-1)?.id??null:null};
  }
- async get(id:string){const row=await this.db.prepare('SELECT '+selection+' FROM calendar_series WHERE user_id=? AND id=?').bind(this.owner,id).first<Row>();return row?decode(row):null;}
+ async get(id:string){const row=await this.db.prepare('SELECT '+selection+',source FROM calendar_read_series WHERE user_id=? AND id=?').bind(this.owner,id).first<Row>();return row?decode(row):null;}
  prepareInsert(row:Series,requestId?:string){
   const guard=requestId
    ? " WHERE EXISTS(SELECT 1 FROM ai_audit WHERE request_id=? AND user_id=? AND action='calendar.create' AND result='success')"

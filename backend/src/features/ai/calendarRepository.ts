@@ -53,8 +53,8 @@ export class IntegrationCalendar {
 
  async listFull(after:string,exclusive:boolean,low:string,high:string){
   const {request,audit,check}=this.gate('calendar.read');
-  const select=this.db.prepare(`SELECT id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt
-    FROM calendar_series WHERE user_id=? AND deleted_at IS NULL AND (id>? OR (id=? AND ?=0))
+  const select=this.db.prepare(`SELECT id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt,source
+    FROM calendar_read_series WHERE user_id=? AND deleted_at IS NULL AND (id>? OR (id=? AND ?=0))
     AND EXISTS(SELECT 1 FROM ai_audit WHERE request_id=? AND action='calendar.read')
     AND (json_extract(payload,'$.draft.recurrence.frequency') IS NOT 'none'
       OR json_array_length(payload,'$.exceptions') IS NOT 0

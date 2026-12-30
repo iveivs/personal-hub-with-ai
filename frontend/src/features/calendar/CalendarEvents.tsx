@@ -22,10 +22,28 @@ export function CalendarStatus(){
  if(state.failed)return <Notice tone="failure">{state.error} <Button onClick={state.retry}>Повторить</Button></Notice>;
  return state.error?<Notice tone="failure">{state.error}</Notice>:null;
 }
+export function groupEvents(items:Occurrence[]):Occurrence[][]{
+ const groups:Occurrence[][]=[],index=new Map<string,Occurrence[]>();
+ for(const item of items){
+  const src=item.source,key=src?.groupSessionId?JSON.stringify(['group',src.workspaceId,src.groupSessionId,item.startMs,item.endMs]):src?.doubleLessonId?JSON.stringify(['double',src.workspaceId,src.doubleLessonId,item.startDay]):null;
+  const prior=key?index.get(key):undefined;if(prior)prior.push(item);else{const group=[item];groups.push(group);if(key)index.set(key,group);}
+ }
+ return groups;
+}
+export function externalTitle(group:Occurrence[]){
+ const s=group[0].source!;
+ return [...new Set(group.map(e=>e.source!.studentName))].join(', ')+(s.lessonType==='trial'?' · пробный':'')+(s.groupSessionId?' · группа':'')+(s.doubleLessonId?' · двойной урок':'');
+}
+export function ExternalEvent({group,day,compact=false}:{group:Occurrence[];day:string;compact?:boolean}){
+ const item=group[0];
+ return <details className={styles.external}><summary><span className={styles.time}>{[...new Set(group.map(e=>eventTime(e,day)))].join(' / ')}</span> <strong>{externalTitle(group)}</strong> <span className={styles.repeat}>Tyuttori · только чтение</span></summary>
+ {group.map(e=><div key={e.seriesId} className={styles.externalDetail}><strong>{e.source!.studentName} · {eventTime(e,day)}</strong><div>{e.source!.status==='completed'?'Завершён':'Запланирован'} · {e.source!.lessonType==='trial'?'пробный':'обычный'}</div>{e.source!.location&&<div>{e.source!.location}</div>}<div>{e.source!.timezone}</div></div>)}
+ {!compact&&<p>Изменить урок можно только в Tyuttori.</p>}</details>;
+}
 export function EventList({items,day,onEdit}:{items:Occurrence[];day:string;onEdit:(item:Occurrence)=>void}){
- return <ul className={styles.list}>{items.map(item=><li key={item.seriesId+':'+item.ordinal}><button type="button" className={styles.event} onClick={()=>onEdit(item)}>
+ return <ul className={styles.list}>{groupEvents(items).map(group=>{const item=group[0];return <li key={item.seriesId+':'+item.ordinal}>{item.source?<ExternalEvent group={group} day={day}/>:<button type="button" className={styles.event} onClick={()=>onEdit(item)}>
   <span className={styles.time}>{eventTime(item,day)}</span><strong>{item.fields.title}</strong>{item.recurring&&<span className={styles.repeat} aria-label="Повторяющееся событие">↻ Повтор</span>}
- </button></li>)}</ul>;
+ </button>}</li>;})}</ul>;
 }
 export function DayTimeline({items,day,onEdit}:{items:Occurrence[];day:string;onEdit:(item:Occurrence)=>void}){
  const ref=useRef<HTMLDivElement>(null),now=new Date(),today=day===localDate(),hour=today?now.getHours():items.length?Math.max(0,Number(eventTime(items[0],day).slice(0,2))):8;
@@ -46,5 +64,5 @@ export function CalendarTrash(){
  return <details className={styles.trash}><summary>Корзина событий ({rows.length})</summary>{rows.length===0?<p>Нет удалённых событий.</p>:<ul className={styles.list}>{rows.map(row=><li key={row.series.id+row.scope+row.ordinal} className={styles.trashItem}><span>{row.label}</span><Button disabled={state.busy||state.failed} onClick={()=>void state.change(row.series,{kind:'restore',scope:row.scope,ordinal:row.ordinal})}>Восстановить</Button></li>)}</ul>}</details>;
 }
 export function targetFor(series:ReturnType<typeof useCalendar>['series'],item:Occurrence):EditTarget|undefined{
- const row=series.find(s=>s.id===item.seriesId);return row?{series:row,ordinal:item.ordinal}:undefined;
+ const row=series.find(s=>s.id===item.seriesId);return row&&!row.source?{series:row,ordinal:item.ordinal}:undefined;
 }

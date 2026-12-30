@@ -48,7 +48,7 @@ export function RemoteCalendarProvider({children}:{children:ReactNode}){
  }
  const actions:CalendarState={series:query.data??[],loading:query.isPending,failed:query.isError,busy,error:query.isError?diaryError(query.error):error,retry:()=>void query.refetch(),
   create:(id,data)=>run(async()=>[await apiClient.request(path,decode,{method:'POST',body:{id,data}})]),
-  change:(s,change)=>run(async()=>{const result=await apiClient.request(path+'/'+encodeURIComponent(s.id)+'/change',decodeChange,{method:'POST',body:{...change,version:s.version}});return result.next?[result.current,result.next]:[result.current];})
+  change:(s,change)=>s.source?Promise.resolve(false):run(async()=>{const result=await apiClient.request(path+'/'+encodeURIComponent(s.id)+'/change',decodeChange,{method:'POST',body:{...change,version:s.version}});return result.next?[result.current,result.next]:[result.current];})
  };
  return <Context.Provider value={actions}>{children}</Context.Provider>;
 }

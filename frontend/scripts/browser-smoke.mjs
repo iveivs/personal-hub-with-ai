@@ -221,8 +221,9 @@ async function sportJournalSmoke(){
  await waitFor(()=>evaluate('document.querySelectorAll("[data-workout-journal]").length===2'),'two journal cards');
  assert.equal(await evaluate('document.querySelectorAll("[data-workout-journal] table").length'),0);
  await evaluate('document.querySelector("[data-workout-journal] button").focus()');
- await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
- await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+ await command('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32,text:' ',unmodifiedText:' '});
+ await command('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32});
+ await waitFor(()=>evaluate('document.querySelector("[data-workout-journal] button").getAttribute("aria-expanded")==="true"'),'journal keyboard expansion');
  await waitFor(()=>evaluate('document.querySelectorAll("[data-workout-journal] tbody tr").length===3'),'group all sets');
  assert.ok(await evaluate('document.querySelectorAll("[data-workout-journal] button[aria-expanded=false]").length===1'));
  assert.ok(await evaluate('document.querySelector("[data-workout-journal] tbody").textContent.includes("3 × 8–12*")&&document.querySelector("[data-workout-journal] tbody").textContent.includes("7,5–10 кг*")&&document.querySelector("[data-workout-journal] tbody").textContent.includes("2 из 3")&&document.querySelector("[data-workout-journal] tbody").textContent.includes("0 кг")'));

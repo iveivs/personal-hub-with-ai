@@ -1,0 +1,62 @@
+PASS initial linked task appears once
+PASS linked task excluded from no-time tasks
+PASS deadline without focus stays separate
+PASS free window before next event
+PASS past events collapsed on calendar
+PASS past toggle reveals events
+PASS fortnight shows 14 dates
+PASS fortnight retains window when choosing second week
+PASS fortnight shift 14 days
+PASS month shift clamps day
+PASS task completion one action
+PASS undo completion
+PASS quick capture without invented date
+PASS slot chooser opens
+PASS choose existing task
+PASS booking form opens
+PASS overlap rejected
+PASS booking not applied before confirmation
+PASS booking preserves origin and deadline
+PASS booking adds one unique entry
+PASS cancel removing interval
+PASS unlink preserves original task
+PASS simulated failure does not mutate data
+PASS error feedback
+PASS retry saves once
+PASS move requires confirmation
+PASS confirmed move
+PASS cancel delete
+PASS confirmed delete
+PASS restore deletion
+PASS search result
+PASS load failure does not show free windows
+PASS empty date rendered
+PASS dark theme changes state
+PASS reset restores initial dataset
+PASS offline: no network dependencies or persistent storage
+PASS five approved navigation tabs
+PASS health overview gives direct access to modules
+PASS sleep dashboard
+PASS sleep journal
+PASS sleep stats
+PASS nutrition dashboard
+PASS nutrition journal
+PASS nutrition stats
+PASS sport dashboard
+PASS sport journal
+PASS sport stats
+PASS sleep crossing midnight
+PASS failed nutrition save leaves data
+PASS missing macros not inferred
+PASS unknown duration stays null
+PASS compact workout four columns
+PASS finance net and returns
+PASS chart bucket reveals records
+PASS empty period not zero
+PASS error hides metrics
+PASS cancel does not delete
+PASS confirm deletes synthetic sleep only
+PASS undo restores sleep
+PASS more existing functions and catalog
+PASS catalog has input and states
+PASS reset module data

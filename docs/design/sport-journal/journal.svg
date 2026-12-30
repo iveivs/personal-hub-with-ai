@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="584" viewBox="0 0 390 584" role="img" aria-labelledby="title"><title id="title">Журнал за месяц. Свёрнутые карточки</title><g font-family="Arial, sans-serif">
+<rect x="0" y="0" width="390" height="584" rx="0" fill="#f6f5f2" stroke="none"/>
+<text x="16" y="33" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Тренировки и активности</text>
+<text x="16" y="57" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">Апрель 2027</text>
+<rect x="16" y="76" width="358" height="120" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="102" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">16 апреля · 17:20</text>
+<text x="32" y="130" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Силовая</text>
+<text x="358" y="130" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">48 мин</text>
+<text x="32" y="155" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Ноги, плечи</text>
+<text x="32" y="179" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="start">4 упражнения · 13 подходов</text>
+<path d="M345 97l6 5 6 -5" stroke="#2f63d6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="208" width="358" height="104" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="234" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">14 апреля · 09:15</text>
+<path d="M345 229l6 5 6 -5" stroke="#2f63d6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="262" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Кардио</text>
+<text x="358" y="262" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">26 мин</text>
+<text x="32" y="290" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Велотренажёр · 8 км</text>
+<rect x="16" y="324" width="358" height="104" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="350" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">12 апреля</text>
+<path d="M345 345l6 5 6 -5" stroke="#2f63d6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="378" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Игра на барабанах</text>
+<text x="358" y="378" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">≈ 35 мин</text>
+<text x="32" y="406" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Самостоятельное занятие</text>
+<rect x="16" y="440" width="358" height="104" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="466" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">10 апреля · 16:00</text>
+<path d="M345 461l6 5 6 -5" stroke="#2f63d6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="494" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Репетиция</text>
+<text x="358" y="494" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end"></text>
+<text x="32" y="522" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Длительность не указана</text>
+</g></svg>

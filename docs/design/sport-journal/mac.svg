@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="614" viewBox="0 0 900 614" role="img" aria-labelledby="title"><title id="title">Силовая тренировка. Все упражнения, Mac</title><g font-family="Arial, sans-serif">
+<rect x="0" y="0" width="900" height="614" rx="0" fill="#f6f5f2" stroke="none"/>
+<text x="16" y="33" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Тренировки и активности</text>
+<text x="16" y="57" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">Апрель 2027</text>
+<rect x="16" y="76" width="868" height="522" rx="12" fill="#ffffff" stroke="#e2dfd8"/>
+<text x="32" y="102" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">16 апреля · 17:20</text>
+<text x="32" y="130" font-size="18" fill="#1d1c1a" font-weight="700" text-anchor="start">Силовая</text>
+<text x="868" y="130" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">48 мин</text>
+<text x="32" y="155" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Ноги, плечи</text>
+<text x="32" y="179" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="start">4 упражнения · 13 подходов</text>
+<path d="M855 97l6 -5 6 5" stroke="#2f63d6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="196" width="844" height="48" rx="8" fill="#e5ecfb" stroke="none"/>
+<text x="32" y="225" font-size="13" fill="#1d1c1a" font-weight="600" text-anchor="start">Упражнение</text>
+<text x="414" y="225" font-size="13" fill="#1d1c1a" font-weight="600" text-anchor="start">Мышцы</text>
+<text x="688" y="225" font-size="13" fill="#1d1c1a" font-weight="600" text-anchor="end">Подходы × повторения</text>
+<text x="854" y="225" font-size="13" fill="#1d1c1a" font-weight="600" text-anchor="end">Вес</text>
+<text x="32" y="273.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="start">Выпады</text>
+<text x="414" y="273.0" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Ноги</text>
+<text x="688" y="273.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">3 × 8–12</text>
+<text x="854" y="273.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">6–10 кг</text>
+<rect x="32" y="292" width="836" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="321.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="start">Жим гантелей</text>
+<text x="414" y="321.0" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Плечи</text>
+<text x="688" y="321.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">4 × 8</text>
+<text x="854" y="321.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">7,5 кг</text>
+<rect x="32" y="340" width="836" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="369.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="start">Сгибание ног в тренажёре сидя</text>
+<text x="414" y="369.0" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">Ноги</text>
+<text x="688" y="369.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">3 × 10–12*</text>
+<text x="854" y="369.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">18 кг*</text>
+<rect x="32" y="388" width="836" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="417.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="start">Шаги на платформу</text>
+<text x="414" y="417.0" font-size="15" fill="#6b6862" font-weight="400" text-anchor="start">—</text>
+<text x="688" y="417.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">3 × —</text>
+<text x="854" y="417.0" font-size="15" fill="#1d1c1a" font-weight="600" text-anchor="end">—</text>
+<rect x="32" y="436" width="836" height="1" rx="0" fill="#e2dfd8" stroke="none"/>
+<text x="32" y="461" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">* Указано для 2 из 3 подходов.</text>
+<text x="32" y="482" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">— Нет данных.</text>
+<text x="32" y="511" font-size="13" fill="#6b6862" font-weight="400" text-anchor="start">Учтённый объём неполный</text>
+<rect x="32" y="528" width="202" height="44" rx="10" fill="#e5ecfb" stroke="none"/>
+<text x="46" y="556" font-size="15" fill="#2f63d6" font-weight="600" text-anchor="start">Изменить тренировку</text>
+<text x="868" y="556" font-size="15" fill="#a82d2d" font-weight="600" text-anchor="end">В корзину</text>
+</g></svg>

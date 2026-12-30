@@ -209,13 +209,13 @@ async function sportJournalSmoke(){
  await go('/sport');
  await waitFor(()=>evaluate('!!document.querySelector("[data-workout-journal]")'),'existing sport journal');
  await evaluate(`(()=>{
-  const data=JSON.parse(localStorage.getItem(${JSON.stringify(key)}));
+  const envelope=JSON.parse(localStorage.getItem(${JSON.stringify(key)})),data=envelope.data;
   const w=data.entries[0],set=(id,name,exerciseId,reps,kg)=>({id,name,exerciseId,reps,kg,minutes:null});
   const name='Тяга длинное название упражнения для проверки переноса';
   data.exercises=[{id:'a',name,groups:['Спина'],aliases:[],version:1,deletedAt:null},{id:'b',name:'Жим',groups:['Грудь'],aliases:[],version:1,deletedAt:null}];
   w.sets=[set('a1',name,'a',8,7.5),set('b1','Жим','b',null,0),set('a2',name,'a',12,null),set('c1','Старая запись',null,null,null),set('a3',name,'a',null,10)];
   data.entries.push({...w,id:'cardio-fixture',title:'Кардио без подходов',type:'Кардио',sets:[],minutes:null,muscleGroups:null,time:null});
-  localStorage.setItem(${JSON.stringify(key)},JSON.stringify(data));
+  localStorage.setItem(${JSON.stringify(key)},JSON.stringify(envelope));
  })()`);
  await command('Page.reload');
  await waitFor(()=>evaluate('document.querySelectorAll("[data-workout-journal]").length===2'),'two journal cards');

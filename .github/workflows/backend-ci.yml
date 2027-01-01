@@ -76,6 +76,14 @@ jobs:
         run: node ../integration/ph26/finance-check.mjs
       - name: Tyuttori schedule (isolated synthetic Workerd/D1)
         run: node tyuttori-check.mjs
+      - name: Checkout pinned 0.7.3 source for compatibility test
+        uses: actions/checkout@v7
+        with:
+          ref: 0b6a9b339ee96776439784c518e1b861bc9e6d09
+          path: .cutover-073
+          persist-credentials: false
+      - name: 0.7.3 to 0.8.0 cutover (isolated synthetic Workerd/D1)
+        run: node task-interval-cutover-check.mjs
       - name: Task interval bridge contract (synthetic transport)
         run: node ../integration/ph26/taskInterval-check.mjs
       - name: Build PH26 Site bundle (no upload)

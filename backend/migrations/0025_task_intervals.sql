@@ -10,7 +10,7 @@ CREATE TABLE calendar_revision (user_id TEXT PRIMARY KEY REFERENCES users(id), r
 CREATE TABLE task_interval_operations (
  user_id TEXT NOT NULL REFERENCES users(id), actor TEXT NOT NULL, operation_id TEXT NOT NULL,
  digest TEXT NOT NULL, token_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
- revision INTEGER NOT NULL, task_id TEXT NOT NULL, task_version INTEGER NOT NULL,
+ revision INTEGER NOT NULL, manual_digest TEXT NOT NULL, task_id TEXT NOT NULL, task_version INTEGER NOT NULL,
  result TEXT, commit_nonce TEXT, created_at INTEGER NOT NULL,
  PRIMARY KEY(user_id,actor,operation_id)
 );
@@ -31,15 +31,8 @@ CREATE VIEW calendar_read_with_tasks AS
  'exceptions',json('[]'),'deletedTails',json('[]'),'taskLink',json_object('taskId',b.task_id,'taskVersion',t.updated_at,'startMs',b.start_ms,'endMs',b.end_ms,'timezone',b.timezone,'taskDeleted',json(CASE WHEN t.deleted_at IS NULL THEN 'false' ELSE 'true' END),'done',json(CASE WHEN t.status='done' THEN 'true' ELSE 'false' END))),
  b.created_at,b.updated_at,NULL,NULL
  FROM task_intervals b JOIN tasks t ON t.user_id=b.user_id AND t.id=b.task_id WHERE b.deleted_at IS NULL;
-CREATE TRIGGER revision_calendar_series_insert AFTER INSERT ON calendar_series BEGIN
- INSERT INTO calendar_revision(user_id,revision) VALUES(NEW.user_id,1) ON CONFLICT(user_id) DO UPDATE SET revision=revision+1;
-END;
-CREATE TRIGGER revision_calendar_series_update AFTER UPDATE ON calendar_series BEGIN
- INSERT INTO calendar_revision(user_id,revision) VALUES(NEW.user_id,1) ON CONFLICT(user_id) DO UPDATE SET revision=revision+1;
-END;
-CREATE TRIGGER revision_calendar_series_delete AFTER DELETE ON calendar_series BEGIN
- INSERT INTO calendar_revision(user_id,revision) VALUES(OLD.user_id,1) ON CONFLICT(user_id) DO UPDATE SET revision=revision+1;
-END;
+-- Legacy 0.7.3 calendar writes use D1 meta.changes=1. Do not add write triggers
+-- to calendar_series; task interval service guards its exact version vector instead.
 CREATE TRIGGER revision_tyuttori_lessons_insert AFTER INSERT ON tyuttori_lessons BEGIN
  INSERT INTO calendar_revision(user_id,revision) VALUES(NEW.user_id,1) ON CONFLICT(user_id) DO UPDATE SET revision=revision+1;
 END;

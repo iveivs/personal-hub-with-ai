@@ -1,5 +1,9 @@
 # Журнал разработки PersonalHub
 
+## 01.01.2027, 22:53 МСК — 03 | 0.8.0, возобновление по #111 — STOP конфигурации Cron
+- По [новому GO 00](https://github.com/iveivs/personal-hub-with-ai/pull/111#issuecomment-8289461314) приняты исправленная 0025, SHA `c9b34288e3a2973327024150d4264ab7665c6b57`, проверенный кандидат `c5fc02157045515d3dfc0c81cc6e66cc68ae3b3a` (только журнал отличается по 00), CI 53160138931/53160138833 success, audit 0. Cloudflare автоматически загрузил готовый неактивный кандидат `79c0f2c5` (Build #5233ac50, точный SHA, previews disabled); прежний `e38dfa9f` — 100%. Настройки показывают обе прежние DB, FINANCE_DB и зашифрованные четыре TYUTTORI_* + PH26_OWNER; PH26_ENABLED true. Но Settings → Trigger events → Cron triggers дважды показывает **No cron triggers configured**, вместо документированного */30 * * * *. Фактическое отсутствие выполнения Cron не доказано. По критерию STOP расхождения конфигурации до 0025 остановка; никаких действий над production, миграций, активации, секретами, grant/Site или БД не выполнялось, 0 ₽. Далее 00: согласовать восстановление ровно прежнего Cron */30 * * * * (если подтвердится отсутствие), без иных изменений; затем 03 продолжит штатный preflight/0025. #108 открыт. Продуктовых изменений нет; документационная ветка `docs/080-cron-preflight-stop`.
+
+
 
 ## 01.01.2027 — 02 | PersonalHub 0.8.0, совместимый cutover (STOP #109)
 - База `897ccb9d5dbd51123872abccb5c0fea16b30e220`; [поручение 00](https://github.com/iveivs/personal-hub-with-ai/pull/109#issuecomment-8284389067). В неприменённой 0025 заменены только три триггера ручного calendar_series на точный CAS-vector (SHA-256 снимка в подтверждении; сравнение точного вектора в SQL admission), остальные ревизии и атомарность сохранены. Схема совместима с legacy UI, PH26 и in-flight Tyuttori. Без maintenance-артефакта, без изменения API/UI, bindings, Cron, grant или Site.

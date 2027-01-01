@@ -19,9 +19,9 @@ export function fixture(){
   first:async()=>sql.prepare(query).get(...args)??null,
   all:async()=>({results:sql.prepare(query).all(...args)}),
   run:async()=>{
-   if(/^\s*SELECT\b/i.test(query)||/\bRETURNING\b/i.test(query)){
+   if(/^\s*(?:SELECT|WITH candidates AS)\b/i.test(query)||/\bRETURNING\b/i.test(query)){
     const results=sql.prepare(query).all(...args);
-    return {results,meta:{changes:/^\s*SELECT\b/i.test(query)?0:results.length}};
+    return {results,meta:{changes:/^\s*(?:SELECT|WITH candidates AS)\b/i.test(query)?0:results.length}};
    }
    return {results:[],meta:{changes:Number(sql.prepare(query).run(...args).changes)}};
   },

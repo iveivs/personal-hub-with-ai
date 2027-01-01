@@ -31,7 +31,7 @@ export function TyuttoriStatus({from,to,enabled}:{from:string;to:string;enabled:
  if(!valid)return <Notice tone="warning">Tyuttori: этот период не поддерживается.</Notice>;
  return <section aria-label="Расписание Tyuttori">
   <Notice tone={s?.fresh?'success':'warning'}>
-   <strong>Tyuttori · только чтение</strong>
+   <strong>Tyuttori</strong>
    <div role="status">{mutation.isPending?'Обновляем расписание…':q.isPending?'Проверяем расписание…':q.isError||mutation.isError?'Не удалось проверить расписание.':s?.fresh?'Расписание актуально.':(errors[s?.status??'']??'Расписание требует обновления.')+' Сохранённые уроки могут быть неактуальны.'}</div>
    {s?.lastSuccess!=null&&<div>Последнее обновление: {new Date(s.lastSuccess).toLocaleString('ru-RU')}</div>}
    {s&&!s.covered&&<div>Полнота выбранного периода не подтверждена.</div>}

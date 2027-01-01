@@ -76,11 +76,13 @@ jobs:
         run: node ../integration/ph26/finance-check.mjs
       - name: Tyuttori schedule (isolated synthetic Workerd/D1)
         run: node tyuttori-check.mjs
+      - name: Task interval bridge contract (synthetic transport)
+        run: node ../integration/ph26/taskInterval-check.mjs
       - name: Build PH26 Site bundle (no upload)
         run: |
-          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.7.0.mjs"
-          test -s "$RUNNER_TEMP/ph26-bridge-0.7.0.mjs"
-          node --check "$RUNNER_TEMP/ph26-bridge-0.7.0.mjs"
+          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.8.0.mjs"
+          test -s "$RUNNER_TEMP/ph26-bridge-0.8.0.mjs"
+          node --check "$RUNNER_TEMP/ph26-bridge-0.8.0.mjs"
       - name: Audit
         run: npm audit --audit-level=high
 

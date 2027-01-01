@@ -55,10 +55,36 @@ try{
  const busy={from:'2027-01-02T10:00:00Z',to:'2027-01-02T11:00:00Z',timezone:'UTC',mode:'busy'}
  assert.deepEqual(await (await request(ph+'/availability',{authorization,'content-type':'application/json'},busy)).json(),{busy:true})
  assert.equal((await request(ph+'/events/'+event.id+'/change',{authorization,'content-type':'application/json','Idempotency-Key':crypto.randomUUID()},{kind:'trash',scope:'series',ordinal:0,version:event.version})).status,403)
+ // #108: exercise the existing grant, then keep the original Tyuttori regression.
+ const task=await (await request('/api/v1/tasks',browser,{title:'Synthetic task'})).json()
+ const headers={authorization,'content-type':'application/json'}
+ const block={taskId:task.id,taskVersion:task.version,blockVersion:null,operationId:crypto.randomUUID(),interval:{startMs:Date.parse('2027-01-02T10:30Z'),endMs:Date.parse('2027-01-02T11:30Z'),timezone:'Europe/Moscow'}}
+ assert.equal((await request(ph+'/task-interval',headers,block)).status,409)
+ const free={...block,operationId:crypto.randomUUID(),interval:{...block.interval,startMs:Date.parse('2027-01-02T12:00Z'),endMs:Date.parse('2027-01-02T13:00Z')}}
+ assert.equal((await request(ph+'/task-interval',{'content-type':'application/json'},free)).status,401)
+ const proposal=await request(ph+'/task-interval',headers,free);assert.equal(proposal.status,202)
+ const preview=await proposal.json()
+ assert.equal((await (await request(base,browser)).json()).items.length,1)
+ const confirmation=await request(ph+'/task-interval',headers,{...free,confirmationToken:preview.confirmationToken});assert.equal(confirmation.status,200,await confirmation.clone().text())
+ const saved=await confirmation.json()
+ assert.equal((await (await request(base,browser)).json()).items.length,2)
+ const calendarRead=await (await request(ph+'/events?from=2027-01-01&to=2027-01-04&timezone=UTC',{authorization})).json()
+ assert.ok(calendarRead.items.some(e=>e.seriesId===saved.block.id&&e.notes.includes('taskId='+task.id)))
+ assert.equal((await request(ph+'/events/'+saved.block.id+'/change',{...headers,'Idempotency-Key':crypto.randomUUID()},{kind:'trash',scope:'series',ordinal:0,version:saved.block.version})).status,403)
+ assert.deepEqual(await (await request(ph+'/availability',headers,{from:'2027-01-02T12:00:00Z',to:'2027-01-02T13:00:00Z',timezone:'UTC',mode:'busy'})).json(),{busy:true})
+ const release={...free,blockVersion:saved.block.version,operationId:crypto.randomUUID(),interval:null}
+ const releasePreview=await (await request(ph+'/task-interval',headers,release)).json()
+ assert.equal((await request(ph+'/task-interval',headers,{...release,confirmationToken:releasePreview.confirmationToken})).status,200)
  now+=31*60000;fail=true
+ assert.equal((await request(ph+'/task-interval',headers,{...free,operationId:crypto.randomUUID()})).status,503)
  const failed=await request(base+'/tyuttori/sync',browser,range);assert.equal((await failed.json()).status,'schedule_not_ready')
  assert.equal((await (await request(base,browser)).json()).items.length,1)
  assert.equal((await request(ph+'/availability',{authorization,'content-type':'application/json'},busy)).status,503)
  assert.deepEqual((await db.prepare('SELECT * FROM ai_grants').all()).results,grantBefore.results)
+ const manualId=crypto.randomUUID(),draft={title:'Synthetic manual',notes:'',allDay:false,start:'2027-01-03T08:00',end:'2027-01-03T09:00',timezone:'UTC',recurrence:{frequency:'none',count:null,until:null}};
+ const manual=await request(base,browser,{id:manualId,data:draft});assert.equal(manual.status,201);
+ const series=await manual.json();
+ assert.equal((await request(base+'/'+manualId+'/change',browser,{version:series.version,ordinal:0,scope:'series',kind:'trash'})).status,200);
+ console.log('PASS #108 interval proposal, commit, linked read, availability, release, legacy calendar CRUD and stale Tyuttori');
  console.log('PASS #102 owner/CSRF, actual D1 sync, PH26 read/busy, mutations forbidden, failure preserves cache, stale availability fails closed')
 }finally{await app.dispose()}

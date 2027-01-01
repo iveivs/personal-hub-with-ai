@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { monthDays, weekDays, moveDate, scheduledTasks } from './dates';
+import { monthDays, weekDays, fortnightDays, moveDate, scheduledTasks, taskSections } from './dates';
 import type { Task } from '../gtd/model/task';
 describe('calendar dates', () => {
   it('starts on Monday, respects leap years and crosses months', () => {
@@ -14,3 +14,5 @@ describe('calendar dates', () => {
     expect(scheduledTasks([task,{...task,id:'2',status:'done'}, {...task,id:'3',due:null}], '2024-02-29')).toEqual([task]);
   });
 });
+
+it('separates dated tasks, removes duplicate reserved task and shifts a fortnight',()=>{const t={id:'a',due:'2027-01-01',focus:'2027-01-01',status:'next'} as Task;expect(taskSections([t,{...t,id:'b',due:null}],'2027-01-01',new Set(['b']))).toEqual({due:[t],focus:[]});expect(fortnightDays('2027-01-01')).toHaveLength(14);expect(moveDate('2027-01-01','fortnight',1)).toBe('2027-01-15');});

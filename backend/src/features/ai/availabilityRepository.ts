@@ -35,7 +35,7 @@ export async function availabilitySnapshot(db:D1Database,p:IntegrationPrincipal,
  const low=addDays(new Date(from).toISOString().slice(0,10),-2),high=addDays(new Date(to-1).toISOString().slice(0,10),2);
  const select=db.prepare(`WITH candidates AS (
   SELECT id,payload,created_at AS createdAt,updated_at AS version,deleted_at AS deletedAt,source
-  FROM calendar_read_series WHERE user_id=? AND deleted_at IS NULL
+  FROM calendar_read_with_tasks WHERE user_id=? AND deleted_at IS NULL
   AND EXISTS(SELECT 1 FROM ph26_availability_audit WHERE request_id=? AND action='check')
   AND (json_extract(payload,'$.draft.recurrence.frequency') IS NOT 'none'
    OR json_array_length(payload,'$.exceptions') IS NOT 0

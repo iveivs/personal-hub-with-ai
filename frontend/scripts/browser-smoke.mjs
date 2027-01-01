@@ -571,7 +571,7 @@ try {
   await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent==="День").click()');
   await calendarSmoke();
   // #108: preview is entirely local. Use a separate date, no real records.
-  await go('/calendar?date=2027-03-05&view=day');
+  await navigate('#/calendar?date=2027-03-05&view=day');
   const pressInterval=async(label,root='main')=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify(root+' button')+')).find(b=>b.offsetWidth>0&&b.textContent.trim()==='+JSON.stringify(label)+').click()');
   await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main button")).some(b=>b.textContent==="Выделить время")'),'task interval entry');
   await pressInterval('Выделить время');

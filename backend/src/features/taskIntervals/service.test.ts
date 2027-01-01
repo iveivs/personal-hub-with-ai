@@ -21,7 +21,14 @@ describe('task interval confirmation',()=>{
   const {items}=await (await request('/calendar')).json() as {items:Series[]};expect(items).toHaveLength(1);expect(items[0].taskLink?.taskId).toBe(task.id);
   const other=await (await request('/tasks','POST',{title:'Other'})).json() as {id:string;version:number};
   expect((await request(path,'POST',{...cmd,operationId:crypto.randomUUID(),taskId:other.id,taskVersion:other.version})).status).toBe(409);
-  const remove={...cmd,operationId:crypto.randomUUID(),blockVersion:committed.block.version,interval:null};
+  const move={...cmd,operationId:crypto.randomUUID(),blockVersion:committed.block.version,interval:{...interval,startMs:interval.startMs+7200000,endMs:interval.endMs+7200000}};
+  const previewMove=await request(path,'POST',move);expect(previewMove.status).toBe(202);
+  const moveToken=(await previewMove.json() as {confirmationToken:string}).confirmationToken;
+  expect((await (await request('/calendar')).json() as {items:Series[]}).items[0].taskLink?.startMs).toBe(interval.startMs);
+  const movedResponse=await request(path,'POST',{...move,confirmationToken:moveToken});expect(movedResponse.status).toBe(200);
+  const moved=await movedResponse.json() as {block:{id:string;version:number;startMs:number}};
+  expect(moved.block.id).toBe(committed.block.id);expect(moved.block.version).toBeGreaterThan(committed.block.version);expect(moved.block.startMs).toBe(move.interval.startMs);
+  const remove={...cmd,operationId:crypto.randomUUID(),blockVersion:moved.block.version,interval:null};
   const p=await (await request(path,'POST',remove)).json() as {confirmationToken:string};
   expect((await request(path,'POST',{...remove,confirmationToken:p.confirmationToken})).status).toBe(200);
   expect(await (await request('/calendar')).json()).toEqual({items:[],nextCursor:null});

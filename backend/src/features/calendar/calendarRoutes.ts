@@ -4,6 +4,7 @@ import {isDraft,makeSeries,changeSeries,type EventDraft} from '../../../../share
 import type {Env} from '../../types';
 import {readJson} from '../../shared/http';
 import {idSchema} from '../../shared/validation';
+import {reserved} from '../tyuttori/contract';
 import {CalendarRepository} from './calendarRepository';
 
 const draft=z.custom<EventDraft>(isDraft);
@@ -29,6 +30,7 @@ export function calendarRoutes(clock=Date.now){
  });
  app.post('/',async c=>{
   const p=create.safeParse(await readJson(c));if(!p.success)return c.json({error:'invalid_event'},400);
+  if(reserved(p.data.id))return c.json({error:'read_only'},403);
   const r=repo(c),row=makeSeries(p.data.id,p.data.data,clock());
   if(await r.create(row))return c.json(row,201);
   const saved=await r.get(row.id);
@@ -38,8 +40,10 @@ export function calendarRoutes(clock=Date.now){
  app.post('/:id/change',async c=>{
   const p=command.safeParse(await readJson(c)),id=idSchema.safeParse(c.req.param('id'));
   if(!p.success||!id.success)return c.json({error:'invalid_event'},400);
+  if(reserved(id.data))return c.json({error:'read_only'},403);
   const r=repo(c),previous=await r.get(id.data);
   if(!previous)return c.json({error:'not_found'},404);
+  if(previous.source)return c.json({error:'read_only'},403);
   if(previous.version!==p.data.version)return c.json({error:'conflict'},409);
   const {version:_,...change}=p.data;
   try{

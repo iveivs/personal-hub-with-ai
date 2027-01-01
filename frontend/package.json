@@ -1,7 +1,7 @@
 {
   "name": "personalhub-frontend",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.7.3",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { routeGroups } from '../routes';
-import { ThemeSwitcher } from '../../shared/theme/ThemeSwitcher';
+import { useLocation } from 'react-router-dom';
+import { PrimaryLinks } from './SectionNavigation';
+import { ShellIcon } from './ShellIcon';
+import type { AddKind } from './AddEntryContext';
+import { useIsMutating } from '@tanstack/react-query';
+import { useTasks } from '../../features/gtd/model/TaskProvider';
 import { Button } from '../../shared/ui/Button';
 import { QuickCapture } from '../../features/gtd/components/QuickCapture';
 import { SleepForm } from '../../features/sleep/components/SleepForm';
@@ -14,43 +17,41 @@ import { RemoteSportProvider } from '../../features/sport/model/RemoteSportProvi
 import { RemoteFinanceProvider } from '../../features/finance/model/RemoteFinanceProvider';
 import { DailyCheckIn } from '../../features/metrics/components/DailyCheckIn';
 import { RemoteMetricsProvider } from '../../features/metrics/model/RemoteMetricsProvider';
-import { AccountActions } from '../../features/auth/components/SessionGate';
 import { EventForm } from '../../features/calendar/EventForm';
 import { useCalendar } from '../../features/calendar/CalendarProvider';
 import { localDate, isDate } from '../../shared/lib/dates';
 import styles from './MobileNavigation.module.css';
 
-type Sheet = 'add' | 'tasks' | 'more';
-const taskRoutes = routeGroups.filter(g => g.id === 'gtd' || g.id === 'archive').flatMap(g => [...g.routes]).filter(r => r.path !== '/calendar');
-const moreRoutes = routeGroups.filter(g => g.id === 'diary' || g.id === 'tools').flatMap(g => [...g.routes]);
 const addOptions = [{id:'task',label:'Задача',icon:'📥'}, {id:'event',label:'Событие',icon:'📅'}, {id:'sleep',label:'Сон',icon:'🌙'}, {id:'nutrition',label:'Питание',icon:'🍽'}, {id:'sport',label:'Тренировка',icon:'🏋️'}, {id:'finance',label:'Финансы',icon:'💰'}, {id:'metrics',label:'Самочувствие',icon:'☀️'}] as const;
-type AddKind = typeof addOptions[number]['id'];
-
-export function MobileNavigation({ open }: { open: (s: Sheet) => void }) {
-  const { pathname } = useLocation();
-  return <nav className={styles.bottom} aria-label="Основная навигация">
-    <NavLink to="/" end><span aria-hidden="true">☀️</span>Сегодня</NavLink>
-    <NavLink to="/calendar"><span aria-hidden="true">📅</span>Календарь</NavLink>
-    <button className={styles.add} onClick={() => open('add')}><span aria-hidden="true">+</span>Добавить</button>
-    <button aria-pressed={(pathname === '/tasks/calendar' || taskRoutes.some(r => r.path === pathname))} onClick={() => open('tasks')}><span aria-hidden="true">✓</span>Задачи</button>
-    <button aria-pressed={moreRoutes.some(r => r.path === pathname)} onClick={() => open('more')}><span aria-hidden="true">⋯</span>Ещё</button>
-  </nav>;
+export function MobileNavigation({lastTask,open}:{lastTask:string;open:()=>void}){
+ return <><nav className={styles.bottom} aria-label="Основная навигация"><PrimaryLinks lastTask={lastTask}/></nav>
+ <button type="button" className={styles.fab} aria-label="Добавить запись" title="Добавить запись" onClick={open}><ShellIcon name="plus"/></button></>;
 }
 
-export function MobileSheet({ kind, server, close }: { kind: Sheet; server: boolean; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [selection, setSelection] = useState<AddKind | null>(null);
-  const { busy } = useCalendar();
+export function MobileSheet({ initial, server, close }: { initial?:AddKind; server:boolean; close:()=>void }) {
+  const ref=useRef<HTMLDialogElement>(null);
+  const [selection,setSelection]=useState<AddKind|null>(initial??null);
+  const {busy:calendarBusy}=useCalendar(),{busy:taskBusy}=useTasks();
+  const writes=useIsMutating({mutationKey:['workspace','write']});
+  const [financeBusy,setFinanceBusy]=useState(false);
+  const busy=calendarBusy||taskBusy||writes>0||financeBusy;
+  useEffect(()=>{
+    const dialog=ref.current;if(!dialog||selection!=='finance'){setFinanceBusy(false);return;}
+    const update=()=>setFinanceBusy(!!dialog.querySelector('fieldset[disabled]'));
+    const observer=new MutationObserver(update);observer.observe(dialog,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']});update();
+    return ()=>observer.disconnect();
+  },[selection]);
   const { search, pathname } = useLocation();
   const proposed = new URLSearchParams(search).get('date');
   const day = pathname === '/calendar' && proposed && isDate(proposed) ? proposed : localDate();
   const diaryDay=day>localDate()?localDate():day;
   useEffect(() => {
     const dialog = ref.current;
+    const trigger=document.activeElement;
     dialog?.showModal();
-    return () => dialog?.close();
+    return ()=>{dialog?.close();requestAnimationFrame(()=>{if(dialog&&!dialog.isConnected&&trigger instanceof HTMLElement&&trigger.isConnected)trigger.focus();});};
   }, []);
-  const title = kind === 'tasks' ? 'Задачи' : kind === 'more' ? 'Ещё' : selection ? addOptions.find(r => r.id === selection)?.label : 'Добавить';
+  const title = selection ? addOptions.find(r => r.id === selection)?.label : 'Добавить';
   let form: ReactNode = null;
   switch (selection) {
     case 'event': form = <EventForm day={day} onDone={close}/>; break;
@@ -68,8 +69,7 @@ export function MobileSheet({ kind, server, close }: { kind: Sheet; server: bool
         <h2 id="mobile-sheet-title">{title}</h2>
         <Button disabled={busy} onClick={close} aria-label="Закрыть">✕</Button>
       </header>
-      {kind === 'add' ? selection ? form : <div className={styles.links}>{addOptions.map(({id,label,icon}) => <Button key={id} onClick={() => setSelection(id)}><span aria-hidden="true">{icon}</span> {label}</Button>)}</div> :
-        <><nav className={styles.links} aria-label={title}>{(kind === 'tasks' ? taskRoutes : moreRoutes).map(({path,label,icon}) => <NavLink key={path} to={path} end onClick={close}><span aria-hidden="true">{icon}</span> {label}</NavLink>)}</nav>{kind === 'more' && <><ThemeSwitcher/>{server && <AccountActions/>}</>}</>}
+      {selection ? form : <div className={styles.links}>{addOptions.map(({id,label,icon}) => <Button key={id} onClick={() => setSelection(id)}><span aria-hidden="true">{icon}</span> {label}</Button>)}</div>}
     </div>
   </dialog>;
 }

@@ -4,6 +4,7 @@ import type {Env} from '../../types';
 import {readJson} from '../../shared/http';
 import {hashToken} from '../../auth/sessionRepository';
 import {changeSeries,isDraft,activeFields,fieldsAt,type EventFields,type EventDraft,type Series} from '../../../../shared/calendar/model';
+import {reserved} from '../tyuttori/contract';
 import {decode,encode} from '../calendar/calendarRepository';
 import {hasScope} from './security';
 
@@ -48,6 +49,7 @@ export function changeRoutes(app:Hono<Env>,clock:()=>number){
   const id=z.uuid().safeParse(c.req.param('id')),key=z.uuid().safeParse(c.req.header('Idempotency-Key'));
   const parsed=command.safeParse(await readJson(c,65536));
   if(!id.success||!key.success||!parsed.success||new URL(c.req.url).search)return c.body(null,400);
+  if(reserved(id.data))return c.body(null,403);
   const db=c.env.DB,k=key.data.toLowerCase(),body=parsed.data;
   const token='confirmationToken' in body?body.confirmationToken:undefined;
   const {confirmationToken:_,...commandBody}=body as typeof body & {confirmationToken?:string};

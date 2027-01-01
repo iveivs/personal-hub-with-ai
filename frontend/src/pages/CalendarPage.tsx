@@ -7,7 +7,8 @@ import { localDate, isDate } from '../shared/lib/dates';
 import { useTasks } from '../features/gtd/model/TaskProvider';
 import { TaskList } from '../features/gtd/components/TaskList';
 import { weekDays, monthDays, moveDate, scheduledTasks, type CalendarView } from '../features/calendar/dates';
-import {CalendarStatus,CalendarTrash,DayTimeline,EventList,eventTime,targetFor,useRangeEvents} from '../features/calendar/CalendarEvents';
+import {TyuttoriStatus} from '../features/calendar/TyuttoriStatus';
+import {groupEvents,ExternalEvent,CalendarStatus,CalendarTrash,DayTimeline,EventList,eventTime,targetFor,useRangeEvents} from '../features/calendar/CalendarEvents';
 import {EventDialog,type EditTarget} from '../features/calendar/EventForm';
 import {useCalendar} from '../features/calendar/CalendarProvider';
 import type {Occurrence} from '../../../shared/calendar/model';
@@ -17,7 +18,7 @@ const views = [{id:'day',label:'День'},{id:'week',label:'Неделя'},{id:
 const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const fmt = (date: string, options: Intl.DateTimeFormatOptions) => new Date(date+'T12:00:00').toLocaleDateString('ru-RU', options);
 export function CalendarPage() {
-  const bridge = useSession().data?.calendarBridge;
+  const session=useSession().data,bridge=session?.calendarBridge;
   const [params, setParams] = useSearchParams();
   const today = localDate();
   const rawDay = params.get('date');
@@ -52,6 +53,7 @@ export function CalendarPage() {
     </div>
     <Button variant="primary" disabled={state.loading||state.failed||state.busy} onClick={()=>setEditor('new')}>Добавить событие</Button>
     <CalendarStatus/>
+    <TyuttoriStatus from={dates[0]} to={dates[dates.length-1]} enabled={!!session?.tyuttoriSchedule||state.series.some(s=>!!s.source)}/>
     {view !== 'week' && <div className={styles.grid} aria-label={view === 'month' ? 'Дни месяца' : 'Дни недели'}>
       {weekdays.map(d => <span key={d} className={styles.weekday}>{d}</span>)}
       {dates.map(date => { const count = scheduledTasks(tasks,date).length,eventCount=eventsOn(date).length; return <button key={date} type="button" className={styles.date} data-outside={date.slice(0,7)!==day.slice(0,7) && view==='month'} aria-pressed={date===day} aria-current={date===today?'date':undefined} aria-label={fmt(date,{day:'numeric',month:'long',year:'numeric'}) + ', задач: ' + count+', событий: '+eventCount} onClick={() => select(date)}>{Number(date.slice(8))}<span className={styles.marker} aria-hidden="true">{eventCount>0&&'●'}{count>0&&'■'}</span></button>; })}
@@ -71,7 +73,7 @@ export function CalendarPage() {
         <div className={styles.weekHours} tabIndex={0} role="region" aria-label="Часы недели">
           {Array.from({length:24},(_,hour)=><div className={styles.weekGrid} key={hour}>
             <span className={styles.weekLabel}>{String(hour).padStart(2,'0')}:00</span>
-            {dates.map(date=><div key={date+hour} className={styles.weekCell}>{eventsOn(date).filter(e=>!e.fields.allDay&&Number(eventTime(e,date).slice(0,2))===hour).map(e=><button type="button" className={styles.weekEvent} key={e.seriesId+':'+e.ordinal} onClick={()=>edit(e)}>{eventTime(e,date)} {e.fields.title}{e.recurring?' ↻':''}</button>)}</div>)}
+            {dates.map(date=><div key={date+hour} className={styles.weekCell}>{groupEvents(eventsOn(date).filter(e=>!e.fields.allDay&&Number(eventTime(e,date).slice(0,2))===hour)).map(group=>{const e=group[0];return e.source?<ExternalEvent key={e.seriesId} group={group} day={date} compact/>:<button type="button" className={styles.weekEvent} key={e.seriesId+':'+e.ordinal} onClick={()=>edit(e)}>{eventTime(e,date)} {e.fields.title}{e.recurring?' ↻':''}</button>;})}</div>)}
           </div>)}
         </div>
         {agenda(day)}

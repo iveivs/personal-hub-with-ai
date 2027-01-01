@@ -1,32 +1,11 @@
-import { NavLink } from 'react-router-dom';
-import { routeGroups } from '../routes';
-import { ThemeSwitcher } from '../../shared/theme/ThemeSwitcher';
+import { PrimaryLinks } from './SectionNavigation';
+import { ShellIcon } from './ShellIcon';
 import styles from './Sidebar.module.css';
-import { useTasks } from '../../features/gtd/model/TaskProvider';
-import { selectInboxTasks } from '../../features/gtd/model/taskOperations';
-
-export function Sidebar() {
-  const { tasks } = useTasks();
-  const inboxCount = selectInboxTasks(tasks).length;
-
-  return (
-    <aside className={styles.side}>
-      <div className={styles.brand}><span aria-hidden="true">🧠</span> Personal Hub <small>личная система</small></div>
-      <nav className={styles.nav} aria-label="Разделы">
-        {routeGroups.map((group, index) => (
-          <div className={styles.group} key={group.id}>
-            {index > 0 && <div className={styles.separator} aria-hidden="true" />}
-            {group.routes.map(({ path, label, icon }) => (
-              <NavLink key={path} to={path} end className={styles.link}>
-                <span className={styles.icon} aria-hidden="true">{icon}</span>
-                <span className={styles.label}>{label}</span>
-                {path === '/inbox' && inboxCount > 0 && <span className={styles.count}>{inboxCount}</span>}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-      </nav>
-      <div className={styles.theme}><ThemeSwitcher /></div>
-    </aside>
-  );
+export function Brand(){return <div className={styles.brand}><span className={styles.mark}><ShellIcon name="logo"/></span><span>PersonalHub</span></div>;}
+export function Sidebar({lastTask,open}:{lastTask:string;open:()=>void}){
+ return <aside className={styles.side}>
+  <Brand/>
+  <nav className={styles.nav} aria-label="Разделы"><PrimaryLinks lastTask={lastTask}/></nav>
+  <button type="button" className={styles.add} onClick={open} aria-label="Добавить запись"><ShellIcon name="plus"/><span>Добавить</span></button>
+ </aside>;
 }

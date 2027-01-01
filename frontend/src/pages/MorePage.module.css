@@ -1,0 +1,5 @@
+.links{display:grid}
+.links a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--color-divider);color:var(--color-text);text-decoration:none;overflow-wrap:anywhere}
+.links a:last-child{border:0}
+.links a svg{flex:none;color:var(--color-muted)}
+.account{margin-top:12px}.account h2{font-size:var(--font-lg);margin-top:0}

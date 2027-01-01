@@ -8,3 +8,6 @@
 .trash { margin-block:var(--space-4); overflow-wrap:anywhere; }
 .trash summary { cursor:pointer; padding:var(--space-3) 0; min-height:var(--touch-target); }
 .trashItem { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); flex-wrap:wrap; }
+.external{min-width:0;border:1px solid var(--color-divider);border-inline-start:3px solid var(--color-muted);background:var(--color-surface);border-radius:var(--radius-sm);overflow-wrap:anywhere}
+.external summary{cursor:pointer;min-height:var(--touch-target);padding:var(--space-2);font-size:var(--font-sm)}
+.externalDetail,.external p{padding:var(--space-2);font-size:var(--font-sm);border-top:1px solid var(--color-divider)}

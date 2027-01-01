@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {taskIntervalRequest,taskIntervalOutput} from './taskInterval.mjs';
+const a={taskId:'synthetic',taskVersion:1,blockVersion:null,operationId:'11111111-1111-4111-8111-111111111111',interval:{startMs:Date.parse('2027-01-01T10:00Z'),endMs:Date.parse('2027-01-01T11:00Z'),timezone:'Europe/Moscow'}};
+const token='22222222-2222-4222-8222-222222222222';
+assert.ok(taskIntervalRequest(a,'https://test.invalid'));
+assert.equal(taskIntervalRequest({...a,interval:{...a.interval,startMs:a.interval.endMs}},'https://test.invalid'),null);
+const preview={taskId:a.taskId,title:'Synthetic',before:null,after:a.interval,confirmationToken:token,expiresAt:300000};
+assert.equal(taskIntervalOutput(a,202,preview).confirmationRequired,true);
+assert.equal(taskIntervalOutput({...a,confirmationToken:token},202,preview),null);
+const result={taskId:a.taskId,block:{id:'7461736b-1111-8111-a111-111111111111',taskId:a.taskId,...a.interval,version:2}};
+assert.equal(taskIntervalOutput(a,200,result),null);
+assert.deepEqual(taskIntervalOutput({...a,confirmationToken:token},200,result),{status:200,...result});
+assert.equal(taskIntervalOutput({...a,confirmationToken:token},200,{...result,block:{...result.block,endMs:a.interval.endMs+60000}}),null);
+console.log('Task interval bridge contract passed (synthetic).');

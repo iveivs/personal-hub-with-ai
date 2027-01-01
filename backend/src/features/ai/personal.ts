@@ -14,6 +14,7 @@ import {personalActivityRoutes} from './personalActivity';
 import {ledgerRoutes} from '../finance/ledgerRoutes';
 import {personalNutritionRoutes} from './personalNutrition';
 import {personalSleepRoutes} from './personalSleep';
+import {ph26TaskIntervalRoutes} from '../taskIntervals/routes';
 import { gtdRoutes } from './personalGtd';
 import { changeRoutes } from './personalChanges';
 
@@ -61,6 +62,7 @@ export function personalCalendar(clock=Date.now){
  personalNutritionRoutes(app,clock);
  personalActivityRoutes(app,clock);
  gtdRoutes(app,clock);
+ ph26TaskIntervalRoutes(app,clock);
  calendarRoutes(app,clock,true);
  changeRoutes(app,clock);
  availabilityRoutes(app,clock);

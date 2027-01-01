@@ -10,6 +10,6 @@ describe('external calendar presentation',()=>{
   const manual={...item,seriesId:'manual',source:undefined,fields:{...item.fields,title:'Manual'}};
   const grouped=groupEvents([item,other,manual]);expect(grouped.map(g=>g.length)).toEqual([2,1]);
   const html=renderToStaticMarkup(<EventList items={[item,other,manual]} day="2027-01-01" onEdit={()=>{throw Error('unexpected')}}/>);
-  expect(html).toContain('Tyuttori · только чтение');expect(html).toContain('Synthetic A, Synthetic B');expect(html).toContain('<details');expect(html.match(/<button/g)).toHaveLength(1);
+  expect(html).toContain('aria-label="Из Tyuttori"');expect(html).toContain('Synthetic A, Synthetic B');expect(html).toContain('<details');expect(html.match(/<button/g)).toHaveLength(1);
  });
 });

@@ -1,4 +1,4 @@
-.views { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-1); margin-bottom: var(--space-4); }
+.views { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--space-1); margin-bottom: var(--space-4); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block: var(--space-3); }
 .toolbar strong { flex: 1; text-align: center; text-transform: capitalize; }
 .grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: var(--space-1); margin-bottom: var(--space-4); }
@@ -34,3 +34,4 @@
 .agenda h3 { font-size:var(--font-body); margin-block:var(--space-3) var(--space-2); }
 .grid { margin-top:var(--space-3); }
 .marker { min-height:1em; }
+@media(max-width:430px){.views{grid-template-columns:repeat(2,minmax(0,1fr));}}

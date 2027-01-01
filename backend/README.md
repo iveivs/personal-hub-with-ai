@@ -103,3 +103,7 @@ See [release/API contract](../docs/release-0.6.0.md): meals positions, product s
 
 ## Tyuttori schedule v1 (0.7.3, #102)
 Read-only интеграция, миграция 0024, owner-only sync/status и совместимое календарное чтение: [контракт и инструкция подключения](../docs/release-0.7.3.md). Секреты и production не затрагиваются при испытаниях.
+
+
+## 0.8.0 — календарные интервалы задач
+[REST, подтверждения, миграция 0025 и совместимость](../docs/release-0.8.0.md).

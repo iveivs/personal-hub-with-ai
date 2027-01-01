@@ -1,3 +1,4 @@
+import {taskIntervalTool,taskIntervalRequest,taskIntervalOutput} from './taskInterval.mjs'
 import {financeTools,financeRequest,financeOutput} from './finance.mjs'
 import {activityTools,activityRequest,activityOutput} from './activity.mjs'
 import {nutritionTools,nutritionRequest,nutritionOutput} from './nutrition.mjs'
@@ -26,14 +27,14 @@ const props = {
 }
 const tools = [...Object.entries(props).map(([name,properties])=>({
   name, description:name==='ph26_read'
-    ? 'Read all active calendar occurrences [from,to) in an IANA zone, including notes, original and display times, recurrence, seriesDraft, seriesId/version/ordinal. Use seriesDraft when editing whole series. Continue every partial page (even empty) using same query and nextCursor. Unsorted across series; sort when presenting.'
+    ? 'Read all active calendar occurrences [from,to) in an IANA zone, including notes, original and display times, recurrence, seriesDraft, seriesId/version/ordinal. Use seriesDraft when editing whole series. Linked task blocks are read-only here: use ph26_task_interval and taskId/taskVersion/blockVersion from notes. Continue every partial page (even empty) using same query and nextCursor. Unsorted across series; sort when presenting.'
     : name==='ph26_availability'
     ? 'Read-only availability across all events, without event details. Ask for explicit IANA timezone and local from/to (YYYY-MM-DDTHH:mm). For ambiguous times ask which offset applies, then include ±HH:mm; for nonexistent times ask for a different time. Half-open range, max 168 hours. busy: boolean; free: maximal free intervals in requested timezone plus exact UTC boundaries. A snapshot, not a reservation. On errors never infer free time, retry automatically, split requests to evade quota, or fall back to ph26_read.'
     : name==='ph26_change' ? 'Edit, move, soft-delete or restore one calendar occurrence, this and future occurrences, or the whole series. Use seriesId, version and ordinal from read; full draft for edit. For ANY trash/cancellation or change to date/time/timezone/all-day/recurrence, call WITHOUT confirmationToken first. A status 202 is a preview only, NOT a completed change. Show the owner the exact action, scope, event or series, old/new dates/times and recurrence from preview, then WAIT for explicit confirmation in a subsequent chat message. Only then call again with the identical operationId, seriesId, version, ordinal, scope, kind and draft plus the returned confirmationToken. Never auto-confirm, including when the initial command is explicit, never reuse another preview, do not show the token to the owner. If expired, declined or conflict, do not execute; prepare again only if requested. Ordinary edits execute immediately. Reuse the exact operationId and token on transport retry after confirmation; on conflict reload, never silently overwrite.' : 'Create a one-off or repeating calendar event. Reuse operationId on retry. Local YYYY-MM-DDTHH:mm or inclusive all-day dates, IANA timezone. Optional notes and recurrence (frequency, count or until).',
   annotations:{readOnlyHint:name==='ph26_read'||name==='ph26_availability',destructiveHint:name==='ph26_change',idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
     required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirmationToken'].includes(k))}
-})),...gtdTools,...sleepTools,...nutritionTools,...activityTools,...financeTools]
+})),...gtdTools,...sleepTools,...nutritionTools,...activityTools,...financeTools,taskIntervalTool]
 function exact(o,keys){
   return o!==null && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k))
@@ -66,6 +67,7 @@ function validDraft(d){
  return exact(d,Object.keys(draftProperties))&&validEvent(d)&&typeof d.notes==='string'&&d.notes.length<=10000&&validRecurrence(d.recurrence)
 }
 function build(name,a){
+  if(name===taskIntervalTool.name)return taskIntervalRequest(a,origin)
   if(financeTools.some(t=>t.name===name))return financeRequest(name,a,origin)
   if(['ph26_activity_read','ph26_activity_stats','ph26_activity_change'].includes(name))return activityRequest(name,a,origin)
   if(['ph26_nutrition_read','ph26_nutrition_stats','ph26_nutrition_change'].includes(name))return nutritionRequest(name,a,origin)
@@ -158,14 +160,16 @@ export function adapter(transport){
       const r=await transport(target,{...options,signal:ac.signal,redirect:'manual',credentials:'omit',cache:'no-store'})
       if(r.redirected||(r.url&&r.url!==target))return fail(503)
       if(r.status===409&&m.params.name==='ph26_finance_change'){const e=await boundedJSON(r,1024);return done({status:409,error:['possible_duplicate','invalid_reference','finance_locked','conflict'].includes(e?.error)?e.error:'conflict'},true)}
+      if(m.params.name===taskIntervalTool.name&&[409,503].includes(r.status)){const e=await boundedJSON(r,1024);return done({status:r.status,error:['slot_busy','schedule_unconfirmed','task_inactive','conflict'].includes(e?.error)?e.error:'conflict'},true)}
       if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_change','ph26_gtd_change','ph26_sleep_change','ph26_nutrition_change','ph26_activity_change','ph26_finance_purge','ph26_finance_change'].includes(m.params.name)&&r.status===202))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_task_interval','ph26_change','ph26_gtd_change','ph26_sleep_change','ph26_nutrition_change','ph26_activity_change','ph26_finance_purge','ph26_finance_change'].includes(m.params.name)&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,m.params.name.startsWith("ph26_finance_")?2*1024*1024:1024*1024)
       const encoded=JSON.stringify(data)
       if(encoded.includes(env.GRANT))return fail(503)
+      if(m.params.name===taskIntervalTool.name){const result=taskIntervalOutput(m.params.arguments,r.status,data);return result?done(result):fail(503)}
       if(financeTools.some(t=>t.name===m.params.name)){
         const result=financeOutput(m.params.name,m.params.arguments,r.status,data)
         return result?done(result):fail(503)

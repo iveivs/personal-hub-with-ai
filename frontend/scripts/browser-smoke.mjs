@@ -570,6 +570,28 @@ try {
 
   await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent==="День").click()');
   await calendarSmoke();
+  // #108: preview is entirely local. Use a separate date, no real records.
+  await go('/calendar?date=2027-03-05&view=day');
+  const pressInterval=async(label,root='main')=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify(root+' button')+')).find(b=>b.offsetWidth>0&&b.textContent.trim()==='+JSON.stringify(label)+').click()');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main button")).some(b=>b.textContent==="Выделить время")'),'task interval entry');
+  await pressInterval('Выделить время');
+  await waitFor(()=>evaluate('!!document.querySelector("dialog[open]")'),'interval picker');
+  await evaluate('(()=>{const e=document.querySelector("dialog select");const v=Array.from(e.options).find(o=>o.textContent==="Изменённая задача").value;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,v);e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await fill('dialog input[type=datetime-local]','2027-03-05T10:00');
+  await evaluate('(()=>{const e=document.querySelectorAll("dialog input[type=datetime-local]")[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"2027-03-05T11:00");e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  await pressInterval('Предложить интервал','dialog');
+  await waitFor(()=>evaluate('document.querySelector("dialog")?.textContent.includes("Будет:")'),'interval proposal');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("personalhub.react.preview.calendar.v1")).data.some(s=>s.taskLink)'),false);
+  await pressInterval('Подтвердить','dialog');
+  await waitFor(()=>evaluate('!document.querySelector("dialog")&&document.querySelector("main").textContent.includes("Задача · Изменённая задача")'),'interval reserved');
+  await pressInterval('2 недели');
+  await waitFor(()=>evaluate('document.querySelectorAll("main button[data-outside]").length===14'),'fortnight dates');
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),true);
+  await screenshot('mobile-calendar-fortnight');
+  await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.querySelector("strong")?.textContent.includes("Задача · Изменённая задача")).click()');
+  await pressInterval('Освободить интервал','dialog');
+  await pressInterval('Подтвердить','dialog');
+  await waitFor(()=>evaluate('!document.querySelector("dialog")&&!JSON.parse(localStorage.getItem("personalhub.react.preview.calendar.v1")).data.some(s=>s.taskLink)'),'interval removed without removing task');
   await go('/inbox');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'mobile inbox');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);

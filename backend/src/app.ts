@@ -13,6 +13,7 @@ import {nutritionRoutes} from './features/nutrition/nutritionRoutes';
 import { metricsRoutes } from './features/metrics/metricsRoutes';
 import { workoutRoutes } from './features/sport/workoutRoutes';
 import { reviewRoutes } from './features/review/reviewRoutes';
+import {taskIntervalRoutes} from './features/taskIntervals/routes';
 import {tyuttoriRoutes} from './features/tyuttori/routes';
 import { calendarRoutes } from './features/calendar/calendarRoutes';
 import { taskRoutes } from './features/tasks/taskRoutes';
@@ -51,6 +52,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.get('/session', c => c.json({ authenticated: true, expiresAt: c.get('session').expiresAt,
     ...(c.env.TYUTTORI_OWNER===c.get('session').userId?{tyuttoriSchedule:true}:{}),
     ...(c.env.PH26_ENABLED==='true' && c.env.PH26_OWNER===c.get('session').userId ? {calendarBridge:true} : {}) }));
+  api.route('/calendar/task-interval',taskIntervalRoutes(options.clock));
   api.route('/calendar/tyuttori',tyuttoriRoutes(options.clock));
   api.route('/calendar',calendarRoutes(options.clock));
   api.route('/tasks', taskRoutes(options.clock));

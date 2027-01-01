@@ -11,3 +11,6 @@
 .external{min-width:0;border:1px solid var(--color-divider);border-inline-start:3px solid var(--color-muted);background:var(--color-surface);border-radius:var(--radius-sm);overflow-wrap:anywhere}
 .external summary{cursor:pointer;min-height:var(--touch-target);padding:var(--space-2);font-size:var(--font-sm)}
 .externalDetail,.external p{padding:var(--space-2);font-size:var(--font-sm);border-top:1px solid var(--color-divider)}
+.slot{background:none;color:var(--color-muted);border:0;min-height:var(--touch-target);min-width:var(--touch-target);}
+
+.event[data-linked=true]{background:var(--color-surface);border:1px dashed var(--color-primary);}

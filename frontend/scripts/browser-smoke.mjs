@@ -746,7 +746,8 @@ try {
   await screenshot('mobile-gtd-082-dashboard');
   const before=await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")');
   await evaluate('(()=>{const e=document.querySelector("main select");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,"evening");e.dispatchEvent(new Event("change",{bubbles:true}));})()');
-  await fill('main input[type=time]:first-of-type','10:00');
+  await waitFor(()=>evaluate('document.querySelectorAll("main input[type=time]").length===2'),'evening availability controls');
+  await fill('main input[type=time]','10:00');
   await evaluate('(()=>{const e=document.querySelectorAll("main input[type=time]")[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"12:00");e.dispatchEvent(new Event("input",{bubbles:true}));})()');
   await clickText('Предложить план');
   await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main article")).some(a=>a.textContent.includes("Синтетическая идея C")&&a.textContent.includes("Возможное время"))'),'plan candidate');

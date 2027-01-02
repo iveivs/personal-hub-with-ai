@@ -610,8 +610,8 @@ try {
   await clickText('Закрыть разбор');
   await go('/next');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'next action moved');
-  await clickText('Изменить');
-  await waitFor(()=>evaluate('!!document.querySelector("select[aria-label=Важность]")'),'GTD editor');
+  await evaluate('Array.from(document.querySelectorAll("main li button")).find(b=>b.textContent.trim()==="Изменить"&&b.closest("li").textContent.includes("Изменённая задача")).click()');
+  await waitFor(()=>evaluate('!!document.querySelector("main li select[aria-label=Важность]")'),'GTD editor');
   await evaluate('(() => {const e=document.querySelector("select[aria-label=Важность]");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,"high");e.dispatchEvent(new Event("change",{bubbles:true}));})()');
   await evaluate('Array.from(document.querySelectorAll("main summary")).find(e=>e.textContent.includes("Чек-лист")).click()');
   await evaluate('(() => { const el=Array.from(document.querySelectorAll("main label")).find(l=>l.textContent==="Новый пункт").querySelector("input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,"Синтетический шаг");el.dispatchEvent(new Event("input",{bubbles:true}));})()');
@@ -620,6 +620,7 @@ try {
   await screenshot('mobile-gtd-081-editor');
   await clickText('Сохранить');
   await waitFor(()=>evaluate('!document.querySelector("select[aria-label=Важность]")'),'GTD metadata saved');
+  assert.equal(await evaluate('document.querySelector("main ul").textContent.includes("Высокая важность")&&document.querySelector("main ul").textContent.includes("Чек-лист 0/1")'),true);
   await evaluate('document.querySelector(\'button[aria-label="Фокус на сегодня"]\').click()');
   await go('/today');
   await waitFor(() => evaluate('document.querySelector("main ul")?.textContent.includes("Изменённая задача")'), 'today focus');

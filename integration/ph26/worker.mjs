@@ -3,7 +3,7 @@ import {financeTools,financeRequest,financeOutput} from './finance.mjs'
 import {activityTools,activityRequest,activityOutput} from './activity.mjs'
 import {nutritionTools,nutritionRequest,nutritionOutput} from './nutrition.mjs'
 import {sleepTools,sleepRequest,sleepOutput} from './sleep.mjs'
-import {gtdTools,gtdRequest,gtdOutput} from './gtd.mjs'
+import {gtdTools,gtdRequest,gtdOutput,gtdV2Tools,gtdV2Request,gtdV2Output} from './gtd.mjs'
 import {vault,randomSecret} from './vault.mjs'
 import {availabilityInput,availabilityOutput} from './availability.mjs'
 const origin='https://personal-hub-api.iveivs.workers.dev'
@@ -34,7 +34,7 @@ const tools = [...Object.entries(props).map(([name,properties])=>({
   annotations:{readOnlyHint:name==='ph26_read'||name==='ph26_availability',destructiveHint:name==='ph26_change',idempotentHint:true},
   inputSchema:{type:'object',properties,additionalProperties:false,
     required:Object.keys(properties).filter(k=>!['cursor','notes','recurrence','draft','confirmationToken'].includes(k))}
-})),...gtdTools,...sleepTools,...nutritionTools,...activityTools,...financeTools,taskIntervalTool]
+})),...gtdTools,...gtdV2Tools,...sleepTools,...nutritionTools,...activityTools,...financeTools,taskIntervalTool]
 function exact(o,keys){
   return o!==null && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k))
@@ -72,6 +72,7 @@ function build(name,a){
   if(['ph26_activity_read','ph26_activity_stats','ph26_activity_change'].includes(name))return activityRequest(name,a,origin)
   if(['ph26_nutrition_read','ph26_nutrition_stats','ph26_nutrition_change'].includes(name))return nutritionRequest(name,a,origin)
   if(['ph26_sleep_read','ph26_sleep_stats','ph26_sleep_change'].includes(name))return sleepRequest(name,a,origin)
+  if(gtdV2Tools.some(t=>t.name===name))return gtdV2Request(name,a,origin)
   if(name==='ph26_gtd_read'||name==='ph26_gtd_change')return gtdRequest(name,a,origin)
   if(!Object.hasOwn(props,name))return null
   if(name==='ph26_availability'){
@@ -164,7 +165,7 @@ export function adapter(transport){
       if([400,401,403,404,409,429,503].includes(r.status))return fail(r.status)
       const availability=target===availabilityEndpoint
       const post=options.method==='POST'&&!availability
-      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_task_interval','ph26_change','ph26_gtd_change','ph26_sleep_change','ph26_nutrition_change','ph26_activity_change','ph26_finance_purge','ph26_finance_change'].includes(m.params.name)&&r.status===202))||
+      if((r.status!==200&&!(post&&r.status===201)&&!(['ph26_task_interval','ph26_change','ph26_gtd_change','ph26_gtd_change_v2','ph26_sleep_change','ph26_nutrition_change','ph26_activity_change','ph26_finance_purge','ph26_finance_change'].includes(m.params.name)&&r.status===202))||
         r.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(503)
       const data=await boundedJSON(r,m.params.name.startsWith("ph26_finance_")?2*1024*1024:1024*1024)
       const encoded=JSON.stringify(data)
@@ -186,6 +187,7 @@ export function adapter(transport){
         const result=sleepOutput(m.params.name,m.params.arguments,r.status,data)
         return result?done(result):fail(503)
       }
+      if(gtdV2Tools.some(t=>t.name===m.params.name)){const result=gtdV2Output(m.params.name,m.params.arguments,r.status,data);return result?done(result):fail(503)}
       if(m.params.name==='ph26_gtd_read'||m.params.name==='ph26_gtd_change'){
         const result=gtdOutput(m.params.name,m.params.arguments,r.status,data)
         return result?done(result):fail(503)

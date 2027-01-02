@@ -1,3 +1,4 @@
+import type {GtdPatch} from '../../../../../shared/gtd/model';
 import type { Task } from './task';
 import type { TaskSnapshot } from './tags';
 import { validTagIds } from './tags';
@@ -6,7 +7,7 @@ import { isDate, localDate } from './processing';
 import { getProjects, getContexts } from './workspace';
 
 export interface TrashedTask { task: Task; deletedAt: number }
-export type TaskChanges = Pick<Task, 'title' | 'notes'> & Partial<Pick<Task, 'status' | 'context' | 'time' | 'energy' | 'projectId' | 'waitingFor' | 'due' | 'urgent'>> & { tagIds?: readonly string[]; focusToday?: boolean };
+export type TaskChanges = Pick<Task, 'title' | 'notes'> & Partial<Pick<Task, 'status' | 'context' | 'time' | 'energy' | 'projectId' | 'waitingFor' | 'due' | 'focus' | 'urgent'>> & { tagIds?: readonly string[]; focusToday?: boolean; gtdPatch?: GtdPatch };
 export function updateTask(snapshot: TaskSnapshot, task: Task, changes: TaskChanges, now: number): Task {
   const status = changes.status ?? task.status;
   const projectId = changes.projectId === undefined ? task.projectId : changes.projectId;
@@ -20,7 +21,7 @@ export function updateTask(snapshot: TaskSnapshot, task: Task, changes: TaskChan
   if (projectId && !getProjects(snapshot).some(p => p.id === projectId && (p.status === 'active' || status === 'done' || status === 'reference'))) throw new Error('Active project required');
   const next = changeTaskStatus(editTask(task, changes), status, now);
   const today = localDate(new Date(now));
-  return { ...next, projectId, context, due, waitingFor, time: changes.time === undefined ? task.time : changes.time, energy: changes.energy === undefined ? task.energy : changes.energy, urgent: changes.urgent ?? task.urgent, tagIds: validTagIds(changes.tagIds ?? task.tagIds ?? [], snapshot.tags), focus: changes.focusToday === undefined ? task.focus : changes.focusToday ? today : task.focus === today ? null : task.focus };
+  return { ...next, projectId, context, due, waitingFor, time: changes.time === undefined ? task.time : changes.time, energy: changes.energy === undefined ? task.energy : changes.energy, urgent: changes.urgent ?? task.urgent, tagIds: validTagIds(changes.tagIds ?? task.tagIds ?? [], snapshot.tags), focus: changes.focus!==undefined?changes.focus:changes.focusToday === undefined ? task.focus : changes.focusToday ? today : task.focus === today ? null : task.focus };
 }
 export function trashTasks(snapshot: TaskSnapshot, ids: readonly string[], now: number): TaskSnapshot {
   const selected = new Set(ids);

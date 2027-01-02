@@ -1,6 +1,7 @@
+import {advance,moscowDay,type GtdPatch,type History} from '../../../../../shared/gtd/model';
 import {apiClient,collectPages,decodePage,objectValue,ApiError} from '../../../shared/api/client';
 import {decodeTask,decodeTag,decodeProject,decodeReview,decodeItems,toTaskFields,type WorkspaceData,type RemoteTask,type RemoteTag,type RemoteProject,type RemoteReview} from './remoteContracts';
-import type {Task} from '../model/task';
+import type {Task,TaskStatus} from '../model/task';
 import type {ReviewStepId} from '../model/review';
 
 const root='/api/v1';
@@ -17,12 +18,22 @@ export function createRemoteWorkspace(client=apiClient){
    request(root+'/projects',decodeItems(decodeProject),{signal}),
    request(root+'/review',decodeReview,{signal})
   ]);
+  // Materialize elapsed periods only via explicit authenticated CAS PATCH.
+  // No background Cron; if a race occurs the user sees the refreshed row on the next load.
+  const due=tasks.filter(t=>t.gtd?.repeat&&advance(t.gtd.repeat,moscowDay(),Date.now()).missed);
+  for(const t of due.slice(0,20)){
+   try{const saved=await request(root+'/tasks/'+enc(t.id),decodeTask,{method:'PATCH',body:{version:t.version},signal});tasks[tasks.indexOf(t)]=saved;}
+   catch(e){if(!(e instanceof ApiError&&e.status===409))throw e;tasks[tasks.indexOf(t)]=await request(root+'/tasks/'+enc(t.id),decodeTask,{signal});}
+  }
   return {tasks,trash,tags,contexts,projects,review};
  }
  return {
   load,
-  add:(title:string,tagIds:readonly string[]=[])=>request(root+'/tasks',decodeTask,{method:'POST',body:{title,tagIds}}),
-  edit:(previous:RemoteTask,next:Task,contexts:readonly RemoteTag[])=>request(root+'/tasks/'+enc(previous.id),decodeTask,{method:'PATCH',body:{version:previous.version,...toTaskFields(next,contexts)}}),
+  add:(title:string,tagIds:readonly string[]=[],status?:TaskStatus,operationId?:string)=>request(root+'/tasks',decodeTask,{method:'POST',body:{title,tagIds,...(status?{status}:{}),...(operationId?{operationId}:{})}}),
+  edit:(previous:RemoteTask,next:Task,contexts:readonly RemoteTag[],gtd?:GtdPatch)=>request(root+'/tasks/'+enc(previous.id),decodeTask,{method:'PATCH',body:{version:previous.version,...toTaskFields(next,contexts),...(gtd?{gtd}:{})}}),
+  history:(id:string,before?:string)=>request(root+'/tasks/'+enc(id)+'/history'+(before?'?before='+enc(before):''),decodePage<History&{id:string}>(v=>{
+   const r=objectValue(v);if(typeof r.id!=='string'||typeof r.first!=='string'||typeof r.last!=='string'||typeof r.count!=='number'||typeof r.at!=='number'||!['done','skipped'].includes(String(r.outcome)))throw new ApiError(502,'invalid_response');return r as unknown as History&{id:string};
+  })),
   trash:(task:RemoteTask,restore=false)=>request(root+'/tasks/'+enc(task.id)+(restore?'/restore':'/trash'),decodeTask,{method:'POST',body:{version:task.version}}),
   createTag:(kind:'tags'|'contexts',name:string)=>request(tags(kind),decodeTag,{method:'POST',body:{name}}),
   renameTag:(kind:'tags'|'contexts',tag:RemoteTag,name:string)=>request(tags(kind)+'/'+enc(tag.id),decodeTag,{method:'PATCH',body:{version:tag.version,name}}),

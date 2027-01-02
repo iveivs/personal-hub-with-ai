@@ -1,3 +1,4 @@
+import {isDeferred,moscowDay,occurrence} from '../../../../../shared/gtd/model';
 import type { Task, TaskEnergy, TaskTime, TaskStatus } from './task';
 import { changeTaskStatus, editTask } from './taskOperations';
 import { isDate, shiftDate } from '../../../shared/lib/dates';
@@ -28,15 +29,24 @@ export function processTask(task: Task, title: string, decision: ProcessDecision
     default: return next;
   }
 }
-export interface NextFilter { context: string; time: string; energy: string }
+export interface NextFilter { context: string; time: string; energy: string; importance?:string; urgent?:string; deferred?:string; query?:string; tagIds?:readonly string[]; order?:string }
 export const DEFAULT_NEXT_FILTER: NextFilter = { context: 'all', time: 'any', energy: 'any' };
 export function filterNext(tasks: readonly Task[], filter: NextFilter): Task[] {
   const rank = { low: 1, mid: 2, high: 3 };
   return tasks.filter(task => task.status === 'next'
+    && (filter.deferred==='all'||(filter.deferred==='only'?isDeferred(task.gtd):!isDeferred(task.gtd)))
+    && (filter.importance===undefined||filter.importance==='all'||(task.gtd?.importance??'normal')===filter.importance)
+    && (filter.urgent===undefined||filter.urgent==='all'||!!task.urgent===(filter.urgent==='yes'))
+    && (filter.deferred==='all'||filter.deferred==='only'||!task.gtd?.repeat||occurrence(task.gtd.repeat,task.gtd.repeat.index)<=moscowDay())
+    && (!filter.query||[task.title,task.notes].join(' ').toLocaleLowerCase('ru-RU').includes(filter.query.toLocaleLowerCase('ru-RU')))
+    && (!filter.tagIds||filter.tagIds.every(id=>task.tagIds?.includes(id)))
     && (filter.context === 'all' || (filter.context === 'none' ? !task.context : task.context === filter.context || task.context === '@везде'))
     && (filter.time === 'any' || !task.time || Number(task.time) <= Number(filter.time))
     && (filter.energy === 'any' || !task.energy || rank[task.energy] <= rank[filter.energy as TaskEnergy]))
-    .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.createdAt - b.createdAt);
+    .sort((a,b)=>{
+     const priority={high:0,normal:1,low:2};
+     return (filter.order==='focus'?(a.focus??'9999').localeCompare(b.focus??'9999'):filter.order==='importance'?priority[a.gtd?.importance??'normal']-priority[b.gtd?.importance??'normal']:(a.due??'9999').localeCompare(b.due??'9999'))||Number(!!b.urgent)-Number(!!a.urgent)||priority[a.gtd?.importance??'normal']-priority[b.gtd?.importance??'normal']||a.createdAt-b.createdAt;
+    });
 }
 export function calendarGroups(tasks: readonly Task[], today: string) {
   const tomorrow = shiftDate(today, 1), week = shiftDate(today, 7);

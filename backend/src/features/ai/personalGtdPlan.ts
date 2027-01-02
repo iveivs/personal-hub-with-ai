@@ -1,9 +1,11 @@
+import {metaPlan,validMetaChange} from '../tasks/gtdMeta';
+import {defaultGtd,planMeta,type GtdPatch} from '../../../../shared/gtd/model';
 import {TaskRepository,taskTransition,type TaskRecord} from '../tasks/taskRepository';
 import {validTask,type TaskFields} from '../tasks/taskSchema';
 import {ProjectRepository} from '../workspace/projectRepository';
 import {CatalogueRepository} from '../workspace/catalogueRepository';
 import {catalogueKey,cleanCatalogueName,protectedContext} from '../workspace/catalogueRoutes';
-import type {GtdAction,GtdEntity} from './personalGtdSchema';
+import type {GtdActionV2,GtdEntity} from './personalGtdSchema';
 
 type Value=string|number|null;
 export type Plan={
@@ -13,7 +15,7 @@ export type Plan={
 };
 // The existing repositories supply records and domain rules. Explicit guarded D1
 // statements extend that model with one atomic admission/receipt for MCP.
-export async function planGtd(db:D1Database,user:string,a:GtdAction,now:number,request:string):Promise<Plan|400|404|409>{
+export async function planGtd(db:D1Database,user:string,a:GtdActionV2,now:number,request:string):Promise<Plan|400|404|409>{
  const tasks=new TaskRepository(db,user),projects=new ProjectRepository(db,user);
  const p:Plan={entity:'tasks',id:crypto.randomUUID(),relatedId:null,removed:false,condition:'1=1',args:[],writes:[],protected:false,preview:null,snapshot:null};
  const guard='EXISTS(SELECT 1 FROM ph26_gtd_changes WHERE request_id=?)';
@@ -29,16 +31,17 @@ export async function planGtd(db:D1Database,user:string,a:GtdAction,now:number,r
  const linkTags=(id:string,ids:string[])=>write('INSERT INTO task_tags(user_id,task_id,tag_id) SELECT ?,?,j.value FROM json_each(?) j WHERE 1=1',user,id,JSON.stringify(ids));
  const short=(t:TaskRecord)=>({title:t.title,status:t.status,due:t.due,focus:t.focus});
  const taskValues=(f:TaskFields)=>[f.title,f.notes,f.status,f.contextId,f.projectId,f.timeEstimate,f.energy,f.waitingFor,f.due,f.focus,f.urgent?1:0];
- const createTask=(f:TaskFields,ids:string[])=>{
+ const createTask=(f:TaskFields,ids:string[],meta?:GtdPatch)=>{
   references(f);validTags(ids);
-  insert('INSERT INTO tasks(user_id,id,title,notes,status,context_id,project_id,time_estimate,energy,waiting_for,due,focus,urgent,created_at,updated_at,done_at,prev_status) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?',user,p.id,...taskValues(f),now,now,f.status==='done'?now:null,f.status==='done'?'inbox':null);
+  insert('INSERT INTO tasks(user_id,id,title,notes,status,context_id,project_id,time_estimate,energy,waiting_for,due,focus,urgent,created_at,updated_at,done_at,prev_status,gtd_json) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?',user,p.id,...taskValues(f),now,now,f.status==='done'?now:null,f.status==='done'?'inbox':null,meta?JSON.stringify(planMeta(defaultGtd(),meta,false,now,crypto.randomUUID()).meta):'{}');
   linkTags(p.id,ids);
  };
  if(a.kind==='taskCreate'){
-  const {tagIds,...fields}=a.fields;
+  const {tagIds,gtd,...fields}=a.fields as typeof a.fields & {gtd?:GtdPatch};
   const f:TaskFields={notes:'',status:'inbox',contextId:null,projectId:null,timeEstimate:null,energy:null,waitingFor:'',due:null,focus:null,urgent:false,...fields};
   if(!validTask(f)||!await tasks.referencesExist(f))return 400;
-  createTask(f,tagIds);return p;
+  if(gtd?.repeat&&(f.status!=='next'||gtd.repeat.start<new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow'}).format(new Date(now))))return 400;
+  createTask(f,tagIds,gtd);return p;
  }
  if(a.kind==='taskEdit'||a.kind==='taskComplete'||a.kind==='taskReopen'||a.kind==='taskTrash'||a.kind==='taskRestore'){
   const t=await tasks.get(a.id);if(!t)return 404;
@@ -57,18 +60,24 @@ export async function planGtd(db:D1Database,user:string,a:GtdAction,now:number,r
   if(a.kind==='taskReopen'&&t.status!=='done')return 409;
   const patch=a.kind==='taskEdit'?a.fields:{status:a.kind==='taskComplete'?'done' as const:(t.prevStatus??'next')};
   if(!Object.keys(patch).length)return 400;
-  const {tagIds,...fields}=patch as typeof patch & {tagIds?:string[]};
+  const {tagIds,gtd,...fields}=patch as typeof patch & {tagIds?:string[];gtd?:GtdPatch};
   const f={...t,...fields};
-  if(!validTask(f)||!await tasks.referencesExist(f))return 400;
+  if(!validTask(f)||!validMetaChange(t,f.status,gtd,now)||!await tasks.referencesExist(f))return 400;
   references(f);if(tagIds!==undefined)validTags(tagIds);
   const {doneAt,prevStatus}=taskTransition(t,f,now);
-  p.protected=t.due!==f.due||t.focus!==f.focus;
-  if(p.protected)p.preview={kind:a.kind,entity:p.entity,id:t.id,version:t.version,before:short(t),after:short(f),affectedTasks:1};
-  write('UPDATE tasks SET title=?,notes=?,status=?,context_id=?,project_id=?,time_estimate=?,energy=?,waiting_for=?,due=?,focus=?,urgent=?,prev_status=?,done_at=?,updated_at=? WHERE user_id=? AND id=? AND updated_at=?',...taskValues(f),prevStatus,doneAt,v,user,t.id,t.version);
+  const oldRule=t.gtd?.repeat;
+  const newRule=gtd?.repeat;
+  const changedRule=newRule!==undefined&&(newRule===null?!!oldRule:!oldRule||newRule.unit!==oldRule.unit||newRule.every!==oldRule.every||newRule.start!==oldRule.start);
+  p.protected=t.due!==f.due||t.focus!==f.focus||changedRule&&!!oldRule;
+  if(changedRule&&oldRule)p.snapshot=JSON.stringify(oldRule);
+  const recurrence=metaPlan(db,user,t,gtd,f.status==='done'&&t.status!=='done',now,guard,[request]);
+  if(p.protected)p.preview={kind:a.kind,entity:p.entity,id:t.id,version:t.version,before:short(t),after:short(f),affectedTasks:1,...(changedRule?{repeatBefore:oldRule??null,repeatAfter:newRule??null}:{})};
+  write('UPDATE tasks SET title=?,notes=?,status=?,context_id=?,project_id=?,time_estimate=?,energy=?,waiting_for=?,due=?,focus=?,urgent=?,prev_status=?,done_at=?,updated_at=?,gtd_json=coalesce(?,gtd_json) WHERE user_id=? AND id=? AND updated_at=?',...taskValues(f),prevStatus,doneAt,v,recurrence.json,user,t.id,t.version);
   if(tagIds!==undefined){
    write('DELETE FROM task_tags WHERE user_id=? AND task_id=? AND tag_id NOT IN (SELECT value FROM json_each(?))',user,t.id,JSON.stringify(tagIds));
    write('INSERT INTO task_tags(user_id,task_id,tag_id) SELECT ?,?,j.value FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM task_tags WHERE user_id=? AND task_id=? AND tag_id=j.value)',user,t.id,JSON.stringify(tagIds),user,t.id);
   }
+  p.writes.push(...recurrence.writes);
   return p;
  }
  if(a.kind==='projectCreate'||a.kind==='projectConvert'){

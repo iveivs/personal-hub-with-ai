@@ -1,3 +1,4 @@
+import type {GtdMeta,History} from '../../../../../shared/gtd/model';
 // Legacy-compatible domain model. Persistence and API mapping are separate.
 export const TASK_STATUSES = ['inbox', 'next', 'waiting', 'calendar', 'someday', 'reference', 'done'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
@@ -7,6 +8,8 @@ export type TaskTime = '5' | '15' | '30' | '60';
 
 export interface Task {
   id: string;
+  gtd?: GtdMeta;
+  repeatHistory?: History[]; // isolated preview only
   title: string;
   notes: string;
   status: TaskStatus;

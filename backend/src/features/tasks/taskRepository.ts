@@ -1,16 +1,18 @@
+import {parseMeta,metaPlan} from './gtdMeta';
+import type {GtdMeta,GtdPatch} from '../../../../shared/gtd/model';
 import type { TaskFields } from './taskSchema';
 
 export interface TaskRecord extends TaskFields {
-  id:string; tagIds:string[]; prevStatus:Exclude<TaskFields['status'],'done'>|null;
+  id:string; gtd?:GtdMeta; tagIds:string[]; prevStatus:Exclude<TaskFields['status'],'done'>|null;
   createdAt:number; version:number; doneAt:number|null; deletedAt:number|null;
 }
 export interface TaskRow {
- id:string;tag_ids:string;title:string;notes:string;status:TaskFields['status'];prev_status:TaskRecord['prevStatus'];
+ id:string;gtd_json?:string;tag_ids:string;title:string;notes:string;status:TaskFields['status'];prev_status:TaskRecord['prevStatus'];
  context_id:string|null;project_id:string|null;time_estimate:TaskFields['timeEstimate'];energy:TaskFields['energy'];
  waiting_for:string;due:string|null;focus:string|null;urgent:number;created_at:number;updated_at:number;done_at:number|null;deleted_at:number|null;
 }
-export const taskColumns='id,title,notes,status,prev_status,context_id,project_id,time_estimate,energy,waiting_for,due,focus,urgent,created_at,updated_at,done_at,deleted_at,(SELECT json_group_array(tag_id) FROM task_tags WHERE task_tags.user_id=tasks.user_id AND task_tags.task_id=tasks.id) AS tag_ids';
-export function mapTask(r:TaskRow):TaskRecord{return {id:r.id,tagIds:JSON.parse(r.tag_ids) as string[],title:r.title,notes:r.notes,status:r.status,prevStatus:r.prev_status,contextId:r.context_id,projectId:r.project_id,timeEstimate:r.time_estimate,energy:r.energy,waitingFor:r.waiting_for,due:r.due,focus:r.focus,urgent:r.urgent===1,createdAt:r.created_at,version:r.updated_at,doneAt:r.done_at,deletedAt:r.deleted_at};}
+export const taskColumns='id,title,notes,status,prev_status,context_id,project_id,time_estimate,energy,waiting_for,due,focus,urgent,created_at,updated_at,done_at,deleted_at,gtd_json,(SELECT json_group_array(tag_id) FROM task_tags WHERE task_tags.user_id=tasks.user_id AND task_tags.task_id=tasks.id) AS tag_ids';
+export function mapTask(r:TaskRow):TaskRecord{return {id:r.id,...(r.gtd_json&&r.gtd_json!=='{}'?{gtd:parseMeta(r.gtd_json)}:{}),tagIds:JSON.parse(r.tag_ids) as string[],title:r.title,notes:r.notes,status:r.status,prevStatus:r.prev_status,contextId:r.context_id,projectId:r.project_id,timeEstimate:r.time_estimate,energy:r.energy,waitingFor:r.waiting_for,due:r.due,focus:r.focus,urgent:r.urgent===1,createdAt:r.created_at,version:r.updated_at,doneAt:r.done_at,deletedAt:r.deleted_at};}
 export function taskTransition(task:TaskRecord,fields:TaskFields,now:number){
  const completed=fields.status==='done';
  return {doneAt:completed?task.doneAt??now:null,prevStatus:completed&&task.status!=='done'?task.status:task.prevStatus};
@@ -33,11 +35,11 @@ export class TaskRepository {
    WHERE EXISTS(SELECT 1 FROM tasks WHERE user_id=? AND id=? AND write_nonce=?)
    ON CONFLICT DO NOTHING`).bind(this.userId,id,JSON.stringify(ids),this.userId,id,nonce);
  }
- async create(id:string,title:string,notes:string,now:number,tagIds:string[]=[]){
+ async create(id:string,title:string,notes:string,now:number,tagIds:string[]=[],status:TaskFields['status']='inbox'){
   const nonce=crypto.randomUUID();
   const results=await this.db.batch([
    this.db.prepare(`INSERT INTO tasks(user_id,id,title,notes,status,created_at,updated_at,write_nonce)
-    SELECT ?,?,?,?,'inbox',?,?,? WHERE NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM tags WHERE user_id=? AND id=j.value))`).bind(this.userId,id,title,notes,now,now,nonce,JSON.stringify(tagIds),this.userId),
+    SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM tags WHERE user_id=? AND id=j.value)) ON CONFLICT(user_id,id) DO NOTHING`).bind(this.userId,id,title,notes,status,now,now,nonce,JSON.stringify(tagIds),this.userId),
    this.linkTags(id,nonce,tagIds)
   ]);
   return results[0].meta.changes===1?this.get(id):null;
@@ -47,20 +49,22 @@ export class TaskRepository {
   if(fields.projectId!==null&&!await this.db.prepare("SELECT id FROM projects WHERE user_id=? AND id=? AND (status='active' OR ? IN ('done','reference'))").bind(this.userId,fields.projectId,fields.status).first())return false;
   return true;
  }
- async update(task:TaskRecord,fields:TaskFields,now:number,tagIds?:string[]){
+ async update(task:TaskRecord,fields:TaskFields,now:number,tagIds?:string[],patch?:GtdPatch){
   const version=Math.max(now,task.version+1),nonce=crypto.randomUUID();
   const {doneAt,prevStatus}=taskTransition(task,fields,now);
-  const statement=this.db.prepare(`UPDATE tasks SET title=?,notes=?,status=?,prev_status=?,context_id=?,project_id=?,time_estimate=?,energy=?,waiting_for=?,due=?,focus=?,urgent=?,done_at=?,updated_at=?,write_nonce=?
+  const guard='EXISTS(SELECT 1 FROM tasks WHERE user_id=? AND id=? AND write_nonce=?)';
+  const plan=metaPlan(this.db,this.userId,task,patch,fields.status==='done'&&task.status!=='done',now,guard,[this.userId,task.id,nonce]);
+  const statement=this.db.prepare(`UPDATE tasks SET title=?,notes=?,status=?,prev_status=?,context_id=?,project_id=?,time_estimate=?,energy=?,waiting_for=?,due=?,focus=?,urgent=?,done_at=?,updated_at=?,write_nonce=?,gtd_json=coalesce(?,gtd_json)
    WHERE user_id=? AND id=? AND updated_at=? AND deleted_at IS NULL
    AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM tags WHERE user_id=? AND id=j.value))`)
-   .bind(fields.title,fields.notes,fields.status,prevStatus,fields.contextId,fields.projectId,fields.timeEstimate,fields.energy,fields.waitingFor,fields.due,fields.focus,fields.urgent?1:0,doneAt,version,nonce,this.userId,task.id,task.version,JSON.stringify(tagIds??[]),this.userId);
-  if(tagIds===undefined){
+   .bind(fields.title,fields.notes,fields.status,prevStatus,fields.contextId,fields.projectId,fields.timeEstimate,fields.energy,fields.waitingFor,fields.due,fields.focus,fields.urgent?1:0,doneAt,version,nonce,plan.json,this.userId,task.id,task.version,JSON.stringify(tagIds??[]),this.userId);
+  if(tagIds===undefined&&!plan.writes.length){
    const result=await statement.run();return result.meta.changes===1?this.get(task.id):null;
   }
   const results=await this.db.batch([
    statement,
-   this.db.prepare('DELETE FROM task_tags WHERE user_id=? AND task_id=? AND tag_id NOT IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM tasks WHERE user_id=? AND id=? AND write_nonce=?)').bind(this.userId,task.id,JSON.stringify(tagIds),this.userId,task.id,nonce),
-   this.linkTags(task.id,nonce,tagIds)
+   ...(tagIds===undefined?[]:[this.db.prepare('DELETE FROM task_tags WHERE user_id=? AND task_id=? AND tag_id NOT IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM tasks WHERE user_id=? AND id=? AND write_nonce=?)').bind(this.userId,task.id,JSON.stringify(tagIds),this.userId,task.id,nonce),
+   this.linkTags(task.id,nonce,tagIds)]),...plan.writes
   ]);
   return results[0].meta.changes===1?this.get(task.id):null;
  }

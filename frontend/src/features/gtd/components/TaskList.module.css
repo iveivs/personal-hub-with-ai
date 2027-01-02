@@ -19,3 +19,11 @@
 
 .editor summary { cursor: pointer; padding: 8px 0; }
 .editor input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (max-width:760px) {
+ .item:has(.editor) {flex-wrap:wrap}
+ .item:has(.editor) .body {flex-basis:100%}
+ .item .rowActions {max-width:110px}
+ .item .rowActions button {white-space:normal;overflow-wrap:anywhere}
+}
+.editor details {min-width:0}
+.editor details button {min-height:44px}

@@ -85,3 +85,52 @@ export function gtdOutput(name,a,status,d){
   (action.kind==='projectConvert'?(d.relatedId!==action.id||!matches(version,d.relatedVersion)):(d.relatedId!==null||d.relatedVersion!==null)))return null
  return {status,...d}
 }
+
+// 0.8.1: versioned extensions; existing tools and exact wire stay unchanged.
+const importance=enumOf('high','normal','low')
+const checklistItem=obj({id:uuid,title:str(500),done:{type:'boolean'}})
+const repeatRule=obj({unit:enumOf('day','week','month'),every:{type:'integer',minimum:1,maximum:365},start:date})
+const repeatState=obj({...repeatRule.properties,seriesId:uuid,index:version})
+const maybeObject=s=>({oneOf:[s,{type:'null'}]})
+const metaFields={importance,deferUntil:nullable(date),waitingResult:{type:'string',maxLength:500},waitingReview:nullable(date),
+ checklist:{type:'array',items:checklistItem,maxItems:50},repeat:maybeObject(repeatRule)}
+const meta=obj(metaFields,[])
+const readMeta=obj({...metaFields,repeat:maybeObject(repeatState),seriesId:nullable(uuid),completedOccurrence:{type:'boolean'},occurrenceDate:nullable(date),pendingSkipped:version})
+const v2Fields={...fields,gtd:meta}
+const actionsV2=[variant('taskCreate',{fields:obj(v2Fields,['title'])}),variant('taskEdit',{...target,fields:obj(v2Fields,[])}),...actions.slice(2)]
+const readV2={...gtdTools[0].inputSchema.properties,entity:enumOf('tasks'),importance,deferred:{type:'boolean'},maxMinutes:{type:'integer',minimum:1,maximum:1440},energy:enumOf('low','mid','high')}
+delete readV2.projectStatus
+export const gtdV2Tools=[
+ {name:'ph26_gtd_read_v2',description:'Read GTD tasks with importance, urgency, deferUntil, waiting result/review date, checklist and repeat rule/occurrenceDate/pendingSkipped. Use deferred:false for ordinary suggestions; include deferred tasks for explicit lookup. A deadline sooner than deferUntil requires a warning, not a reschedule. Unknown duration/energy is unknown; 60 means one hour or more. Do not propose future occurrences for today. Page until nextCursor is null; use old ph26_gtd_read for projects/tags/contexts. Read does not write history; pendingSkipped is elapsed periods not yet recorded.',annotations:{readOnlyHint:true,idempotentHint:true},inputSchema:obj(readV2,['entity'])},
+ {name:'ph26_gtd_change_v2',description:'Same owner and receipts as ph26_gtd_change, plus task fields gtd {importance,deferUntil,waitingResult,waitingReview,checklist,repeat}. Classify explicit actionable capture as next (or requested list); unclear thoughts as inbox. Keep dates/estimates null unless provided, ask one question if critical. Never invent fields. Warn if deferUntil is after due. Checklist is a full list with stable UUID items; do not close task when all checked. Repeat only on next with explicit start, day/week/month and every; complete current normally, next is created atomically, no copied slot/deadline. To record elapsed periods without completion use taskEdit with fields:{gtd:{}} and current version (no schedule move). To stop repeat set repeat:null. For modification/stopping of existing series, removal, due/focus change, first obtain 202 preview, show exact terms, wait for explicit user confirmation in a later message and repeat identical operationId/action/token. Proposed project steps are not created until owner approves; create each using projectStep and exact project version. Do not auto-confirm or blindly retry. On success refresh read; only report confirmed receipt.',annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true},inputSchema:obj({operationId:uuid,action:{oneOf:actionsV2},confirmationToken:uuid},['operationId','action'])},
+ {name:'ph26_gtd_history_v2',description:'Read actual persisted completed/skipped occurrence ranges by task ID. A skipped range count refers to scheduled occurrences, not consecutive calendar dates. Follow nextCursor as before; pending elapsed periods appear separately in read_v2. No mutations.',annotations:{readOnlyHint:true,idempotentHint:true},inputSchema:obj({id,before:uuid},['id'])}
+]
+export function gtdV2Request(name,a,origin){
+ const spec=gtdV2Tools.find(t=>t.name===name)
+ if(!spec||!matches(spec.inputSchema,a))return null
+ const headers={'Content-Type':'application/json'},prefix=origin+'/api/v1/ph26/gtd/'
+ if(name==='ph26_gtd_read_v2')return {url:prefix+'read-v2',method:'POST',headers,body:JSON.stringify(a)}
+ if(name==='ph26_gtd_history_v2')return {url:prefix+'history-v2',method:'POST',headers,body:JSON.stringify(a)}
+ const {operationId,...body}=a
+ return {url:prefix+'change-v2',method:'POST',headers:{...headers,'Idempotency-Key':operationId.toLowerCase()},body:JSON.stringify(body)}
+}
+export function gtdV2Output(name,a,status,d){
+ if(name==='ph26_gtd_read_v2'){
+  if(status!==200||!exact(d,['entity','items','nextCursor'])||d.entity!=='tasks'||!Array.isArray(d.items)||d.items.length>(a.limit??10))return null
+  const items=d.items.map(x=>{if(!isObj(x))return null;const {gtd,...legacy}=x;return validItem(legacy,'tasks')&&matches(readMeta,gtd)&&new Set(gtd.checklist.map(x=>x.id)).size===gtd.checklist.length?x:null})
+  if(items.some(x=>!x)||new Set(items.map(x=>x.id)).size!==items.length||d.nextCursor!==null&&(!matches(id,d.nextCursor)||d.nextCursor!==items.at(-1)?.id||d.nextCursor===a.after))return null
+  return {status,...d}
+ }
+ if(name==='ph26_gtd_history_v2'){
+  const history=obj({id:uuid,first:date,last:date,count:{type:'integer',minimum:1},outcome:enumOf('done','skipped'),at:version,unit:enumOf('day','week','month'),every:{type:'integer',minimum:1},anchor:date})
+  if(status!==200||!exact(d,['items','nextCursor'])||!Array.isArray(d.items)||d.items.length>50||!d.items.every(x=>matches(history,x)&&x.first<=x.last)||new Set(d.items.map(x=>x.id)).size!==d.items.length||d.nextCursor!==null&&(!matches(uuid,d.nextCursor)||d.nextCursor!==d.items.at(-1)?.id||d.nextCursor===a.before))return null
+  return {status,...d}
+ }
+ if(status===202&&d?.preview&&Object.hasOwn(d.preview,'repeatBefore')){
+  const {repeatBefore,repeatAfter,...legacy}=d.preview
+  if(!matches(maybeObject(repeatState),repeatBefore)||!matches(maybeObject(repeatRule),repeatAfter))return null
+  const output=gtdOutput('ph26_gtd_change',a,status,{...d,preview:legacy})
+  return output?{...output,preview:d.preview}:null
+ }
+ return gtdOutput('ph26_gtd_change',a,status,d)
+}

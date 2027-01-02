@@ -63,7 +63,7 @@ async function go(path) {
  const selector='nav a[href="#'+path+'"]';
  const visible=()=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).some(a=>a.offsetWidth>0)');
  if(!await visible()){
-  const section=['/inbox','/next','/waiting','/projects','/someday','/reference','/done','/tasks/calendar'].includes(path)?'tasks':['/sleep','/nutrition','/sport'].includes(path)?'health':'more';
+  const section=['/inbox','/next','/waiting','/projects','/someday','/reference','/done','/tasks/calendar','/notes','/gtd-summary'].includes(path)?'tasks':['/sleep','/nutrition','/sport'].includes(path)?'health':'more';
   await evaluate('Array.from(document.querySelectorAll("nav a[data-section]")).find(a=>a.offsetWidth>0&&a.dataset.section==='+JSON.stringify(section)+').click()');
  }
  await waitFor(visible,'visible navigation link '+path);
@@ -281,7 +281,7 @@ async function shellSmoke(){
  await evaluate('Array.from(document.querySelectorAll("main button")).find(b=>b.textContent.includes("Записать сон")).click()');
  await waitFor(()=>evaluate('!!document.querySelector("dialog input")'),'direct health add');
  await close();
- for(const [label,selector] of [['Задача','input[aria-label="Быстрый ввод во Входящие"]'],['Событие','input[type="datetime-local"]'],['Сон','input'],['Питание','input[aria-label="Блюдо"]'],['Тренировка','input[aria-label="Название тренировки"]'],['Финансы','input[aria-label="Сумма, ₽"]'],['Самочувствие','textarea[aria-label="Самочувствие"]']]){
+ for(const [label,selector] of [['Задача','input[aria-label="Быстрый ввод во Входящие"]'],['Заметка','textarea[aria-label="Текст заметки"]'],['Событие','input[type="datetime-local"]'],['Сон','input'],['Питание','input[aria-label="Блюдо"]'],['Тренировка','input[aria-label="Название тренировки"]'],['Финансы','input[aria-label="Сумма, ₽"]'],['Самочувствие','textarea[aria-label="Самочувствие"]']]){
    await openAdd();
    await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent.includes('+JSON.stringify(label)+')).click()');
    await waitFor(()=>evaluate('!!document.querySelector('+JSON.stringify('dialog '+selector)+')'),'existing form '+label);
@@ -312,7 +312,7 @@ async function shellSmoke(){
  await evaluate(`document.querySelector('button[aria-label^="Тема:"]').click()`);
  await waitFor(()=>evaluate('!document.documentElement.dataset.theme'),'restore system');
  await viewport(1440,900,false);
- console.log('DS2 shell: five sections, last GTD list, deep links/back/reload, seven quick forms, empty health, both themes and 320–1440/200% passed.');
+ console.log('DS2 shell: five sections, last GTD list, deep links/back/reload, eight quick forms, empty health, both themes and 320–1440/200% passed.');
 }
 async function remoteSmoke(){
   const capture='input[aria-label="Быстрый ввод во Входящие"]';
@@ -715,6 +715,59 @@ try {
   await screenshot('mobile-sport');
   await sportJournalSmoke();
   await monthNavigatorSmoke();
+  // Stage C: capture independent note, search, atomically link, factual dashboard and unreserved plan.
+  await go('/notes');
+  await openAdd();
+  await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent.includes("Заметка")).click()');
+  await fill('dialog input[aria-label="Название заметки"]','Синтетическая идея C');
+  await fill('dialog textarea[aria-label="Текст заметки"]','Исходный текст без обязательства');
+  await fill('dialog input[aria-label="Теги заметки"]','Синтетика');
+  await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent==="Сохранить заметку").click()');
+  await waitFor(()=>evaluate('!document.querySelector("dialog")&&document.querySelector("main [data-stage-c-notes]")?.textContent.includes("Синтетическая идея C")'),'note captured');
+  await fill('input[aria-label="Поиск заметок"]','ИСХОДНЫЙ');
+  await clickText('Найти заметки');
+  await waitFor(()=>evaluate('document.querySelector("main [data-stage-c-notes]")?.textContent.includes("Синтетическая идея C")'),'case-insensitive note search');
+  await screenshot('mobile-gtd-082-notes');
+  await evaluate('Array.from(document.querySelectorAll("main li button")).find(b=>b.textContent.includes("Синтетическая идея C")).click()');
+  await evaluate('Array.from(document.querySelectorAll("main summary")).find(s=>s.textContent==="Связи с GTD").click()');
+  await clickText('Создать связанную задачу');
+  await waitFor(()=>evaluate('document.querySelector("main [data-stage-c-notes]")?.textContent.includes("Задача: Синтетическая идея C")'),'linked task preserved note');
+  await go('/inbox');
+  await waitFor(()=>evaluate('document.querySelector("main ul")?.textContent.includes("Синтетическая идея C")'),'linked task exists');
+  await evaluate('Array.from(document.querySelectorAll("main li button")).find(b=>b.textContent==="Изменить"&&b.closest("li").textContent.includes("Синтетическая идея C")).click()');
+  await evaluate('Array.from(document.querySelectorAll("main li summary")).find(s=>s.textContent.includes("Статус, контекст")).click()');
+  for(const [label,value] of [['Статус','next'],['Время','30']]){
+   await evaluate('(()=>{const l=Array.from(document.querySelectorAll("main li label")).find(l=>l.firstChild?.textContent==='+JSON.stringify(label)+');const e=l.querySelector("select");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  }
+  await evaluate('document.querySelector("main li form button[type=submit]").click()');
+  await waitFor(()=>evaluate('!document.querySelector("main li form")'),'known duration saved');
+  await go('/gtd-summary');
+  await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Динамика завершений")'),'factual dashboard');
+  await screenshot('mobile-gtd-082-dashboard');
+  const before=await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")');
+  await evaluate('(()=>{const e=Array.from(document.querySelectorAll("main select")).find(s=>s.getAttribute("aria-label")==="Вид сводки");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,"evening");e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await waitFor(()=>evaluate('document.querySelectorAll("main input[type=time]").length===2'),'evening availability controls');
+  await fill('main input[type=time]','10:00');
+  await evaluate('(()=>{const e=document.querySelectorAll("main input[type=time]")[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"12:00");e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  await clickText('Предложить план');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("main article")).some(a=>a.textContent.includes("Синтетическая идея C")&&a.textContent.includes("Возможное время"))'),'plan candidate');
+  assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")'),before);
+  await screenshot('mobile-gtd-082-plan');
+  await evaluate('Array.from(document.querySelectorAll("main article")).find(a=>a.textContent.includes("Синтетическая идея C")).querySelector("button").click()');
+  await waitFor(()=>evaluate('Array.from(document.querySelectorAll("dialog input[type=datetime-local]")).every(e=>!!e.value)&&document.querySelectorAll("dialog input[type=datetime-local]").length===2'),'proposal prefilled');
+  await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent==="Предложить интервал").click()');
+  await waitFor(()=>evaluate('document.querySelector("dialog")?.textContent.includes("Будет:")'),'interval preview');
+  assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")'),before);
+  await evaluate('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent==="Закрыть").click()');
+  await waitFor(()=>evaluate('!document.querySelector("dialog")'),'cancel proposal');
+  assert.equal(await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")'),before);
+  for(const width of [320,390,440,768,1280]){
+   await viewport(width,844,width<=760);
+   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth+1'),true);
+  }
+  await screenshot('mac-gtd-082-plan');
+  await viewport(390,844,true);
+
   await evaluate('document.querySelector(\'button[aria-label^="Тема:"]\').click()');
   await waitFor(() => evaluate('localStorage.getItem("hub.theme") === null && !document.documentElement.dataset.theme'), 'system theme reset');
   console.log('Browser smoke: desktop/mobile navigation, capture/edit/complete/restore, persistence, theme switch and reload passed.');

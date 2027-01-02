@@ -1,3 +1,4 @@
+import {isNote} from '../../../../../shared/gtd/notes';
 import { isTask,isTag,isProject,isReview,isTrashedTask } from './validators';
 
 import { tagKey, type TaskSnapshot } from '../model/tags';
@@ -38,7 +39,9 @@ export function createPreviewTaskRepository(storage: StoragePort): TaskRepositor
       const trash = 'trash' in data ? data.trash : undefined;
       if (review !== undefined && !isReview(review)) throw new Error('Invalid review');
       if (trash !== undefined && (!Array.isArray(trash) || !trash.every(isTrashedTask) || new Set([...tasks.map(t => t.id), ...trash.map(t => t.task.id)]).size !== tasks.length + trash.length)) throw new Error('Invalid trash');
-      return { tasks, tags, ...(review !== undefined ? { review } : {}), ...(trash !== undefined ? { trash } : {}), ...(projects !== undefined ? { projects } : {}), ...(contexts !== undefined ? { contexts } : {}) };
+      const notes='notes' in data?data.notes:undefined;
+      if(notes!==undefined&&(!Array.isArray(notes)||!notes.every(isNote)||new Set(notes.map(n=>n.id)).size!==notes.length))throw Error('Invalid preview notes');
+      return { tasks, tags,...(notes===undefined?{}:{notes}), ...(review !== undefined ? { review } : {}), ...(trash !== undefined ? { trash } : {}), ...(projects !== undefined ? { projects } : {}), ...(contexts !== undefined ? { contexts } : {}) };
     },
     write(snapshot) {
       storage.setItem(PREVIEW_TASKS_KEY, JSON.stringify({ version: 4, ...snapshot }));

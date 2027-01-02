@@ -1,3 +1,4 @@
+import {NoteForm} from '../../features/gtd/notes/NoteForm';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PrimaryLinks } from './SectionNavigation';
@@ -22,7 +23,7 @@ import { useCalendar } from '../../features/calendar/CalendarProvider';
 import { localDate, isDate } from '../../shared/lib/dates';
 import styles from './MobileNavigation.module.css';
 
-const addOptions = [{id:'task',label:'Задача',icon:'📥'}, {id:'event',label:'Событие',icon:'📅'}, {id:'sleep',label:'Сон',icon:'🌙'}, {id:'nutrition',label:'Питание',icon:'🍽'}, {id:'sport',label:'Тренировка',icon:'🏋️'}, {id:'finance',label:'Финансы',icon:'💰'}, {id:'metrics',label:'Самочувствие',icon:'☀️'}] as const;
+const addOptions = [{id:'task',label:'Задача',icon:'📥'}, {id:'note',label:'Заметка',icon:'📝'}, {id:'event',label:'Событие',icon:'📅'}, {id:'sleep',label:'Сон',icon:'🌙'}, {id:'nutrition',label:'Питание',icon:'🍽'}, {id:'sport',label:'Тренировка',icon:'🏋️'}, {id:'finance',label:'Финансы',icon:'💰'}, {id:'metrics',label:'Самочувствие',icon:'☀️'}] as const;
 export function MobileNavigation({lastTask,open}:{lastTask:string;open:()=>void}){
  return <><nav className={styles.bottom} aria-label="Основная навигация"><PrimaryLinks lastTask={lastTask}/></nav>
  <button type="button" className={styles.fab} aria-label="Добавить запись" title="Добавить запись" onClick={open}><ShellIcon name="plus"/></button></>;
@@ -55,6 +56,7 @@ export function MobileSheet({ initial, server, close }: { initial?:AddKind; serv
   let form: ReactNode = null;
   switch (selection) {
     case 'event': form = <EventForm day={day} onDone={close}/>; break;
+    case 'note': form = <NoteForm onDone={close}/>; break;
     case 'task': form = <QuickCapture keyboardShortcut={false} onDone={close} />; break;
     case 'sleep': form = <SleepForm day={diaryDay} onDone={close}/>; if (server) form = <RemoteSleepProvider>{form}</RemoteSleepProvider>; break;
     case 'nutrition': form = <MealForm day={diaryDay} onDone={close}/>; if (server) form = <RemoteNutritionProvider>{form}</RemoteNutritionProvider>; break;

@@ -94,11 +94,19 @@ jobs:
           persist-credentials: false
       - name: 0.8.0 to 0.8.1 GTD cutover (isolated synthetic Workerd/D1)
         run: node gtd-081-check.mjs
+      - name: Checkout pinned 0.8.1 for compatibility test
+        uses: actions/checkout@v7
+        with:
+          ref: 43fe923f4d20eae76340aca5077790340f5e9e81
+          path: .cutover-081
+          persist-credentials: false
+      - name: 0.8.1 to 0.8.2 GTD notes and briefing (isolated synthetic Workerd/D1)
+        run: node gtd-082-check.mjs
       - name: Build PH26 Site bundle (no upload)
         run: |
-          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.8.1.mjs"
-          test -s "$RUNNER_TEMP/ph26-bridge-0.8.1.mjs"
-          node --check "$RUNNER_TEMP/ph26-bridge-0.8.1.mjs"
+          node_modules/.bin/esbuild ../integration/ph26/worker.mjs --bundle --format=esm --outfile="$RUNNER_TEMP/ph26-bridge-0.8.2.mjs"
+          test -s "$RUNNER_TEMP/ph26-bridge-0.8.2.mjs"
+          node --check "$RUNNER_TEMP/ph26-bridge-0.8.2.mjs"
       - name: Audit
         run: npm audit --audit-level=high
 

@@ -6,6 +6,8 @@ export const routeGroups = [
     { path: '/waiting', label: 'Ожидание', icon: '⏳' },
     { path: '/projects', label: 'Проекты', icon: '📁' },
     { path: '/tasks/calendar', label: 'Календарные задачи', icon: '📅' },
+    { path: '/notes', label: 'Заметки', icon: '📝' },
+    { path: '/gtd-summary', label: 'Сводка GTD', icon: '📊' },
   ] },
   { id: 'archive', routes: [
     { path: '/someday', label: 'Когда-нибудь', icon: '💭' },

@@ -8,7 +8,7 @@ import {apiClient,ApiError,objectValue} from '../../shared/api/client';
 import {wallAt} from '../../../../shared/calendar/model';
 import {intervalConflict,validInterval,wallMinute,type Interval,type IntervalChange,type IntervalPreview} from '../../../../shared/calendar/taskInterval';
 import styles from './EventForm.module.css';
-export type IntervalTarget={day:string;taskId?:string;start?:string;zone?:string};
+export type IntervalTarget={day:string;taskId?:string;start?:string;end?:string;zone?:string};
 const active=(s:string)=>!['done','someday','reference'].includes(s);
 const format=(v:Interval|null)=>v?wallAt(v.startMs,v.timezone).replace('T',' ')+' — '+wallAt(v.endMs,v.timezone).replace('T',' ')+' ('+v.timezone+')':'Нет интервала';
 export function TaskIntervalDialog({target,close}:{target:IntervalTarget;close:()=>void}){
@@ -17,7 +17,7 @@ export function TaskIntervalDialog({target,close}:{target:IntervalTarget;close:(
  const existing=cal.series.find(s=>s.taskLink?.taskId===id),link=existing?.taskLink,task=tasks.tasks.find(t=>t.id===id);
  const [zone,setZone]=useState(link?.timezone??target.zone??'Europe/Moscow');
  const [start,setStart]=useState(link?wallAt(link.startMs,link.timezone):target.start??target.day+'T09:00');
- const [end,setEnd]=useState(link?wallAt(link.endMs,link.timezone):'');
+ const [end,setEnd]=useState(link?wallAt(link.endMs,link.timezone):target.end??'');
  const [pending,setPending]=useState<{command:IntervalChange;preview:IntervalPreview}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{dialog.current?.showModal();},[]);
  function choose(next:string){setId(next);setPending(null);setError('');const l=cal.series.find(s=>s.taskLink?.taskId===next)?.taskLink;if(l){setZone(l.timezone);setStart(wallAt(l.startMs,l.timezone));setEnd(wallAt(l.endMs,l.timezone));}else{setZone(target.zone??'Europe/Moscow');setStart(target.start??target.day+'T09:00');setEnd('');}}

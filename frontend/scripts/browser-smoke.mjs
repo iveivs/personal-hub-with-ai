@@ -745,7 +745,7 @@ try {
   await waitFor(()=>evaluate('document.querySelector("main").textContent.includes("Динамика завершений")'),'factual dashboard');
   await screenshot('mobile-gtd-082-dashboard');
   const before=await evaluate('localStorage.getItem("personalhub.react.preview.calendar.v1")');
-  await evaluate('(()=>{const e=document.querySelector("main select");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,"evening");e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await evaluate('(()=>{const e=Array.from(document.querySelectorAll("main select")).find(s=>s.getAttribute("aria-label")==="Вид сводки");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,"evening");e.dispatchEvent(new Event("change",{bubbles:true}));})()');
   await waitFor(()=>evaluate('document.querySelectorAll("main input[type=time]").length===2'),'evening availability controls');
   await fill('main input[type=time]','10:00');
   await evaluate('(()=>{const e=document.querySelectorAll("main input[type=time]")[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"12:00");e.dispatchEvent(new Event("input",{bubbles:true}));})()');

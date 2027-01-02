@@ -58,7 +58,7 @@ try{
  const db=await app.getD1Database('DB'),run=(sql,...args)=>db.prepare(sql).bind(...args).run()
  const apply=async(path)=>db.batch(split(readFileSync(path,'utf8')).map(s=>db.prepare(s)))
  const migration='0025_task_intervals.sql'
- for(const f of readdirSync('migrations').filter(x=>x.endsWith('.sql')&&x!==migration).sort())await apply('migrations/'+f)
+ for(const f of readdirSync('migrations').filter(x=>x.endsWith('.sql')&&x<migration).sort())await apply('migrations/'+f)
  for(const f of readdirSync('migrations-ph26').filter(x=>x.endsWith('.sql')).sort())await apply('migrations-ph26/'+f)
  await run('INSERT INTO users VALUES(?,?,?,?)',owner,'UTC',t,t)
  await run('INSERT INTO web_sessions VALUES(?,?,?,?,NULL)',await hash(session),owner,t,t+86400000)
@@ -78,6 +78,7 @@ try{
  await expectStatus(request('/calendar',{id:extraId,data:{...draft,recurrence:{frequency:'none',count:null,until:null}}},web,true),201)
  const changed=await expectStatus(request('/calendar/'+id+'/change',{kind:'edit',scope:'future',ordinal:1,version:initial.version,draft:{...draft,start:'2027-01-04T08:00',end:'2027-01-04T09:00',recurrence:{frequency:'daily',count:2,until:null}}},web,true),200)
  assert.ok(changed.next.id)
+ await apply('migrations/0026_gtd_development.sql')
  const task=await expectStatus(request('/tasks',{title:'Synthetic task'}),201)
  const interval={startMs:Date.parse('2027-01-03T12:00Z'),endMs:Date.parse('2027-01-03T13:00Z'),timezone:'UTC'}
  const cmd={taskId:task.id,taskVersion:task.version,blockVersion:null,operationId:crypto.randomUUID(),interval}

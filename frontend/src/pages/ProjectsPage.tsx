@@ -19,6 +19,8 @@ function ProjectCard({ project }: { project: Project }) {
   return <section className={styles.wizard}>
     <h2>{project.title}</h2>
     {project.outcome && <p>🎯 {project.outcome}</p>}
+    <p>Шагов выполнено: {linked.filter(t=>t.status==='done').length} из {linked.filter(t=>t.status!=='reference').length} · Осталось: {open.length}</p>
+    {open.find(t=>t.status==='next')&&<p>Следующее действие: {open.find(t=>t.status==='next')!.title}</p>}
     {project.status === 'active' && !projectMoving(state, project.id) && <p role="status">⚠️ Нет следующего действия. Определи ближайший шаг.</p>}
     {editing ? <form className={styles.body} onSubmit={async e => { e.preventDefault(); if (await state.editProject(project.id, title, outcome, expectedVersion)) setEditing(false); }}>
       <label className={styles.field}>Название проекта<input value={title} onChange={e => setTitle(e.target.value)} /></label>

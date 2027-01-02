@@ -1,3 +1,5 @@
+import {moscowDay} from '../../../../shared/gtd/model';
+import {publicMeta} from '../tasks/gtdMeta';
 import type {Hono} from 'hono';
 import {z} from 'zod';
 import type {Env} from '../../types';
@@ -5,7 +7,7 @@ import {readJson} from '../../shared/http';
 import {hashToken} from '../../auth/sessionRepository';
 import {hasScope,type IntegrationPrincipal} from './security';
 import {mapTask,taskColumns,type TaskRow} from '../tasks/taskRepository';
-import {readGtd,changeGtd,type GtdRead} from './personalGtdSchema';
+import {readGtd,changeGtd,readGtdV2,changeGtdV2,type GtdRead} from './personalGtdSchema';
 import {planGtd} from './personalGtdPlan';
 
 const active=`g.id=? AND g.user_id=? AND g.version=? AND g.environment='personal'
@@ -16,7 +18,7 @@ const args=(p:IntegrationPrincipal,now:number)=>[p.grantId,p.userId,p.version,no
 const allowed=(p:IntegrationPrincipal,owner:string|undefined)=>p.environment==='personal'&&p.userId===owner&&hasScope(p,'calendar.read')&&hasScope(p,'calendar.create');
 const stable=(v:unknown):string=>JSON.stringify(v,(_key,val)=>val&&typeof val==='object'&&!Array.isArray(val)?Object.fromEntries(Object.keys(val).sort().map(k=>[k,val[k]])):val);
 type Receipt={digest:string;entity:string;item_id:string;version:number|null;related_id:string|null;related_version:number|null;action:string};
-function selectGtd(db:D1Database,user:string,q:GtdRead,request:string){
+function selectGtd(db:D1Database,user:string,q:GtdRead|z.infer<typeof readGtdV2>,request:string,now:number){
  const table=q.entity,columns=table==='tasks'?taskColumns:table==='projects'?'id,title,outcome,status,created_at AS createdAt,updated_at AS version':'id,name,updated_at AS version';
  const conditions=['user_id=?','(? IS NULL OR id>?)','EXISTS(SELECT 1 FROM ph26_gtd_reads WHERE request_id=?)'];
  const values:(string|number|null)[]=[user,q.after??null,q.after??null,request];
@@ -28,10 +30,14 @@ function selectGtd(db:D1Database,user:string,q:GtdRead,request:string){
   if(q.contextId!==undefined)add('context_id IS ?',q.contextId);
   if(q.tagId!==undefined)add('EXISTS(SELECT 1 FROM task_tags WHERE task_tags.user_id=tasks.user_id AND task_tags.task_id=tasks.id AND tag_id=?)',q.tagId);
   if(q.urgent!==undefined)add('urgent=?',q.urgent?1:0);
+  if('importance' in q&&q.importance)add("coalesce(json_extract(gtd_json,'$.importance'),'normal')=?",q.importance);
+  if('deferred' in q&&q.deferred!==undefined)add("coalesce(json_extract(gtd_json,'$.deferUntil'),'')"+(q.deferred?'>':'<=')+'?',moscowDay(now));
+  if('maxMinutes' in q&&q.maxMinutes!==undefined)add('(time_estimate IS NULL OR CAST(time_estimate AS INTEGER)<=?)',q.maxMinutes);
+  if('energy' in q&&q.energy!==undefined)add("(energy IS NULL OR CASE energy WHEN 'low' THEN 1 WHEN 'mid' THEN 2 ELSE 3 END<=?)",['low','mid','high'].indexOf(q.energy)+1);
   if(q.dateField){if(q.from)add(q.dateField+'>=?',q.from);if(q.to)add(q.dateField+'<=?',q.to);}
   if(q.text)add('(instr(title,?)>0 OR instr(notes,?)>0)',q.text,q.text);
  }else{
-  if(table==='projects'&&q.projectStatus)add('status=?',q.projectStatus);
+  if(table==='projects'&&'projectStatus' in q&&q.projectStatus)add('status=?',q.projectStatus);
   if(q.text)add(table==='projects'?'(instr(title,?)>0 OR instr(outcome,?)>0)':'instr(name,?)>0',...(table==='projects'?[q.text,q.text]:[q.text]));
  }
  return db.prepare('SELECT '+columns+' FROM '+table+' WHERE '+conditions.join(' AND ')+' ORDER BY id LIMIT ?').bind(...values,q.limit+1);
@@ -42,8 +48,8 @@ export function gtdRoutes(app:Hono<Env>,clock:()=>number){
   if(new URL(c.req.url).search)return c.body(null,400);
   await next();
  });
- app.post('/gtd/read',async c=>{
-  const parsed=readGtd.safeParse(await readJson(c));
+ for(const v2 of [false,true])app.post(v2?'/gtd/read-v2':'/gtd/read',async c=>{
+  const parsed=(v2?readGtdV2:readGtd).safeParse(await readJson(c));
   if(!parsed.success)return c.body(null,400);
   const p=c.get('integration'),db=c.env.DB,q=parsed.data,now=clock(),request=crypto.randomUUID();
   const [audit,auth,rows]=await db.batch([
@@ -53,15 +59,31 @@ export function gtdRoutes(app:Hono<Env>,clock:()=>number){
     AND (SELECT count(*) FROM ph26_gtd_reads WHERE user_id=g.user_id AND at>?)<120 RETURNING request_id`)
     .bind(request,now,q.entity,...args(p,now),now-60000,now-3600000),
    db.prepare('SELECT 1 FROM ai_grants g WHERE '+active).bind(...args(p,now)),
-   selectGtd(db,p.userId,q,request)
+   selectGtd(db,p.userId,q,request,now)
   ]);
   if(!audit.results.length)return c.body(null,auth.results.length?429:401);
-  const raw=rows.results.slice(0,q.limit),items=q.entity==='tasks'?raw.map(r=>mapTask(r as unknown as TaskRow)):raw;
+  const raw=rows.results.slice(0,q.limit),items=q.entity==='tasks'?raw.map(r=>{const task=mapTask(r as unknown as TaskRow);const {gtd:_,...legacy}=task;return v2?{...legacy,gtd:publicMeta(task,now)}:legacy;}):raw;
   const nextCursor=rows.results.length>q.limit?(raw.at(-1) as {id:string}).id:null;
   return c.json({entity:q.entity,items,nextCursor});
  });
- app.post('/gtd/change',async c=>{
-  const p=c.get('integration'),db=c.env.DB,k=z.uuid().safeParse(c.req.header('Idempotency-Key')),parsed=changeGtd.safeParse(await readJson(c));
+ app.post('/gtd/history-v2',async c=>{
+  const q=z.object({id:z.string().min(1).max(100),before:z.uuid().optional()}).strict().safeParse(await readJson(c));
+  if(!q.success)return c.body(null,400);
+  const p=c.get('integration'),db=c.env.DB,now=clock(),request=crypto.randomUUID(),id=q.data.id,before=q.data.before??null;
+  const [audit,auth,task,rows]=await db.batch([
+   db.prepare(`INSERT INTO ph26_gtd_reads(request_id,grant_id,user_id,at,entity) SELECT ?,g.id,g.user_id,?,'tasks' FROM ai_grants g WHERE ${active}
+    AND (SELECT count(*) FROM ph26_gtd_reads WHERE user_id=g.user_id AND at>?)<20 AND (SELECT count(*) FROM ph26_gtd_reads WHERE user_id=g.user_id AND at>?)<120 RETURNING request_id`).bind(request,now,...args(p,now),now-60000,now-3600000),
+   db.prepare('SELECT 1 FROM ai_grants g WHERE '+active).bind(...args(p,now)),
+   db.prepare('SELECT id FROM tasks WHERE user_id=? AND id=? AND EXISTS(SELECT 1 FROM ph26_gtd_reads WHERE request_id=?)').bind(p.userId,id,request),
+   db.prepare(`SELECT h.id,h.first_day AS first,h.last_day AS last,h.count,h.outcome,h.at,h.unit,h.every,h.anchor FROM gtd_repeat_history h JOIN tasks t ON t.user_id=h.user_id AND json_extract(t.gtd_json,'$.seriesId')=h.series_id
+    WHERE t.user_id=? AND t.id=? AND EXISTS(SELECT 1 FROM ph26_gtd_reads WHERE request_id=?) AND (? IS NULL OR (h.at,h.id)<(SELECT at,id FROM gtd_repeat_history WHERE user_id=h.user_id AND series_id=h.series_id AND id=?)) ORDER BY h.at DESC,h.id DESC LIMIT 51`).bind(p.userId,id,request,before,before)
+  ]);
+  if(!audit.results.length)return c.body(null,auth.results.length?429:401);
+  if(!task.results.length)return c.body(null,404);
+  const items=rows.results.slice(0,50);return c.json({items,nextCursor:rows.results.length>50?(items.at(-1) as {id:string}).id:null});
+ });
+ for(const v2 of [false,true])app.post(v2?'/gtd/change-v2' :'/gtd/change',async c=>{
+  const p=c.get('integration'),db=c.env.DB,k=z.uuid().safeParse(c.req.header('Idempotency-Key')),parsed=(v2?changeGtdV2:changeGtd).safeParse(await readJson(c));
   if(!parsed.success||!k.success)return c.body(null,400);
   const key=k.data.toLowerCase(),{action,confirmationToken}=parsed.data,request=crypto.randomUUID();
   const tokenHash=confirmationToken?await hashToken(confirmationToken):null;

@@ -5,6 +5,7 @@ import {changeTaskStatus,toggleTaskCompletion} from './taskOperations';
 import {updateTask} from './taskLifecycle';
 import {processTask,localDate} from './processing';
 import type {TaskActions} from './TaskProvider';
+import type {GtdPatch} from '../../../../../shared/gtd/model';
 import type {Task} from './task';
 import type {WorkspaceCommand} from './useRemoteWorkspace';
 
@@ -22,15 +23,16 @@ export function createRemoteActions(data:WorkspaceData,run:Runner,error:string|n
  const tag=(id:string)=>requireItem(data.tags.find(t=>t.id===id));
  const context=(name:string)=>requireItem(data.contexts.find(c=>c.name===name));
  const perform=async(command:WorkspaceCommand)=>await run(command)!==null;
- const transform=(id:string,change:(t:Task)=>Task,expected?:number)=>perform(()=>{
+ const transform=(id:string,change:(t:Task)=>Task,expected?:number,patch?:GtdPatch)=>perform(()=>{
   const previous=versioned(task(id),expected);
-  return remoteWorkspace.edit(previous,change(toTask(previous,data.contexts)),data.contexts);
+  const next=change(toTask(previous,data.contexts));
+  return patch?remoteWorkspace.edit(previous,next,data.contexts,patch):remoteWorkspace.edit(previous,next,data.contexts);
  });
  return {
   ...snapshot,mode:'server',busy,error,
   getVersion:(kind,id)=>kind==='task'?data.tasks.find(t=>t.id===id)?.version:kind==='project'?data.projects.find(p=>p.id===id)?.version:kind==='tag'?data.tags.find(t=>t.id===id)?.version:data.contexts.find(c=>c.name===id)?.version,
-  add:(title,ids=[])=>perform(()=>remoteWorkspace.add(title,ids)),
-  edit:(id,changes,expected)=>transform(id,t=>updateTask(snapshot,t,changes,Date.now()),expected),
+  add:(title,ids=[],status,operationId)=>perform(()=>remoteWorkspace.add(title,ids,status,operationId)),
+  edit:(id,changes,expected)=>transform(id,t=>updateTask(snapshot,t,changes,Date.now()),expected,changes.gtdPatch),
   toggle:id=>transform(id,t=>toggleTaskCompletion(t,Date.now())),
   process:(id,title,decision,expected)=>transform(id,t=>processTask(t,title,decision,Date.now()),expected),
   returnToInbox:id=>transform(id,t=>changeTaskStatus(t,'inbox',Date.now())),

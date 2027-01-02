@@ -1,6 +1,7 @@
+import {defaultGtd,planMeta,type GtdPatch} from '../../../../../shared/gtd/model';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPreviewTaskRepository, PREVIEW_TASKS_KEY, type TaskRepository } from '../data/taskRepository';
-import type { Task } from './task';
+import type { Task,TaskStatus } from './task';
 import { createInboxTask, toggleTaskCompletion, changeTaskStatus } from './taskOperations';
 import { putTag, removeTag, validTagIds, type TaskSnapshot } from './tags';
 
@@ -30,7 +31,7 @@ export interface TaskActions extends TaskState {
   convertToProject(taskId: string, title: string, outcome: string, first: string, expectedVersion?: number): ActionResult<boolean>;
   setProjectStatus(id: string, status: Project['status']): ActionResult<boolean>;
   changeContext(old: string | null, name: string | null, expectedVersion?: number): ActionResult<boolean>;
-  add(title: string, tagIds?: readonly string[]): ActionResult<boolean>;
+  add(title: string, tagIds?: readonly string[], status?: TaskStatus, operationId?:string): ActionResult<boolean>;
   edit(id: string, changes: TaskChanges, expectedVersion?: number): ActionResult<boolean>;
   toggle(id: string): ActionResult<boolean>;
   process(id: string, title: string, decision: ProcessDecision, expectedVersion?: number): ActionResult<boolean>;
@@ -46,6 +47,15 @@ function initialState(): TaskState {
   if (typeof window === 'undefined') return { tasks: [], tags: [], error: null };
   try { return { ...browserRepository().read(), error: null }; }
   catch { return { tasks: [], tags: [], error: storageError }; }
+}
+function previewChange(snapshot:TaskSnapshot,id:string,change:(t:Task)=>Task,patch?:GtdPatch):TaskSnapshot{
+ const task=snapshot.tasks.find(t=>t.id===id);if(!task)throw Error('Missing task');
+ const updated=change(task),now=Date.now();
+ if(!patch&&!task.gtd?.repeat)return {...snapshot,tasks:snapshot.tasks.map(t=>t.id===id?updated:t)};
+ const p=planMeta(task.gtd??defaultGtd(),patch,updated.status==='done'&&task.status!=='done',now,crypto.randomUUID());
+ const current={...updated,gtd:p.meta,repeatHistory:[...(task.repeatHistory??[]),...p.history.map(x=>x.entry)]};
+ const next=p.next?{...updated,id:crypto.randomUUID(),status:'next' as const,createdAt:now,doneAt:null,prevStatus:undefined,due:null,focus:null,waitingFor:'',gtd:p.next,repeatHistory:[]}:null;
+ return {...snapshot,tasks:[...snapshot.tasks.map(t=>t.id===id?current:t),...(next?[next]:[])]};
 }
 export function TaskProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(initialState);
@@ -71,15 +81,14 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   return <TaskContext.Provider value={{
     ...state, mode: 'preview', busy: false, getVersion: () => undefined,
     projects: getProjects(state), contexts: getContexts(state),
-    add: (title, tagIds = []) => update(snapshot => ({ ...snapshot, tasks: [...snapshot.tasks, { ...createInboxTask(title, { id: crypto.randomUUID(), now: Date.now() }), tagIds: validTagIds(tagIds, snapshot.tags) }] })),
+    add: (title, tagIds = [],status='inbox',operationId) => update(snapshot => ({ ...snapshot, tasks: [...snapshot.tasks, { ...createInboxTask(title, { id: operationId??crypto.randomUUID(), now: Date.now() }), status, tagIds: validTagIds(tagIds, snapshot.tags) }] })),
     edit: (id, changes) => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
-      return { ...snapshot, tasks: snapshot.tasks.map(task => task.id === id
-        ? updateTask(snapshot, task, changes, Date.now()) : task) };
+      return previewChange(snapshot,id,t=>updateTask(snapshot,t,changes,Date.now()),changes.gtdPatch);
     }),
     toggle: id => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');
-      return { ...snapshot, tasks: snapshot.tasks.map(task => task.id === id ? toggleTaskCompletion(task, Date.now()) : task) };
+      return previewChange(snapshot,id,t=>toggleTaskCompletion(t,Date.now()));
     }),
     process: (id, title, decision) => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');

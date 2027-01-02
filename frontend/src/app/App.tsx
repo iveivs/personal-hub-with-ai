@@ -1,3 +1,5 @@
+import {NotesPage} from '../pages/NotesPage';
+import {GtdSummaryPage} from '../pages/GtdSummaryPage';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
 import { ModulePlaceholder } from '../pages/ModulePlaceholder';
@@ -44,6 +46,7 @@ function AppRoutes({server=false}:{server?:boolean}) {
               : path === '/sleep' ? server ? <RemoteSleepProvider><SleepPage/></RemoteSleepProvider> : <SleepPage />
               : path === '/review' ? <ReviewPage />
               : path === '/help' ? <HelpPage />
+              : path === '/notes' ? <NotesPage /> : path === '/gtd-summary' ? <GtdSummaryPage />
               : path === '/projects' ? <ProjectsPage />
               : path === '/next' ? <TaskStatusPage status="next" icon={icon} />
               : path === '/calendar' ? <CalendarPage />

@@ -1,3 +1,5 @@
+import {previewNoteChange} from '../notes/preview';
+import type {NoteCommand,NoteReceipt,NotePreview} from '../../../../../shared/gtd/notes';
 import {defaultGtd,planMeta,type GtdPatch} from '../../../../../shared/gtd/model';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPreviewTaskRepository, PREVIEW_TASKS_KEY, type TaskRepository } from '../data/taskRepository';
@@ -18,6 +20,7 @@ export type ActionResult<T> = T | Promise<T>;
 export type VersionKind = 'task'|'project'|'tag'|'context';
 export interface TaskActions extends TaskState {
   mode: 'preview'|'server';
+  noteChange?:(cmd:NoteCommand)=>NoteReceipt|NotePreview|null;
   busy: boolean;
   getVersion(kind: VersionKind, id: string): number | undefined;
   trashItems(ids: readonly string[]): ActionResult<boolean>;
@@ -81,6 +84,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   return <TaskContext.Provider value={{
     ...state, mode: 'preview', busy: false, getVersion: () => undefined,
     projects: getProjects(state), contexts: getContexts(state),
+    noteChange:cmd=>{let result:NoteReceipt|NotePreview|null=null;return update(snapshot=>{const changed=previewNoteChange(snapshot,cmd,Date.now());result=changed.result;return changed.snapshot;})?result:null;},
     add: (title, tagIds = [],status='inbox',operationId) => update(snapshot => ({ ...snapshot, tasks: [...snapshot.tasks, { ...createInboxTask(title, { id: operationId??crypto.randomUUID(), now: Date.now() }), status, tagIds: validTagIds(tagIds, snapshot.tags) }] })),
     edit: (id, changes) => update(snapshot => {
       if (!snapshot.tasks.some(task => task.id === id)) throw new Error('Task not found');

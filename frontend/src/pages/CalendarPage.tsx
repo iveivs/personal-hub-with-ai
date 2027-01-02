@@ -57,6 +57,7 @@ export function CalendarPage() {
     </div>
     <Button variant="primary" disabled={state.loading||state.failed||state.busy} onClick={()=>setEditor('new')}>Добавить событие</Button>
     <Button disabled={state.loading||state.failed||state.busy} onClick={()=>setInterval({day})}>Выделить время</Button>
+    <p><Link to={'/gtd-summary?mode=morning&date='+day}>Предложить план дня</Link></p>
     <CalendarStatus/>
     <TyuttoriStatus from={dates[0]} to={dates[dates.length-1]} enabled={!!session?.tyuttoriSchedule||state.series.some(s=>!!s.source)}/>
     {view !== 'week' && <div className={styles.grid} aria-label={view === 'month' ? 'Дни месяца' : 'Дни недели'}>

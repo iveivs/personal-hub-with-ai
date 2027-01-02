@@ -16,6 +16,7 @@ import { reviewRoutes } from './features/review/reviewRoutes';
 import {taskIntervalRoutes} from './features/taskIntervals/routes';
 import {tyuttoriRoutes} from './features/tyuttori/routes';
 import { calendarRoutes } from './features/calendar/calendarRoutes';
+import {gtdStageCRoutes} from './features/gtd/routes';
 import { taskRoutes } from './features/tasks/taskRoutes';
 import {staticApp} from './routes/staticApp';
 import { health } from './routes/health';
@@ -56,6 +57,7 @@ export function createApp(options: { verify?: SessionVerifier; clock?: () => num
   api.route('/calendar/tyuttori',tyuttoriRoutes(options.clock));
   api.route('/calendar',calendarRoutes(options.clock));
   api.route('/tasks', taskRoutes(options.clock));
+  api.route('/gtd',gtdStageCRoutes(options.clock));
   api.route('/tags', catalogueRoutes('tags',options.clock));
   api.route('/contexts', catalogueRoutes('contexts',options.clock));
   api.route('/projects', projectRoutes(options.clock));
